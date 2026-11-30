@@ -374,7 +374,7 @@ export const generate = async (report, config) => {
         color: C.white,
         charSpace: 0.2,
       })
-      txt('Test no oficial · Catálogo oficial IHF (jul 2025)', X0 + 21, 30.5, {
+      txt('Test no oficial · Sin vinculación con la IHF ni la RFEBM', X0 + 21, 30.5, {
         size: TYPE.small.size,
         color: C.brand200,
       })
@@ -843,7 +843,7 @@ export const generate = async (report, config) => {
         FOOT_Y + 4.4,
         { size: TYPE.caption.size, color: C.muted },
       )
-      txt('Test no oficial · Herramienta de estudio independiente no vinculada a la IHF.', X0, FOOT_Y + 8.4, {
+      txt('Test no oficial · Sin vinculación con la IHF, la RFEBM ni otras instituciones.', X0, FOOT_Y + 8.4, {
         size: TYPE.caption.size,
         color: C.muted,
       })

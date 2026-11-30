@@ -11,6 +11,9 @@ basa esa respuesta, ves si apruebas (80 % o más) y descargas un informe en PDF.
 
 **En marcha: <https://catalogoihf.netlify.app/>**
 
+Proyecto independiente: sin ningún tipo de vinculación con la IHF, la RFEBM ni
+ninguna otra institución.
+
 No hay nada que instalar: es un sitio estático que funciona entero en el
 navegador y cada intento se queda en tu dispositivo.
 
@@ -163,4 +166,6 @@ texto de las reglas.
 ## Aviso
 
 Los catálogos de preguntas y las Reglas de Juego son de la IHF. Esta aplicación
-es una herramienta personal de estudio, sin vinculación con la federación.
+es una herramienta personal de estudio y no tiene ningún tipo de vinculación con
+la IHF, la RFEBM (Real Federación Española de Balonmano) ni ninguna otra
+institución.

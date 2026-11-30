@@ -503,7 +503,7 @@ export const mount = (node, options) => {
     ),
     el('p', {
       class: 'mt-3 max-w-lg text-sm leading-relaxed text-slate-500',
-      text: 'Esta web es una herramienta de estudio. No es oficial ni está vinculada con la IHF. Los datos expuestos son de dominio público. ¡Puedes consultar el proyecto o abrir una issue para mejorarlo!',
+      text: 'Esta web es una herramienta de estudio independiente. No es oficial ni tiene ningún tipo de vinculación con la IHF, la RFEBM ni ninguna otra institución. Los datos expuestos son de dominio público.',
     }),
     el(
       'div',
