@@ -253,6 +253,8 @@ test('the stats dialog filters practice and exam attempts', () => {
 
   const testsCard = () => dialog.querySelectorAll('div').find((node) => node.children.length && node.children[0].textContent === 'Tests')
   assert.equal(testsCard().children[1].textContent, '2')
+  assert.ok(dialog.textContent.includes('0 pp'), 'the trend delta is labelled in percentage points')
+  assert.ok(!dialog.textContent.includes(' pts'), 'the trend delta is not labelled in raw points')
 
   dialog.querySelector('[data-filter="exam"]').click()
   assert.equal(testsCard().children[1].textContent, '1')

@@ -8,13 +8,13 @@ import { PASS_PERCENT } from '../scoring.js'
 
 const TONE = {
   improved: {
-    icon: 'check',
+    icon: 'arrow-up',
     badge: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300',
     bar: 'bg-emerald-500',
     surface: 'border-emerald-200/70 bg-emerald-50/50 dark:border-emerald-900 dark:bg-emerald-950/20',
   },
   worsened: {
-    icon: 'x',
+    icon: 'arrow-down',
     badge: 'bg-rose-100 text-rose-800 dark:bg-rose-500/15 dark:text-rose-300',
     bar: 'bg-rose-500',
     surface: 'border-rose-200/70 bg-rose-50/50 dark:border-rose-900 dark:bg-rose-950/20',
@@ -98,7 +98,9 @@ const trendBlock = (data) => {
   const delta =
     data.direction === 'insufficient'
       ? 'Completa al menos dos tests para comparar.'
-      : `${data.delta > 0 ? '+' : ''}${data.delta} pts`
+      : data.direction === 'stable'
+        ? '0 pp'
+        : `${data.delta > 0 ? '+' : ''}${data.delta} pp`
   const detail =
     data.direction === 'insufficient'
       ? 'La tendencia se calcula con los tests completos.'
@@ -117,7 +119,7 @@ const trendBlock = (data) => {
         [icon(tone.icon, 'h-3.5 w-3.5'), TREND_LABELS[data.direction] || TREND_LABELS.insufficient],
       ),
     ),
-    el('p', { class: 'mt-2 font-display text-2xl font-bold leading-none tabular-nums text-ink dark:text-slate-100', text: delta }),
+    el('p', { class: 'mt-2 font-display text-2xl font-bold leading-none tabular-nums text-ink dark:text-slate-100', text: delta, title: 'puntos porcentuales' }),
     el('p', { class: 'mt-1 text-xs text-slate-500 dark:text-slate-400', text: detail }),
   )
 }
