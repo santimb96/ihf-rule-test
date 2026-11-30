@@ -43,6 +43,20 @@ test('every question is complete and internally consistent', () => {
 
     assert.ok(question.rules.trim().length > 0, `${question.id}: no guidelines`)
     assert.ok(!/^[,;.]/.test(question.rules), `${question.id}: malformed guidelines ${question.rules}`)
+    assert.ok(!/[,;]$/.test(question.rules), `${question.id}: guidelines end with punctuation`)
+  }
+})
+
+// 2.56 has options up to m; when the extractor stopped reading at k the two
+// last answers ended up inside k's text ("…equipo BLANCO l) … m) …").
+test('no option text hides another option inside it', () => {
+  for (const question of data.questions) {
+    for (const option of question.options) {
+      assert.ok(
+        !/(?:^|\s)[a-z]\)\s/.test(option.text),
+        `${question.id}.${option.letter}: option text hides another option`,
+      )
+    }
   }
 })
 
