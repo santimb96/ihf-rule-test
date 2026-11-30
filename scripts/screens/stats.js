@@ -462,6 +462,18 @@ export const open = ({ onCleared } = {}) => {
       el('p', { class: 'text-[11px] text-slate-500 dark:text-slate-400', text: 'Exporta una copia antes de borrar: el historial solo vive en este navegador.' }),
       el('div', { class: 'flex flex-wrap gap-2' }, [exportButton, clearButton]),
     ),
+    el('p', { class: 'mt-3 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400' }, [
+      el('strong', { class: 'font-semibold text-slate-600 dark:text-slate-300', text: 'Privacidad: ' }),
+      'el progreso, las estadísticas y las preferencias se guardan solo en tu navegador; esos datos no salen de él ni llegan a terceros. El sitio se aloja en ',
+      el('a', {
+        href: 'https://www.netlify.com/privacy/',
+        target: '_blank',
+        rel: 'noopener',
+        class: 'font-medium text-slate-600 underline-offset-4 transition hover:text-brand-700 hover:underline dark:text-slate-300 dark:hover:text-brand-300',
+        text: 'Netlify',
+      }),
+      ', que procesa datos técnicos de la conexión (como la IP) para servirlo.',
+    ]),
   ])
 
   renderBody()

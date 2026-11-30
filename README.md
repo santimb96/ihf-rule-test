@@ -103,6 +103,19 @@ parcial / fallada / sin responder) y los puntos obtenidos.
 - Un almacenamiento corrupto, de otra versión o bloqueado (modo privado, cuota)
   degrada a un histórico vacío en lugar de romper la aplicación.
 
+## Privacidad
+
+El progreso, las estadísticas y las preferencias (por ejemplo, el tema) se
+guardan en `localStorage` del navegador y no se envían a ningún servidor. El
+sitio no carga scripts de analítica ni cookies de terceros en el cliente.
+
+El alojamiento corre a cargo de Netlify, que procesa datos técnicos de la
+conexión (IP, user agent y cabeceras) en sus logs de acceso para servir y
+proteger el sitio. Netlify no instala cookies en sitios estáticos por defecto;
+las excepciones son funciones opt-in como Split Testing, Identity o Netlify
+Analytics (esta última es server-side y sin cookies). Si se activa alguna, debe
+reflejarse en el aviso de privacidad.
+
 ## Stack
 
 Todo viaja con el sitio; en tiempo de ejecución no se carga nada desde una CDN.
