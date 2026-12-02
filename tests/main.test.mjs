@@ -117,7 +117,7 @@ test('a saved exam is offered on boot and resumes into the quiz', async () => {
   await wait(200)
 
   assert.match(setup.textContent, /Tienes un examen a medias/)
-  click(setup, '[data-action="resume-exam"]')
+  click(setup, '[data-action="resume-session"]')
 
   const option = await waitFor(quizScreen, '[role="checkbox"]')
   assert.ok(option, 'resumed into the quiz')

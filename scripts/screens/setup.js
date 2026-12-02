@@ -154,18 +154,28 @@ export const mount = (node, options) => {
     applyMode('custom')
     openingCustom = true
     import('../custom-test.js')
-      .then(({ open }) =>
+      .then(({ open }) => {
+        // The user may have switched modality (or started a test) while the
+        // modal chunk loaded; never open a dialog over another screen.
+        if (mode !== 'custom') {
+          openingCustom = false
+          return
+        }
         open({
           onStart: (config) => onStart(config),
           onClose: () => {
             openingCustom = false
-            if (mode === 'custom') applyMode(previous)
+            if (mode === 'custom') {
+              applyMode(previous)
+              modeNodes.find((entry) => entry.key === previous)?.button.focus({ preventScroll: true })
+            }
           },
-        }),
-      )
+        })
+      })
       .catch(() => {
         openingCustom = false
-        if (mode === 'custom') applyMode(previous)
+        if (mode !== 'custom') return
+        applyMode(previous)
         toast('No se pudo abrir el test a medida. Vuelve a intentarlo.')
       })
   }
@@ -259,7 +269,7 @@ export const mount = (node, options) => {
           { class: 'flex flex-wrap gap-2' },
           el('button', {
             type: 'button',
-            'data-action': 'resume-exam',
+            'data-action': 'resume-session',
             class:
               'inline-flex items-center gap-2 rounded bg-amber-600 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-amber-500 active:translate-y-px',
             on: { click: onResume },
@@ -267,7 +277,7 @@ export const mount = (node, options) => {
           }),
           el('button', {
             type: 'button',
-            'data-action': 'discard-exam',
+            'data-action': 'discard-session',
             class:
               'rounded border border-amber-300 bg-white px-4 py-2 text-xs font-semibold text-amber-800 transition hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200 dark:hover:bg-amber-900/40',
             on: { click: onDiscardResume },
@@ -301,7 +311,7 @@ export const mount = (node, options) => {
         buildModeButton(
           'practice',
           'Práctica',
-          'Temas y número de preguntas a tu medida, con pistas del reglamento en cada pregunta.',
+          'Elige los temas y el número de preguntas, con pistas del reglamento en cada pregunta.',
           'bulb',
         ),
         buildModeButton(

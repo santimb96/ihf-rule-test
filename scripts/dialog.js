@@ -58,7 +58,9 @@ export const open = ({ id, labelledBy, className = '', overlayClass, children, o
     }
     if (event.key !== 'Tab') return
 
-    const focusables = dialog.querySelectorAll('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])')
+    const focusables = dialog.querySelectorAll(
+      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+    )
     if (!focusables.length) return
 
     const first = focusables[0]
@@ -82,15 +84,22 @@ export const open = ({ id, labelledBy, className = '', overlayClass, children, o
       if (appAriaHidden === null) app.removeAttribute('aria-hidden')
       else app.setAttribute('aria-hidden', appAriaHidden)
     }
-    if (typeof onClose === 'function') onClose()
     if (previousFocus && typeof previousFocus.focus === 'function') previousFocus.focus()
+    // Run the owner's close hook last: it may want to move focus somewhere
+    // better than the control that opened the dialog (e.g. back to the mode
+    // that was selected before a cancel).
+    if (typeof onClose === 'function') onClose()
   }
 
   document.body.style.overflow = 'hidden'
   document.addEventListener('keydown', onKeydown)
   document.body.appendChild(overlay)
 
-  const target = initialFocus || dialog.querySelector('a[href], button:not([disabled])')
+  const target =
+    initialFocus ||
+    dialog.querySelector(
+      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+    )
   if (target && typeof target.focus === 'function') target.focus()
   // The dialog lives outside #app, so hiding the page tree from assistive
   // technology keeps the modal as the only reachable content.

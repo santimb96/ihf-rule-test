@@ -107,7 +107,7 @@ test('a saved custom session is offered and resumes with its clock', async () =>
   await wait(200)
 
   assert.match(setup.textContent, /Tienes un test a medias/)
-  setup.querySelector('[data-action="resume-exam"]').click()
+  setup.querySelector('[data-action="resume-session"]').click()
 
   const option = await waitFor(quizScreen, '[role="checkbox"]')
   assert.ok(option, 'resumed into the quiz')

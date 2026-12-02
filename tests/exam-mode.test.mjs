@@ -75,8 +75,8 @@ test('a saved exam shows a resume banner with its remaining time', () => {
 
   assert.match(screen.textContent, /Tienes un examen a medias/)
   assert.match(screen.textContent, /Quedan 01:30/)
-  screen.querySelector('[data-action="resume-exam"]').click()
-  screen.querySelector('[data-action="discard-exam"]').click()
+  screen.querySelector('[data-action="resume-session"]').click()
+  screen.querySelector('[data-action="discard-session"]').click()
   assert.deepEqual(calls, ['resume', 'discard'])
 })
 
@@ -240,25 +240,29 @@ test('the exam result keeps the download action and labels the mode', () => {
 })
 
 // --- stats -----------------------------------------------------------------
-test('the stats dialog filters practice and exam attempts', () => {
+test('the stats dialog filters practice, exam and custom attempts', () => {
   const quiz = createQuiz({ pool: FULL_POOL, size: 5 })
   quiz.items.forEach((question, index) => quiz.select(index, question.answer))
 
   Stats.record(Stats.toAttempt(quiz.report(), 'full', now))
   Stats.record(Stats.toAttempt(quiz.report(), 'exam', now + 1))
+  Stats.record(Stats.toAttempt(quiz.report(), 'custom', now + 2))
 
   openStats()
   const dialog = document.getElementById('stats-dialog')
   assert.ok(dialog)
 
   const testsCard = () => dialog.querySelectorAll('div').find((node) => node.children.length && node.children[0].textContent === 'Tests')
-  assert.equal(testsCard().children[1].textContent, '2')
+  assert.equal(testsCard().children[1].textContent, '3')
   assert.ok(dialog.textContent.includes('0 pp'), 'the trend delta is labelled in percentage points')
   assert.ok(!dialog.textContent.includes(' pts'), 'the trend delta is not labelled in raw points')
 
   dialog.querySelector('[data-filter="exam"]').click()
   assert.equal(testsCard().children[1].textContent, '1')
 
+  dialog.querySelector('[data-filter="custom"]').click()
+  assert.equal(testsCard().children[1].textContent, '1')
+
   dialog.querySelector('[data-filter="all"]').click()
-  assert.equal(testsCard().children[1].textContent, '2')
+  assert.equal(testsCard().children[1].textContent, '3')
 })
