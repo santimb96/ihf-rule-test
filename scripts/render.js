@@ -108,11 +108,14 @@ export const toast = (message) => {
 
 export const icon = (name, className) => {
   const span = el('span', { class: className || 'h-5 w-5' })
+  // Every icon here is decorative: it sits next to a label or inside a
+  // labelled control. Hiding the SVG keeps screen readers from announcing it.
+  const decorate = (svg) => svg.replace('<svg', '<svg aria-hidden="true" focusable="false"')
   if (ICONS[name]) {
-    span.innerHTML = ICONS[name]
+    span.innerHTML = decorate(ICONS[name])
   } else {
     loadIcon(name).then((svg) => {
-      span.innerHTML = svg
+      span.innerHTML = decorate(svg)
     })
   }
   return span
