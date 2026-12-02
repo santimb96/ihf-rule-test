@@ -30,8 +30,14 @@ estadísticas viajan con la web y viven en el navegador.
 - **432 preguntas** repartidas en **19 bloques temáticos**, desde el terreno de
   juego hasta las sanciones disciplinarias, pasando por el portero, el golpe
   franco, los 7 metros o la zona de cambios.
-- **Tests a medida**: eliges los temas y la duración (5, 10, 20 o 30 preguntas)
-  y cada intento se genera barajando el banco.
+- **Práctica**: eliges los temas y la duración (5, 10, 20 o 30 preguntas) y
+  cada intento se genera barajando el banco.
+- **Test a medida**: abres una ventana para elegir cuántas preguntas (5, 10, 20
+  o 30), cuánto tiempo (5, 15, 25 o 35 minutos) y de qué bloques salen, con los
+  bloques desplegables, selección por bloque o pregunta suelta y un buscador
+  para filtrar el catálogo. Las preguntas marcadas forman el banco y el test
+  baraja las que necesite. Lleva cuenta atrás con entrega automática, se puede
+  reanudar tras recargar mientras quede tiempo y mantiene las pistas.
 - **Modo examen**: 30 preguntas de todo el reglamento en 35 minutos, sin pistas,
   con las reglas de corrección antes de empezar, avisos a los 5 minutos y al
   último minuto, entrega automática cuando el tiempo llega a cero y examen
@@ -56,9 +62,10 @@ estadísticas viajan con la web y viven en el navegador.
 
 ## Cómo se usa
 
-1. Elige la modalidad: **práctica** (temas y duración a medida) o **examen**
-   (30 preguntas de todos los temas en 35 minutos, con las reglas de corrección
-   antes de empezar).
+1. Elige la modalidad: **práctica** (temas y duración), **examen** (30
+   preguntas de todos los temas en 35 minutos, con las reglas de corrección
+   antes de empezar) o **a medida** (preguntas, tiempo y bloques en una ventana
+   con buscador).
 2. Responde cada pregunta; en práctica, el botón de pista muestra las
    directrices que el catálogo cita para esa respuesta.
 3. Al terminar verás la puntuación, si apruebas (>= 80 % de las respuestas
