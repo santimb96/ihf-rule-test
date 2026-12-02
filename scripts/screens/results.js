@@ -397,7 +397,8 @@ export const mount = (node, options) => {
           { class: 'mt-4 flex flex-wrap justify-center gap-2 lg:justify-start' },
           [
             config.mode === 'exam' ? 'Examen' : null,
-            `${config.size} preguntas`,
+            config.mode === 'custom' ? `A medida · ${Math.round((config.seconds || 0) / 60)} min` : null,
+            `${report.total} preguntas`,
             topicSummary,
             `mín. ${report.required} puntos`,
             report.elapsedTime !== undefined

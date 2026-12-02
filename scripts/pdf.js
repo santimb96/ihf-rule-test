@@ -444,6 +444,7 @@ export const generate = async (report, config) => {
           : `Has sumado ${shownScore} de ${totalAnswers} puntos (${percentage}%). Necesitabas ${required} puntos para aprobar (${PASS_PERCENT}%).`
     const details = [
       config.mode === 'exam' ? `Examen · ${EXAM.seconds / 60} minutos` : null,
+      config.mode === 'custom' ? `A medida · ${Math.round((config.seconds || 0) / 60)} minutos` : null,
       `${total}${total === 1 ? ' pregunta' : ' preguntas'}`,
       `Mínimo para aprobar: ${required}${required === 1 ? ' punto' : ' puntos'} (${PASS_PERCENT}%)`,
       elapsedTime !== undefined ? `Tiempo: ${Math.floor(elapsedTime / 60)}m ${elapsedTime % 60}s` : null,

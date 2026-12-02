@@ -184,7 +184,9 @@ const historyBlock = (attempts) => {
             ? { label: 'repaso', tone: 'bg-slate-100 text-slate-500 dark:bg-slate-700 dark:text-slate-300' }
             : attempt.mode === MODES.exam
               ? { label: 'examen', tone: 'bg-brand-100 text-brand-700 dark:bg-brand-900/60 dark:text-brand-200' }
-              : null
+              : attempt.mode === MODES.custom
+                ? { label: 'a medida', tone: 'bg-amber-100 text-amber-700 dark:bg-amber-900/60 dark:text-amber-200' }
+                : null
         return el(
           'li',
           { class: 'flex items-center gap-3' },
