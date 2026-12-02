@@ -302,16 +302,21 @@ export const open = ({ onCleared } = {}) => {
     questionsById[question.id] = question
   })
 
-  // Practice and exams are different regimes: an exam is 30 questions without
-  // hints, so mixing them distorts the average and the trend. The filter is
-  // the user's call, "Todo" stays the default.
+  // Practice, exams and custom tests are different regimes: an exam is 30
+  // questions without hints and a custom test has its own bank, so mixing them
+  // distorts the average and the trend. The filter is the user's call, "Todo"
+  // stays the default.
   let modeFilter = 'all'
   const hasExams = attempts.some((attempt) => attempt.mode === MODES.exam)
+  const hasCustom = attempts.some((attempt) => attempt.mode === MODES.custom)
+  const hasPractice = attempts.some((attempt) => attempt.mode !== MODES.exam && attempt.mode !== MODES.custom)
+  const showFilters = hasExams || hasCustom
   const filterAttempts = () =>
     attempts.filter((attempt) => {
       if (modeFilter === 'all') return true
       if (modeFilter === 'exam') return attempt.mode === MODES.exam
-      return attempt.mode !== MODES.exam
+      if (modeFilter === 'custom') return attempt.mode === MODES.custom
+      return attempt.mode !== MODES.exam && attempt.mode !== MODES.custom
     })
 
   let closeTimer = null
@@ -444,11 +449,13 @@ export const open = ({ onCleared } = {}) => {
 
   const filters = [
     filterButton('all', 'Todo'),
-    ...(hasExams ? [filterButton('practice', 'Práctica'), filterButton('exam', 'Examen')] : []),
+    ...(hasPractice ? [filterButton('practice', 'Práctica')] : []),
+    ...(hasExams ? [filterButton('exam', 'Examen')] : []),
+    ...(hasCustom ? [filterButton('custom', 'A medida')] : []),
   ]
 
   const body = el('div', { class: 'px-5 py-4 sm:px-6 sm:py-5' }, [
-    hasExams
+    showFilters
       ? el(
         'div',
         {
