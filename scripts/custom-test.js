@@ -285,12 +285,12 @@ export const open = ({ onStart, onClose } = {}) => {
       })
     }
 
-    const startLabel = el('span', { text: 'Empezar test a medida' })
+    const startLabel = el('span', { text: 'Empezar' })
     const startButton = el('button', {
       type: 'button',
       'data-action': 'start-custom',
       class:
-        'group inline-flex w-full items-center justify-center gap-2 rounded bg-gradient-to-r from-brand-600 to-brand-500 px-6 py-3 text-sm font-semibold text-white shadow-lift transition hover:-translate-y-0.5 hover:from-brand-500 hover:to-brand-400 active:translate-y-0 active:brightness-95 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 sm:w-auto',
+        'inline-flex w-full min-w-28 items-center justify-center rounded bg-gradient-to-r from-brand-600 to-brand-500 px-4 py-2.5 text-sm font-semibold text-white shadow-lift transition hover:from-brand-500 hover:to-brand-400 active:translate-y-px active:brightness-95 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto',
       kids: [startLabel],
       on: {
         click: () => {
@@ -318,8 +318,7 @@ export const open = ({ onStart, onClose } = {}) => {
       if (summary.textContent !== text) summary.textContent = text
       const empty = total === 0
       if (startButton.disabled !== empty) startButton.disabled = empty
-      const label = total ? 'Empezar test a medida' : 'Selecciona al menos una pregunta'
-      if (startLabel.textContent !== label) startLabel.textContent = label
+      if (startLabel.textContent !== 'Empezar') startLabel.textContent = 'Empezar'
       syncGlobalAction()
     }
 
@@ -671,7 +670,7 @@ export const open = ({ onStart, onClose } = {}) => {
             type: 'button',
             'data-action': 'cancel-custom',
             class:
-              'w-full rounded border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 sm:w-auto',
+              'inline-flex w-full min-w-28 items-center justify-center rounded border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 sm:w-auto',
             on: { click: close },
             text: 'Cancelar',
           }),
