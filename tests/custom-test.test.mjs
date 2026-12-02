@@ -10,8 +10,9 @@ const toast = seedToast(document)
 
 const { load, questions, topics, pool } = await import('../scripts/data.js')
 await load()
-const { open, normalizeQuery, matchesQuestion, PREFS_KEY } = await import('../scripts/custom-test.js')
+const { open, normalizeQuery, matchesQuestion, matchesText, searchText, PREFS_KEY } = await import('../scripts/custom-test.js')
 const { mount: mountQuiz } = await import('../scripts/screens/quiz.js')
+const { mount: mountResults } = await import('../scripts/screens/results.js')
 const { mount: mountSetup } = await import('../scripts/screens/setup.js')
 const { createQuiz } = await import('../scripts/quiz.js')
 const ExamSession = await import('../scripts/exam-session.js')
@@ -64,6 +65,12 @@ test('search matches statement, id, options and block label, requiring every wor
   assert.equal(matchesQuestion(question, `${question.id} zzzz`), false)
   assert.equal(matchesQuestion(question, 'zona de cambios', 'Zona de cambios'), true)
   assert.equal(matchesQuestion(question, '', 'Zona de cambios'), true)
+  assert.equal(matchesQuestion(question, question.rules.split(',')[0].trim()), true)
+
+  const haystack = searchText(question, 'Zona de cambios')
+  assert.ok(haystack.includes('zona de cambios'))
+  assert.equal(matchesText(haystack, ['zona', 'cambios']), true)
+  assert.equal(matchesText(haystack, 'zona zzzz'), false)
 })
 
 // --- modal -----------------------------------------------------------------
@@ -99,10 +106,12 @@ test('a block control selects or clears the whole block', async () => {
   dialog.querySelector('[data-block-select="1"]').click()
   assert.match(summary(), new RegExp(`${questions().length - blockQuestions} preguntas seleccionadas`))
   assert.equal(dialog.querySelector('[data-block-select="1"]').getAttribute('aria-checked'), 'false')
+  assert.equal(dialog.querySelector('[data-block-select="1"]').textContent, 'Todo')
 
   dialog.querySelector('[data-block-select="1"]').click()
   assert.match(summary(), new RegExp(`${questions().length} preguntas seleccionadas`))
   assert.equal(dialog.querySelector('[data-block-select="1"]').getAttribute('aria-checked'), 'true')
+  assert.equal(dialog.querySelector('[data-block-select="1"]').textContent, 'Quitar')
   closeModal()
 })
 
@@ -162,6 +171,64 @@ test('the search filters visible questions and selects or clears its results', a
     assert.equal(header.getAttribute('aria-expanded'), 'false')
   })
   closeModal()
+})
+
+test('searching reveals the result actions only while there is a query', async () => {
+  const { dialog } = await openModal()
+  const input = dialog.querySelector('[data-action="search"]')
+  const actions = dialog.querySelector('[data-action="select-results"]').parentNode
+  const global = dialog.querySelector('[data-action="toggle-all-custom"]')
+
+  assert.equal(actions.classList.contains('hidden'), true)
+  assert.equal(global.classList.contains('hidden'), false)
+  input.value = 'portero'
+  input.dispatch('input')
+  assert.equal(actions.classList.contains('hidden'), false)
+  assert.equal(actions.classList.contains('flex'), true)
+  assert.equal(global.classList.contains('hidden'), true, 'the all-bank action hides while filtering')
+
+  input.value = ''
+  input.dispatch('input')
+  assert.equal(actions.classList.contains('hidden'), true)
+  assert.equal(actions.classList.contains('flex'), false)
+  assert.equal(global.classList.contains('hidden'), false)
+  closeModal()
+})
+
+test('toggling a block during a search keeps non-matching rows hidden', async () => {
+  const { dialog } = await openModal()
+  const input = dialog.querySelector('[data-action="search"]')
+  input.value = 'portero'
+  input.dispatch('input')
+
+  const topic = '8'
+  const blockRows = questions().filter((question) => question.topic === topic)
+  const hiddenBefore = dialog
+    .querySelectorAll('[data-question-id].hidden')
+    .map((row) => row.getAttribute('data-question-id'))
+  assert.ok(blockRows.some((question) => hiddenBefore.includes(question.id)), 'the block has filtered rows')
+
+  dialog.querySelector(`[data-block-select="${topic}"]`).click()
+
+  const hiddenAfter = dialog
+    .querySelectorAll('[data-question-id].hidden')
+    .map((row) => row.getAttribute('data-question-id'))
+  assert.deepEqual(hiddenAfter, hiddenBefore, 'selection must not unhide filtered rows')
+  closeModal()
+})
+
+test('the chosen size and time survive a cancel and come back on the next open', async () => {
+  localStorage.removeItem(PREFS_KEY)
+  const first = await openModal()
+  first.dialog.querySelector('[data-size="20"]').click()
+  first.dialog.querySelector('[data-minutes="25"]').click()
+  closeModal()
+
+  const second = await openModal()
+  assert.equal(second.dialog.querySelector('[data-size="20"]').getAttribute('aria-pressed'), 'true')
+  assert.equal(second.dialog.querySelector('[data-minutes="25"]').getAttribute('aria-pressed'), 'true')
+  closeModal()
+  localStorage.removeItem(PREFS_KEY)
 })
 
 test('the setup opens the modal from the third option and restores the previous mode on cancel', async () => {
@@ -304,6 +371,24 @@ test('a custom attempt keeps its mode in the local statistics', () => {
   const attempt = Stats.toAttempt(quiz.report(), Stats.MODES.custom)
   assert.equal(attempt.mode, 'custom')
   assert.equal(attempt.size, quiz.items.length)
+})
+
+test('a custom result labels the mode and keeps the repeat actions', () => {
+  const quiz = createQuiz({ pool: pool(['1']), size: 5 })
+  quiz.items.forEach((question, index) => quiz.select(index, question.answer))
+  const node = document.createElement('div')
+  mountResults(node, {
+    report: quiz.report(),
+    config: { mode: 'custom', size: 5, seconds: 5 * 60, topics: ['1'] },
+    onDownload: () => {},
+    onRetry: () => {},
+    onRetryFailed: () => {},
+    onNew: () => {},
+  })
+
+  assert.ok(node.textContent.includes('A medida · 5 min'))
+  assert.equal(node.querySelectorAll('[data-action="retry"]').length, 1)
+  assert.equal(node.querySelectorAll('[data-action="download"]').length, 1)
 })
 
 test('a custom timed session round-trips through the saved-session slot', () => {

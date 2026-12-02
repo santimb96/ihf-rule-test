@@ -1,6 +1,7 @@
 import { load, questions, topics } from './data.js'
 import { el, icon, mount } from './render.js'
 import { closeButton, open as openDialog } from './dialog.js'
+import { PASS_PERCENT } from './scoring.js'
 
 // The custom test: a modal that picks the size, the time limit and the question
 // bank (whole blocks or single questions) with a live search. The selected
@@ -21,16 +22,25 @@ export const normalizeQuery = (value) =>
     .toLowerCase()
     .trim()
 
-// Every word must appear somewhere in the question: id, statement, options or
-// block label. That keeps "portero area" narrowing instead of widening.
-export const matchesQuestion = (question, query, blockLabel = '') => {
-  const tokens = normalizeQuery(query).split(/\s+/).filter(Boolean)
-  if (!tokens.length) return true
-  const haystack = normalizeQuery(
-    [question.id, question.text, blockLabel, ...(question.options || []).map((option) => option.text)].join(' '),
+// The query is tokenized once per keystroke, and every haystack is normalized
+// once when the modal is built: 432 rows must not re-normalize on every input.
+export const queryTokens = (value) => normalizeQuery(value).split(/\s+/).filter(Boolean)
+
+export const searchText = (question, blockLabel = '') =>
+  normalizeQuery(
+    [question.id, question.text, question.rules, blockLabel, ...(question.options || []).map((option) => option.text)].join(' '),
   )
+
+export const matchesText = (haystack, query) => {
+  const tokens = Array.isArray(query) ? query : queryTokens(query)
+  if (!tokens.length) return true
   return tokens.every((token) => haystack.includes(token))
 }
+
+// Every word must appear somewhere in the question: id, statement, options or
+// block label. That keeps "portero area" narrowing instead of widening.
+export const matchesQuestion = (question, query, blockLabel = '') =>
+  matchesText(searchText(question, blockLabel), query)
 
 const readPrefs = () => {
   try {
@@ -69,12 +79,12 @@ const checkClass = (on) =>
   }`
 
 const blockToggleClass = (expanded) =>
-  `flex flex-1 items-center gap-3 px-3 py-3 text-left outline-none transition focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-600 ${
+  `flex flex-1 items-center gap-3 px-3 py-3 text-left outline-none transition hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-600 dark:hover:bg-slate-800/40 ${
     expanded ? 'bg-slate-50/80 dark:bg-slate-800/60' : ''
   }`
 
 const blockActionClass =
-  'shrink-0 border-l border-slate-200 px-3 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-brand-700 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-brand-200'
+  'min-w-16 shrink-0 border-l border-slate-200 px-3 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-brand-700 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-brand-200'
 
 const blockBadgeClass =
   'grid h-8 min-w-8 shrink-0 place-items-center rounded border border-slate-200 bg-slate-50 px-1.5 font-mono text-xs font-semibold tabular-nums text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400'
@@ -93,6 +103,7 @@ export const open = ({ onStart, onClose } = {}) => {
   let byId = new Map()
   let query = ''
   let dialog = null
+  let disposed = false
 
   const body = el('div', { class: 'min-h-0 flex-1 overflow-y-auto p-5 sm:p-6' })
   const footer = el('div', {
@@ -101,13 +112,20 @@ export const open = ({ onStart, onClose } = {}) => {
 
   const close = () => dialog?.close()
 
+  const title = el('h2', {
+    id: 'custom-test-title',
+    tabindex: '-1',
+    class: 'font-display text-xl font-bold text-ink outline-none',
+    text: 'Test a medida',
+  })
+
   const header = el(
     'div',
     { class: 'flex shrink-0 items-start justify-between gap-4 border-b border-slate-200 p-5 dark:border-slate-800 sm:px-6' },
     el(
       'div',
       { class: 'min-w-0' },
-      el('h2', { id: 'custom-test-title', class: 'font-display text-xl font-bold text-ink', text: 'Test a medida' }),
+      title,
       el('p', {
         class: 'mt-1 text-xs leading-relaxed text-slate-500',
         text: 'Elige cuántas preguntas, cuánto tiempo y de qué bloques salen.',
@@ -120,13 +138,22 @@ export const open = ({ onStart, onClose } = {}) => {
     id: 'custom-test',
     labelledBy: 'custom-test-title',
     className:
-      'flex max-h-[92vh] w-full flex-col overflow-hidden rounded-md bg-white shadow-lift animate-pop-in dark:bg-slate-900 sm:max-w-3xl',
+      'flex max-h-[92vh] max-h-[92dvh] w-full flex-col overflow-hidden rounded-md bg-white shadow-lift animate-pop-in dark:bg-slate-900 sm:max-w-3xl',
     children: [header, body, footer],
-    onClose,
+    // A closed dialog must never receive the dataset build (the load can take
+    // a while on a slow connection).
+    onClose: () => {
+      disposed = true
+      onClose?.()
+    },
   })
 
   const loadingView = () =>
-    el('p', { class: 'py-10 text-center text-sm text-slate-500', text: 'Cargando el catálogo de preguntas…' })
+    el('p', {
+      role: 'status',
+      class: 'py-10 text-center text-sm text-slate-500',
+      text: 'Cargando el catálogo de preguntas…',
+    })
 
   const errorView = () => {
     const retry = el('button', {
@@ -141,7 +168,7 @@ export const open = ({ onStart, onClose } = {}) => {
       body,
       el(
         'div',
-        { class: 'py-10 text-center' },
+        { class: 'py-10 text-center', role: 'alert' },
         el('p', { class: 'text-sm font-semibold text-ink', text: 'No se pudo cargar el catálogo.' }),
         el('p', { class: 'mt-1 text-xs text-slate-500', text: 'Revisa tu conexión y vuelve a intentarlo.' }),
         retry,
@@ -160,18 +187,18 @@ export const open = ({ onStart, onClose } = {}) => {
     const summary = el('p', { class: 'text-sm font-semibold text-ink', 'aria-live': 'polite', 'data-summary': 'true' })
     const resultLabel = el('p', { class: 'text-xs font-medium text-slate-500', 'aria-live': 'polite' })
     const resultActions = el('div', { class: 'hidden flex-wrap items-center gap-2' })
+    const resultButtonClass =
+      'rounded border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:border-brand-400 hover:bg-brand-50 hover:text-brand-700 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-slate-200 disabled:hover:bg-transparent disabled:hover:text-slate-600 dark:border-slate-700 dark:text-slate-300 dark:hover:border-brand-500 dark:hover:bg-brand-900/40 dark:hover:text-brand-200 dark:disabled:hover:border-slate-700 dark:disabled:hover:bg-transparent dark:disabled:hover:text-slate-300'
     const resultsSelect = el('button', {
       type: 'button',
       'data-action': 'select-results',
-      class:
-        'rounded border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:border-brand-400 hover:bg-brand-50 hover:text-brand-700 dark:border-slate-700 dark:text-slate-300 dark:hover:border-brand-500 dark:hover:bg-brand-900/40 dark:hover:text-brand-200',
+      class: resultButtonClass,
       text: 'Seleccionar resultados',
     })
     const resultsClear = el('button', {
       type: 'button',
       'data-action': 'clear-results',
-      class:
-        'rounded border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:border-brand-400 hover:bg-brand-50 hover:text-brand-700 dark:border-slate-700 dark:text-slate-300 dark:hover:border-brand-500 dark:hover:bg-brand-900/40 dark:hover:text-brand-200',
+      class: resultButtonClass,
       text: 'Quitar resultados',
     })
 
@@ -184,6 +211,7 @@ export const open = ({ onStart, onClose } = {}) => {
         on: {
           click: () => {
             size = value
+            savePrefs(size, minutes)
             syncPickers()
             syncSummary()
           },
@@ -202,6 +230,7 @@ export const open = ({ onStart, onClose } = {}) => {
         on: {
           click: () => {
             minutes = value
+            savePrefs(size, minutes)
             syncPickers()
             syncSummary()
           },
@@ -212,24 +241,20 @@ export const open = ({ onStart, onClose } = {}) => {
     })
 
     const syncPickers = () => {
-      sizeButtons.forEach(({ value, button }) => {
-        const on = value === size
-        button.setAttribute('aria-pressed', String(on))
-        button.className = pickClass(on)
+      sizeButtons.forEach((entry) => {
+        const on = entry.value === size
+        if (entry.on === on) return
+        entry.on = on
+        entry.button.setAttribute('aria-pressed', String(on))
+        entry.button.className = pickClass(on)
       })
-      minuteButtons.forEach(({ value, button }) => {
-        const on = value === minutes
-        button.setAttribute('aria-pressed', String(on))
-        button.className = pickClass(on)
+      minuteButtons.forEach((entry) => {
+        const on = entry.value === minutes
+        if (entry.on === on) return
+        entry.on = on
+        entry.button.setAttribute('aria-pressed', String(on))
+        entry.button.className = pickClass(on)
       })
-    }
-
-    const countSelected = () => {
-      let total = 0
-      blockNodes.forEach((entry) => {
-        total += entry.rows.filter((row) => selected.has(row.question.id)).length
-      })
-      return total
     }
 
     const startLabel = el('span', { text: 'Empezar test a medida' })
@@ -237,7 +262,7 @@ export const open = ({ onStart, onClose } = {}) => {
       type: 'button',
       'data-action': 'start-custom',
       class:
-        'group inline-flex w-full items-center justify-center gap-2 rounded bg-gradient-to-r from-brand-600 to-brand-500 px-6 py-3 text-sm font-semibold text-white shadow-lift transition hover:-translate-y-0.5 hover:from-brand-500 hover:to-brand-400 active:translate-y-0 active:brightness-95 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0',
+        'group inline-flex w-full items-center justify-center gap-2 rounded bg-gradient-to-r from-brand-600 to-brand-500 px-6 py-3 text-sm font-semibold text-white shadow-lift transition hover:-translate-y-0.5 hover:from-brand-500 hover:to-brand-400 active:translate-y-0 active:brightness-95 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 sm:w-auto',
       kids: [startLabel],
       on: {
         click: () => {
@@ -258,11 +283,14 @@ export const open = ({ onStart, onClose } = {}) => {
     })
 
     const syncSummary = () => {
-      const total = countSelected()
+      const total = selected.size
       const willUse = Math.min(size, total)
-      summary.textContent = `${total} ${total === 1 ? 'pregunta seleccionada' : 'preguntas seleccionadas'} · el test tendrá ${willUse} ${willUse === 1 ? 'pregunta' : 'preguntas'}`
-      startButton.disabled = total === 0
-      startLabel.textContent = total ? 'Empezar test a medida' : 'Selecciona al menos una pregunta'
+      const text = `${total} ${total === 1 ? 'pregunta seleccionada' : 'preguntas seleccionadas'} · el test tendrá ${willUse} ${willUse === 1 ? 'pregunta' : 'preguntas'} · ${minutes} min`
+      if (summary.textContent !== text) summary.textContent = text
+      const empty = total === 0
+      if (startButton.disabled !== empty) startButton.disabled = empty
+      const label = total ? 'Empezar test a medida' : 'Selecciona al menos una pregunta'
+      if (startLabel.textContent !== label) startLabel.textContent = label
       syncGlobalAction()
     }
 
@@ -292,6 +320,7 @@ export const open = ({ onStart, onClose } = {}) => {
     }
 
     const setExpanded = (entry, expanded) => {
+      if (entry.expanded === expanded) return
       entry.expanded = expanded
       entry.questions.classList.toggle('hidden', !expanded)
       entry.head.setAttribute('aria-expanded', String(expanded))
@@ -308,13 +337,21 @@ export const open = ({ onStart, onClose } = {}) => {
           if (row.on === checked) return
           row.on = checked
           row.button.setAttribute('aria-checked', String(checked))
-          row.button.className = questionRowClass(checked)
+          // Rebuilding the class must keep the search filter: a hidden row that
+          // changes selection would otherwise reappear mid-search.
+          row.button.className = `${questionRowClass(checked)}${row.hidden ? ' hidden' : ''}`
           row.check.className = checkClass(checked)
           row.checkIcon.style.opacity = checked ? '1' : '0'
         })
         const all = on === entry.rows.length
-        entry.count.textContent = `${on}/${entry.rows.length}`
-        entry.select.textContent = all ? 'Nada' : 'Todo'
+        const blockState = all ? 'all' : on === 0 ? 'none' : 'some'
+        if (entry.on !== on) {
+          entry.on = on
+          entry.count.textContent = `${on}/${entry.rows.length}`
+        }
+        if (entry.blockState === blockState) return
+        entry.blockState = blockState
+        entry.select.textContent = all ? 'Quitar' : 'Todo'
         entry.select.setAttribute('aria-label', `${all ? 'Quitar' : 'Seleccionar'} todo el bloque ${entry.label}`)
         entry.select.setAttribute('aria-checked', all ? 'true' : on === 0 ? 'false' : 'mixed')
       })
@@ -322,53 +359,63 @@ export const open = ({ onStart, onClose } = {}) => {
     }
 
     const visibleRows = () => {
-      const needle = normalizeQuery(query)
-      if (!needle) return []
+      const tokens = queryTokens(query)
+      if (!tokens.length) return []
       const rows = []
       blockNodes.forEach((entry) => {
         entry.rows.forEach((row) => {
-          if (matchesQuestion(row.question, needle, entry.label)) rows.push(row)
+          if (matchesText(row.haystack, tokens)) rows.push(row)
         })
       })
       return rows
     }
 
     const applyFilter = () => {
-      const needle = normalizeQuery(query)
+      const tokens = queryTokens(query)
+      const needle = tokens.length > 0
       let visible = 0
       blockNodes.forEach((entry) => {
         let matches = 0
         entry.rows.forEach((row) => {
-          const match = !needle || matchesQuestion(row.question, needle, entry.label)
-          row.button.classList.toggle('hidden', !match)
+          const match = !needle || matchesText(row.haystack, tokens)
+          const hide = !match
+          if (row.hidden !== hide) {
+            row.hidden = hide
+            row.button.classList.toggle('hidden', hide)
+          }
           if (match) matches += 1
         })
-        entry.node.classList.toggle('hidden', needle ? matches === 0 : false)
-        if (needle) {
-          if (matches > 0) setExpanded(entry, true)
-        } else {
-          setExpanded(entry, false)
+        const hideBlock = needle && matches === 0
+        if (entry.hidden !== hideBlock) {
+          entry.hidden = hideBlock
+          entry.node.classList.toggle('hidden', hideBlock)
         }
+        setExpanded(entry, needle && matches > 0)
         visible += matches
       })
       resultActions.classList.toggle('hidden', !needle)
+      resultActions.classList.toggle('flex', needle)
+      // With a filter on, the result buttons own the selection; the global
+      // "select/clear everything" would read as applying to the results.
+      if (globalButton) globalButton.classList.toggle('hidden', needle)
       resultsSelect.disabled = visible === 0
       resultsClear.disabled = visible === 0
-      resultLabel.textContent = !needle
+      const label = !needle
         ? ''
         : visible === 0
           ? 'Ninguna pregunta coincide con la búsqueda.'
           : `${visible} ${visible === 1 ? 'pregunta coincide' : 'preguntas coinciden'} con la búsqueda.`
+      if (resultLabel.textContent !== label) resultLabel.textContent = label
     }
 
     const searchInput = el('input', {
       type: 'search',
       'data-action': 'search',
       'aria-label': 'Filtrar preguntas',
-      placeholder: 'Buscar por número, enunciado u opción…',
+      placeholder: 'Buscar por número, enunciado, opción o regla…',
       autocomplete: 'off',
       class:
-        'w-full rounded border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-ink shadow-sm outline-none transition placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-brand-500 dark:focus:ring-brand-900',
+        'w-full rounded border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-ink shadow-sm outline-none transition placeholder:text-slate-500 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-400 dark:focus:border-brand-500 dark:focus:ring-brand-900',
       on: {
         input: (event) => {
           query = event?.target?.value || ''
@@ -406,9 +453,16 @@ export const open = ({ onStart, onClose } = {}) => {
       text: 'Quitar todo',
     })
 
+    const questionsByTopic = new Map()
+    bank.forEach((question) => {
+      const list = questionsByTopic.get(question.topic)
+      if (list) list.push(question)
+      else questionsByTopic.set(question.topic, [question])
+    })
+
     const blockSection = allTopics
       .map((topic) => {
-        const blockQuestions = bank.filter((question) => question.topic === topic.id)
+        const blockQuestions = questionsByTopic.get(topic.id) || []
         if (!blockQuestions.length) return null
 
         const label = topic.label
@@ -469,7 +523,7 @@ export const open = ({ onStart, onClose } = {}) => {
             el('span', { class: 'flex-1 text-[13px] leading-snug text-slate-700 dark:text-slate-200', text: question.text }),
             check,
           )
-          return { question, button, check, checkIcon, on: true }
+          return { question, button, check, checkIcon, on: true, hidden: false, haystack: searchText(question, label) }
         })
 
         const questionsHost = el('div', { id: blockId, class: 'hidden space-y-1.5 border-t border-slate-200 p-2.5 dark:border-slate-700' }, rows.map((row) => row.button))
@@ -492,6 +546,9 @@ export const open = ({ onStart, onClose } = {}) => {
           questions: questionsHost,
           rows,
           expanded: false,
+          hidden: false,
+          on: -1,
+          blockState: null,
         }
         blockNodes.push(entry)
         return node
@@ -508,14 +565,30 @@ export const open = ({ onStart, onClose } = {}) => {
           'section',
           null,
           el('h3', { class: 'font-display text-sm font-semibold text-ink', text: 'Preguntas' }),
-          el('div', { class: 'mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4' }, sizeButtons.map((entry) => entry.button)),
+          el(
+            'div',
+            { class: 'mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4', role: 'group', 'aria-label': 'Preguntas del test' },
+            sizeButtons.map((entry) => entry.button),
+          ),
+          el('p', {
+            class: 'mt-1.5 text-xs leading-relaxed text-slate-500',
+            text: 'El test baraja las preguntas marcadas; si marcas menos que el tamaño, usa todas.',
+          }),
         ),
         el(
           'section',
           null,
           el('h3', { class: 'font-display text-sm font-semibold text-ink', text: 'Tiempo para hacerlo' }),
           el('p', { class: 'text-xs text-slate-500', text: 'Al llegar a cero el test se entrega solo, como en el examen.' }),
-          el('div', { class: 'mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4' }, minuteButtons.map((entry) => entry.button)),
+          el('p', {
+            class: 'mt-0.5 text-xs text-slate-500',
+            text: `Se aprueba con ≥${PASS_PERCENT}% de los puntos; cada acierto suma 1 y cada fallo resta 1.`,
+          }),
+          el(
+            'div',
+            { class: 'mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4', role: 'group', 'aria-label': 'Tiempo del test' },
+            minuteButtons.map((entry) => entry.button),
+          ),
         ),
         el(
           'section',
@@ -524,11 +597,19 @@ export const open = ({ onStart, onClose } = {}) => {
             el('h3', { class: 'font-display text-sm font-semibold text-ink', text: 'Bloques y preguntas' }),
             globalButton,
           ]),
-          el('div', { class: 'relative mt-3' }, searchInput),
-          el('div', { class: 'mt-2 flex flex-wrap items-center justify-between gap-2' }, [
-            resultLabel,
-            (resultActions.append(resultsSelect, resultsClear), resultActions),
-          ]),
+          // Sticky so the filter stays reachable while the 432 questions scroll.
+          el(
+            'div',
+            {
+              class:
+                'sticky top-0 z-20 -mx-5 mt-3 border-b border-slate-200/80 bg-white/95 px-5 py-3 backdrop-blur dark:border-slate-800 dark:bg-slate-900/95 sm:-mx-6 sm:px-6',
+            },
+            searchInput,
+            el('div', { class: 'mt-2 flex flex-wrap items-center justify-between gap-2' }, [
+              resultLabel,
+              (resultActions.append(resultsSelect, resultsClear), resultActions),
+            ]),
+          ),
           el('div', { class: 'mt-3 space-y-2' }, blockSection),
         ),
       ),
@@ -547,7 +628,7 @@ export const open = ({ onStart, onClose } = {}) => {
             type: 'button',
             'data-action': 'cancel-custom',
             class:
-              'rounded border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800',
+              'w-full rounded border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 sm:w-auto',
             on: { click: close },
             text: 'Cancelar',
           }),
@@ -559,15 +640,22 @@ export const open = ({ onStart, onClose } = {}) => {
     syncPickers()
     syncAll()
     applyFilter()
-    searchInput.focus?.()
+    // Focus the title, not the search input: autofocusing a search field opens
+    // the mobile keyboard and hides the size/time pickers.
+    title.focus?.()
   }
 
   const start = () => {
+    if (disposed) return
     mount(body, loadingView())
     mount(footer, null)
     load()
-      .then(() => build())
-      .catch(() => errorView())
+      .then(() => {
+        if (!disposed) build()
+      })
+      .catch(() => {
+        if (!disposed) errorView()
+      })
   }
 
   start()
