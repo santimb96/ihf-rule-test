@@ -606,11 +606,11 @@ export const open = ({ onStart, onClose } = {}) => {
         el(
           'section',
           null,
-          el('h3', { class: 'font-display text-sm font-semibold text-ink', text: 'Tiempo para hacerlo' }),
-          el('p', { class: 'text-xs text-slate-500', text: 'Al llegar a cero el test se entrega solo, como en el examen.' }),
+          el('h3', { class: 'font-display text-sm font-semibold text-ink', text: 'Duración' }),
+          el('p', { class: 'text-xs text-slate-500', text: 'Al llegar a cero, el test se entrega solo.' }),
           el('p', {
             class: 'mt-0.5 text-xs text-slate-500',
-            text: `Se aprueba con ≥${PASS_PERCENT}% de los puntos; cada acierto suma 1 y cada fallo resta 1.`,
+            text: `Se aprueba con el ${PASS_PERCENT}% de los puntos o más. Cada acierto suma 1 y cada fallo resta 1.`,
           }),
           el(
             'div',

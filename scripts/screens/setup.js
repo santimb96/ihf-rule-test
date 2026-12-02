@@ -37,9 +37,9 @@ export const mount = (node, options) => {
   let topicsExpanded = !isCompact
 
   const modeCopy = {
-    practice: 'Elige los temas y el número de preguntas, con pistas del reglamento en cada pregunta.',
+    practice: 'Pistas del reglamento en cada pregunta, sin reloj.',
     exam: `${EXAM.size} preguntas de todo el catálogo en ${EXAM.seconds / 60} minutos, sin pistas.`,
-    custom: 'Se abre una ventana para elegir preguntas, tiempo, pistas y bloques, con buscador.',
+    custom: 'Abre una ventana para elegir preguntas, tiempo, pistas y bloques.',
   }
   const modeDescription = el('p', {
     id: 'mode-description',
@@ -140,7 +140,7 @@ export const mount = (node, options) => {
   // glance and one description explains the active one, instead of three tall
   // cards repeating their copy.
   const modeTabClass = (on) =>
-    `inline-flex items-center justify-center gap-2 rounded px-2.5 py-2.5 text-sm font-semibold outline-none transition focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-600 ${
+    `inline-flex items-center justify-center gap-2 rounded px-1.5 py-2.5 text-sm font-semibold outline-none transition focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-600 sm:px-2.5 ${
       on
         ? 'bg-brand-600 text-white shadow-card'
         : 'text-slate-600 hover:bg-white hover:text-brand-700 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-white'
@@ -301,19 +301,33 @@ export const mount = (node, options) => {
     )
     : null
 
+  // The three setup steps share one header grid: the numeral and the heading
+  // start on the same top line, and the subtitle sits close under the heading.
+  const sectionHeader = (number, title, subtitle, headingId) =>
+    el(
+      'div',
+      { class: 'grid grid-cols-[1.5rem_minmax(0,1fr)] gap-x-4' },
+      el('span', {
+        class:
+          'col-start-1 row-span-2 self-start font-display text-4xl font-bold leading-none tabular-nums text-brand-600 dark:text-brand-400',
+        text: number,
+      }),
+      el('h2', {
+        id: headingId,
+        class: 'col-start-2 row-start-1 font-display text-lg font-semibold leading-tight text-ink',
+        text: title,
+      }),
+      el('div', { class: 'col-start-2 row-start-2' }, subtitle),
+    )
+
   const modeCard = el(
     'section',
     { class: 'mt-6 rounded-md border border-slate-200/80 bg-white p-5 shadow-card sm:p-6' },
-    el(
-      'div',
-      { class: 'flex items-start gap-3' },
-      el('span', { class: 'mr-2 font-display text-4xl font-bold text-brand-600 dark:text-brand-400', text: '1' }),
-      el(
-        'div',
-        null,
-        el('h2', { id: 'mode-title', class: 'font-display text-lg font-semibold text-ink', text: 'Modalidad' }),
-        el('p', { class: 'text-xs text-slate-500', text: 'Elige cómo quieres hacer el test.' }),
-      ),
+    sectionHeader(
+      '1',
+      'Modalidad',
+      el('p', { class: 'text-xs text-slate-500', text: 'Con o sin reloj, y con o sin pistas.' }),
+      'mode-title',
     ),
     el('div', {
       role: 'radiogroup',
@@ -434,17 +448,11 @@ export const mount = (node, options) => {
     { class: 'mt-6 rounded-md border border-slate-200/80 bg-white p-5 shadow-card sm:p-6' },
     el(
       'div',
-      { class: 'flex flex-wrap items-start justify-between gap-3' },
-      el(
-        'div',
-        { class: 'flex items-start gap-3' },
-        el('span', { class: 'mr-2 font-display text-4xl font-bold text-brand-600 dark:text-brand-400', text: '2' }),
-        el(
-          'div',
-          null,
-          el('h2', { class: 'font-display text-lg font-semibold text-ink', text: 'Temas del test' }),
-          (topicSummary = el('p', { class: 'text-xs text-slate-500' })),
-        ),
+      { class: 'flex flex-wrap items-center justify-between gap-3' },
+      sectionHeader(
+        '2',
+        'Temas del test',
+        (topicSummary = el('p', { class: 'text-xs text-slate-500' })),
       ),
       el(
         'div',
@@ -480,7 +488,7 @@ export const mount = (node, options) => {
     ),
     (topicGrid = el('div', {
       id: 'topic-grid',
-      class: 'mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3',
+      class: 'mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3',
       kids: allTopics.map(buildChip),
     })),
   )
@@ -494,19 +502,13 @@ export const mount = (node, options) => {
   sizesCard = el(
     'section',
     { class: 'mt-6 rounded-md border border-slate-200/80 bg-white p-5 shadow-card sm:p-6' },
-    el(
-      'div',
-      { class: 'flex items-start gap-3' },
-      el('span', { class: 'mr-2 font-display text-4xl font-bold text-brand-600 dark:text-brand-400', text: '3' }),
+    sectionHeader(
+      '3',
+      'Preguntas por cuestionario',
       el(
-        'div',
-        null,
-        el('h2', { class: 'font-display text-lg font-semibold text-ink', text: 'Preguntas por cuestionario' }),
-        el(
-          'p',
-          { class: 'text-xs text-slate-500', text: `Se aprueba con un ${PASS_PERCENT}% o más de los puntos posibles. ` },
-          el('strong', { class: 'font-semibold text-ink', text: 'Una o varias respuestas correctas por pregunta.' }),
-        ),
+        'p',
+        { class: 'text-xs text-slate-500', text: `Se aprueba con un ${PASS_PERCENT}% o más. ` },
+        el('strong', { class: 'font-semibold text-ink', text: 'Una o varias respuestas correctas por pregunta.' }),
       ),
     ),
     el('div', {
@@ -566,7 +568,7 @@ export const mount = (node, options) => {
     ),
     el('p', {
       class: 'mt-3 max-w-lg text-sm leading-relaxed text-slate-500',
-      text: 'Esta web es una herramienta de estudio independiente. No es oficial ni tiene ningún tipo de vinculación con la IHF, la RFEBM ni ninguna otra institución. Los datos expuestos son de dominio público.',
+      text: 'Herramienta de estudio independiente, sin vinculación con la IHF, la RFEBM ni ninguna otra institución. Los datos expuestos son de dominio público.',
     }),
     el(
       'div',

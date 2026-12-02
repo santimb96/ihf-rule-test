@@ -45,7 +45,7 @@ test('the mode selector is a radio group that responds to arrows', () => {
   assert.equal(practice.tabIndex, 0)
   assert.equal(exam.tabIndex, -1)
 
-  assert.match(screen.querySelector('#mode-description').textContent, /Elige los temas/)
+  assert.match(screen.querySelector('#mode-description').textContent, /Pistas del reglamento/)
 
   practice.dispatch('keydown', { key: 'ArrowRight' })
   assert.equal(exam.getAttribute('aria-checked'), 'true')

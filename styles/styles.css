@@ -230,6 +230,17 @@ footer p {
   text-wrap: pretty;
 }
 
+/* The mobile footer reads as one centred block: the legal copy is justified so
+   both margins stay clean, and the last line stays centred like the rest of
+   the column. */
+@media (max-width: 639px) {
+  .footer-copy {
+    text-align: justify;
+    text-align-last: center;
+    text-wrap: wrap;
+  }
+}
+
 /* --- collapsible hint --------------------------------------------------- */
 
 .hint-panel {
