@@ -36,6 +36,18 @@ export const mount = (node, options) => {
   const isCompact = window.matchMedia?.('(max-width: 1023px)').matches ?? false
   let topicsExpanded = !isCompact
 
+  const modeCopy = {
+    practice: 'Elige los temas y el número de preguntas, con pistas del reglamento en cada pregunta.',
+    exam: `${EXAM.size} preguntas de todo el catálogo en ${EXAM.seconds / 60} minutos, sin pistas.`,
+    custom: 'Se abre una ventana para elegir preguntas, tiempo, pistas y bloques, con buscador.',
+  }
+  const modeDescription = el('p', {
+    id: 'mode-description',
+    class: 'mt-3 text-xs leading-relaxed text-slate-500 dark:text-slate-400',
+    'aria-live': 'polite',
+    text: modeCopy.practice,
+  })
+
   const sync = () => {
     const exam = mode === 'exam'
     const custom = mode === 'custom'
@@ -49,11 +61,9 @@ export const mount = (node, options) => {
       entry.on = on
       entry.button.setAttribute('aria-checked', String(on))
       entry.button.tabIndex = on ? 0 : -1
-      entry.button.className = modeButtonClass(on)
-      entry.mark.className = modeMarkClass(on)
-      entry.tile.className = modeTileClass(on)
-      entry.check.style.opacity = on ? '1' : '0'
+      entry.button.className = modeTabClass(on)
     })
+    if (modeDescription.textContent !== modeCopy[mode]) modeDescription.textContent = modeCopy[mode]
     if (topicsCard) topicsCard.classList.toggle('hidden', exam || custom)
     if (sizesCard) sizesCard.classList.toggle('hidden', exam || custom)
 
@@ -126,16 +136,15 @@ export const mount = (node, options) => {
     if (startButton.firstChild.data !== startLabel) startButton.firstChild.data = startLabel
   }
 
-  // A segmented control, not two cards inside a card: the halves share one
-  // frame and the selected one is tinted, so the choice reads at a glance.
-  const modeButtonClass = (on) =>
-    `group flex w-full items-start gap-4 p-5 text-left outline-none transition focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-600 ${on ? 'bg-brand-50/70 dark:bg-brand-900/25' : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'}`
-
-  const modeTileClass = (on) =>
-    `grid h-11 w-11 shrink-0 place-items-center rounded-md border transition ${on ? 'border-brand-200 bg-white text-brand-700 shadow-sm dark:border-brand-700 dark:bg-brand-900/70 dark:text-brand-200' : 'border-slate-200 bg-slate-50 text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400'}`
-
-  const modeMarkClass = (on) =>
-    `mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 transition ${on ? 'border-brand-600 bg-brand-600' : 'border-slate-300 bg-white dark:border-slate-600 dark:bg-slate-800'}`
+  // A compact segmented control: the three modalities are comparable at a
+  // glance and one description explains the active one, instead of three tall
+  // cards repeating their copy.
+  const modeTabClass = (on) =>
+    `inline-flex items-center justify-center gap-2 rounded px-2.5 py-2.5 text-sm font-semibold outline-none transition focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-600 ${
+      on
+        ? 'bg-brand-600 text-white shadow-card'
+        : 'text-slate-600 hover:bg-white hover:text-brand-700 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-white'
+    }`
 
   // The third option is an action, not a stored mode: it opens the custom test
   // dialog and, if the dialog closes without starting, the previous modality
@@ -200,11 +209,7 @@ export const mount = (node, options) => {
     modeNodes.find((entry) => entry.key === next).button.focus()
   }
 
-  const buildModeButton = (key, title, copy, iconName) => {
-    const checkIcon = icon('check', 'h-3 w-3 text-white')
-    checkIcon.style.opacity = '0'
-    const mark = el('span', { class: modeMarkClass(false), kids: [checkIcon] })
-    const tile = el('span', { class: modeTileClass(false), kids: [icon(iconName, 'h-5 w-5')] })
+  const buildModeTab = (key, title, iconName) => {
     const button = el(
       'button',
       {
@@ -213,29 +218,37 @@ export const mount = (node, options) => {
         'aria-checked': 'false',
         tabindex: '-1',
         'data-mode': key,
-        class: modeButtonClass(false),
+        class: modeTabClass(false),
         on: {
           click: () => selectMode(key),
           keydown: (event) => onModeKey(event, key),
         },
       },
-      tile,
-      el(
-        'span',
-        { class: 'min-w-0 flex-1' },
-        el('span', { class: 'block font-display text-base font-semibold text-ink', text: title }),
-        el('span', { class: 'mt-1 block text-[13px] leading-relaxed text-slate-600 dark:text-slate-400', text: copy }),
-      ),
-      mark,
+      // The icons are hidden on the narrowest phones so the three labels fit;
+      // they return from `sm` up.
+      icon(iconName, 'hidden h-4 w-4 shrink-0 sm:block'),
+      el('span', { class: 'truncate', text: title }),
     )
-    modeNodes.push({ key, button, mark, tile, check: checkIcon })
+    modeNodes.push({ key, button })
     return button
   }
 
   // A reload mid-attempt leaves a saved session: resuming keeps its questions,
   // answers and remaining time. Exams and custom timed tests share the slot, so
   // the banner names the right one.
-  const resumeKind = resume?.config?.mode === 'custom' ? 'test' : 'examen'
+  const resumeIsCustom = resume?.config?.mode === 'custom'
+  const resumeKind = resumeIsCustom ? 'test' : 'examen'
+  const resumeLeft = resume
+    ? resumeIsCustom
+      ? resume.remaining
+      : remainingSeconds(resume.deadline, Date.now())
+    : 0
+  const resumeExpiry = resumeIsCustom
+    ? new Date(resume.expiresAt).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+    : null
+  const resumeNote = resumeIsCustom
+    ? `Quedan ${formatClock(resumeLeft)}. El reloj queda en pausa hasta que lo reanudes; el intento caduca el ${resumeExpiry}.`
+    : `Quedan ${formatClock(resumeLeft)}. El reloj no se detiene: si el tiempo se agota antes de que vuelvas, el examen se pierde.`
   const resumeBanner = resume
     ? el(
       'section',
@@ -260,7 +273,7 @@ export const mount = (node, options) => {
             el('h2', { class: 'font-display text-lg font-semibold text-ink', text: `Tienes un ${resumeKind} a medias` }),
             el('p', {
               class: 'mt-0.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300',
-              text: `Quedan ${formatClock(remainingSeconds(resume.deadline, Date.now()))}. El reloj no se detiene: si el tiempo se agota antes de que vuelvas, el ${resumeKind} se pierde.`,
+              text: resumeNote,
             }),
           ),
         ),
@@ -305,29 +318,16 @@ export const mount = (node, options) => {
     el('div', {
       role: 'radiogroup',
       'aria-labelledby': 'mode-title',
+      'aria-describedby': 'mode-description',
       class:
-        'mt-4 grid grid-cols-1 divide-y divide-slate-200 overflow-hidden rounded-md border border-slate-200 dark:divide-slate-700 dark:border-slate-700 md:grid-cols-3 md:divide-x md:divide-y-0',
+        'mt-4 grid grid-cols-3 gap-1 rounded-md border border-slate-200 bg-slate-50/70 p-1 dark:border-slate-700 dark:bg-slate-800/40',
       kids: [
-        buildModeButton(
-          'practice',
-          'Práctica',
-          'Elige los temas y el número de preguntas, con pistas del reglamento en cada pregunta.',
-          'bulb',
-        ),
-        buildModeButton(
-          'exam',
-          'Examen',
-          `${EXAM.size} preguntas de todo el catálogo en ${EXAM.seconds / 60} minutos, sin pistas.`,
-          'clock',
-        ),
-        buildModeButton(
-          'custom',
-          'A medida',
-          'Elige preguntas, tiempo y bloques en una ventana, con buscador.',
-          'grid',
-        ),
+        buildModeTab('practice', 'Práctica', 'bulb'),
+        buildModeTab('exam', 'Examen', 'clock'),
+        buildModeTab('custom', 'A medida', 'grid'),
       ],
     }),
+    modeDescription,
   )
 
   const chipClass = (on) =>

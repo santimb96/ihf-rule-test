@@ -1,16 +1,22 @@
-// The timed attempt in progress (exam or custom test), kept in localStorage so
-// a reload does not throw away the answers. Storage is injected in tests.
+// The timed attempt in progress, kept in localStorage so a reload does not
+// throw away the answers. Storage is injected in tests.
 //
-// A timed attempt cannot be paused: the clock runs on the deadline, so closing
-// the tab and coming back only works while time is left. Two rules keep stale
-// or foreign sessions out of the way:
-// - a session whose deadline already passed is dropped, never resumed;
-// - a session owned by another tab that is still running is never overwritten,
+// Two contracts share the slot:
+// - an exam has an absolute deadline and its clock never stops, so coming back
+//   after the deadline is impossible (the current official exam rule);
+// - a custom test stores its remaining seconds and freezes the countdown when
+//   it is left, with a separate 24 h expiry so a paused attempt does not live
+//   forever.
+//
+// Two rules keep stale or foreign sessions out of the way:
+// - an expired session is dropped, never resumed;
+// - a session owned by another tab that is still live is never overwritten,
 //   so two tabs cannot silently clobber each other.
 
 const KEY = 'ihf.exam.v1'
 const TAB_KEY = 'ihf.exam.tab'
 const VERSION = 1
+export const SESSION_TTL_SECONDS = 24 * 60 * 60
 
 const defaultStorage = () => {
   try {
@@ -36,16 +42,31 @@ const currentTab = () => {
   }
 }
 
-const isSession = (value) =>
+const isCustom = (value) => value?.config?.mode === 'custom'
+
+const isBaseSession = (value) =>
   !!value &&
   value.v === VERSION &&
-  Number.isFinite(value.deadline) &&
   !!value.config &&
   Array.isArray(value.config.topics) &&
   Array.isArray(value.questionIds) &&
   value.questionIds.length > 0 &&
   Array.isArray(value.selected) &&
   value.selected.length === value.questionIds.length
+
+const sanitizeSelected = (selected) =>
+  selected.map((letters) => (Array.isArray(letters) ? letters.filter((letter) => typeof letter === 'string') : []))
+
+const remainingFromDeadline = (deadline, now) => Math.max(0, Math.ceil((deadline - now) / 1000))
+
+// A live session blocks a foreign tab from overwriting the slot.
+const isLive = (value, now) => {
+  if (!isBaseSession(value)) return false
+  if (isCustom(value)) {
+    return Number.isFinite(value.remaining) && value.remaining > 0 && Number.isFinite(value.expiresAt) && value.expiresAt > now
+  }
+  return Number.isFinite(value.deadline) && value.deadline > now
+}
 
 const read = (storage) => {
   if (!storage) return null
@@ -74,10 +95,10 @@ export const save = (session, storage = defaultStorage(), context = {}) => {
   const tab = context.tab === undefined ? currentTab() : context.tab
   const now = context.now === undefined ? Date.now() : context.now
 
-  // A live exam from another tab keeps the slot; this attempt still runs, it
+  // A live attempt from another tab keeps the slot; this attempt still runs, it
   // just is not the one that would be resumed.
   const stored = read(storage)
-  if (stored && stored.tab && tab && stored.tab !== tab && stored.deadline > now) return false
+  if (stored && stored.tab && tab && stored.tab !== tab && isLive(stored, now)) return false
 
   try {
     storage.setItem(KEY, JSON.stringify({ v: VERSION, tab, ...session }))
@@ -87,8 +108,7 @@ export const save = (session, storage = defaultStorage(), context = {}) => {
   }
 }
 
-// Only a live session loads. Once the deadline passed the attempt is gone: it
-// cannot be paused, so there is nothing to come back to.
+// Only a live session loads.
 export const load = (storage = defaultStorage(), now = Date.now()) => {
   if (!storage) return null
 
@@ -101,8 +121,45 @@ export const load = (storage = defaultStorage(), now = Date.now()) => {
   }
 
   if (!parsed) return null
+  if (!isBaseSession(parsed)) {
+    clear(storage)
+    return null
+  }
 
-  if (!isSession(parsed) || parsed.deadline <= now) {
+  if (isCustom(parsed)) {
+    let remaining = parsed.remaining
+    let expiresAt = parsed.expiresAt
+
+    // The first cut of custom tests stored an absolute deadline. Freeze what is
+    // left of it and give it a fresh internal expiry.
+    if (!Number.isFinite(remaining) || !Number.isFinite(expiresAt)) {
+      if (!Number.isFinite(parsed.deadline) || parsed.deadline <= now) {
+        clear(storage)
+        return null
+      }
+      remaining = remainingFromDeadline(parsed.deadline, now)
+      expiresAt = now + SESSION_TTL_SECONDS * 1000
+    }
+
+    const seconds = Number(parsed.config.seconds)
+    if (Number.isFinite(seconds)) remaining = Math.min(remaining, seconds)
+
+    if (!(remaining > 0) || !(expiresAt > now)) {
+      clear(storage)
+      return null
+    }
+
+    return {
+      config: parsed.config,
+      remaining,
+      expiresAt,
+      questionIds: parsed.questionIds,
+      selected: sanitizeSelected(parsed.selected),
+    }
+  }
+
+  // An exam never pauses: once the absolute deadline passed it is gone.
+  if (!Number.isFinite(parsed.deadline) || parsed.deadline <= now) {
     clear(storage)
     return null
   }
@@ -111,6 +168,6 @@ export const load = (storage = defaultStorage(), now = Date.now()) => {
     config: parsed.config,
     deadline: parsed.deadline,
     questionIds: parsed.questionIds,
-    selected: parsed.selected.map((letters) => (Array.isArray(letters) ? letters.filter((letter) => typeof letter === 'string') : [])),
+    selected: sanitizeSelected(parsed.selected),
   }
 }

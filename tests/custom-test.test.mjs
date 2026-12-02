@@ -92,6 +92,7 @@ test('the modal lists every block with its questions and a live summary', async 
   assert.equal(starts[0].mode, 'custom')
   assert.equal(starts[0].size, 20)
   assert.equal(starts[0].seconds, 15 * 60)
+  assert.equal(starts[0].hints, true)
   assert.equal(starts[0].questionIds.length, questions().length)
   assert.equal(starts[0].topics.length, topics().length)
   assert.equal(modal(), null, 'the dialog closes when the test starts')
@@ -217,18 +218,29 @@ test('toggling a block during a search keeps non-matching rows hidden', async ()
   closeModal()
 })
 
-test('the chosen size and time survive a cancel and come back on the next open', async () => {
+test('the chosen size, time and hints survive a cancel and come back on the next open', async () => {
   localStorage.removeItem(PREFS_KEY)
   const first = await openModal()
   first.dialog.querySelector('[data-size="20"]').click()
   first.dialog.querySelector('[data-minutes="25"]').click()
+  first.dialog.querySelector('[data-hints="false"]').click()
   closeModal()
 
   const second = await openModal()
   assert.equal(second.dialog.querySelector('[data-size="20"]').getAttribute('aria-pressed'), 'true')
   assert.equal(second.dialog.querySelector('[data-minutes="25"]').getAttribute('aria-pressed'), 'true')
+  assert.equal(second.dialog.querySelector('[data-hints="false"]').getAttribute('aria-pressed'), 'true')
   closeModal()
   localStorage.removeItem(PREFS_KEY)
+})
+
+test('the hints toggle reaches the start config', async () => {
+  const { starts, dialog } = await openModal()
+  assert.equal(dialog.querySelector('[data-hints="true"]').getAttribute('aria-pressed'), 'true')
+  dialog.querySelector('[data-hints="false"]').click()
+  assert.match(dialog.querySelector('[data-summary]').textContent, /sin pistas/)
+  dialog.querySelector('[data-action="start-custom"]').click()
+  assert.equal(starts[0].hints, false)
 })
 
 test('the setup opens the modal from the third option and restores the previous mode on cancel', async () => {
@@ -252,6 +264,7 @@ test('the setup opens the modal from the third option and restores the previous 
 })
 
 test('starting from the setup hands the custom config to onStart', async () => {
+  localStorage.removeItem(PREFS_KEY)
   const screen = document.createElement('div')
   const starts = []
   mountSetup(screen, { onStart: (config) => starts.push(config) })
@@ -267,6 +280,7 @@ test('starting from the setup hands the custom config to onStart', async () => {
   assert.equal(starts[0].mode, 'custom')
   assert.equal(starts[0].size, 5)
   assert.equal(starts[0].seconds, 5 * 60)
+  assert.equal(starts[0].hints, true)
 })
 
 // --- selection semantics ---------------------------------------------------
@@ -293,7 +307,7 @@ globalThis.clearInterval = () => {
 }
 const tick = () => interval?.()
 
-const mountCustom = ({ minutes = 15, size = 5 } = {}) => {
+const mountCustom = ({ minutes = 15, size = 5, hints = true } = {}) => {
   const node = document.createElement('div')
   const state = { finishes: 0, exits: 0, report: null }
   now = 6_000_000
@@ -302,6 +316,7 @@ const mountCustom = ({ minutes = 15, size = 5 } = {}) => {
     quiz,
     mode: 'custom',
     deadline: now + minutes * 60 * 1000,
+    hints,
     onFinish: (report) => {
       state.finishes += 1
       state.report = report
@@ -321,6 +336,11 @@ test('a custom test counts down, keeps the hints and labels itself as a test', (
 
   for (let i = 0; i < quiz.items.length - 1; i++) node.querySelector('[data-action="next"]').click()
   assert.ok(node.textContent.includes('Finalizar test'))
+})
+
+test('a custom test can run without hints', () => {
+  const { node } = mountCustom({ hints: false })
+  assert.ok(!node.textContent.includes('Ver pista'))
 })
 
 test('the five-minute warning only fires when the test is longer than five minutes', () => {
@@ -379,7 +399,7 @@ test('a custom result labels the mode and keeps the repeat actions', () => {
   const node = document.createElement('div')
   mountResults(node, {
     report: quiz.report(),
-    config: { mode: 'custom', size: 5, seconds: 5 * 60, topics: ['1'] },
+    config: { mode: 'custom', size: 5, seconds: 5 * 60, hints: false, topics: ['1'] },
     onDownload: () => {},
     onRetry: () => {},
     onRetryFailed: () => {},
@@ -387,15 +407,17 @@ test('a custom result labels the mode and keeps the repeat actions', () => {
   })
 
   assert.ok(node.textContent.includes('A medida · 5 min'))
+  assert.ok(node.textContent.includes('Sin pistas'))
   assert.equal(node.querySelectorAll('[data-action="retry"]').length, 1)
   assert.equal(node.querySelectorAll('[data-action="download"]').length, 1)
 })
 
-test('a custom timed session round-trips through the saved-session slot', () => {
+test('a paused custom session round-trips with its frozen remaining time', () => {
   const storage = fakeStorage()
   const session = {
-    config: { mode: 'custom', size: 5, seconds: 15 * 60, topics: ['1'], questionIds: ['1.1', '1.2'] },
-    deadline: Date.now() + 10 * 60 * 1000,
+    config: { mode: 'custom', size: 5, seconds: 15 * 60, hints: false, topics: ['1'], questionIds: ['1.1', '1.2'] },
+    remaining: 10 * 60,
+    expiresAt: Date.now() + ExamSession.SESSION_TTL_SECONDS * 1000,
     questionIds: ['1.1', '1.2'],
     selected: [['a'], []],
   }

@@ -398,6 +398,7 @@ export const mount = (node, options) => {
           [
             config.mode === 'exam' ? 'Examen' : null,
             config.mode === 'custom' ? `A medida · ${Math.round((config.seconds || 0) / 60)} min` : null,
+            config.mode === 'custom' && config.hints === false ? 'Sin pistas' : null,
             `${report.total} preguntas`,
             topicSummary,
             `mín. ${report.required} puntos`,

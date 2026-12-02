@@ -36,8 +36,9 @@ estadísticas viajan con la web y viven en el navegador.
   o 30), cuánto tiempo (5, 15, 25 o 35 minutos) y de qué bloques salen, con los
   bloques desplegables, selección por bloque o pregunta suelta y un buscador
   para filtrar el catálogo. Las preguntas marcadas forman el banco y el test
-  baraja las que necesite. Lleva cuenta atrás con entrega automática, se puede
-  reanudar tras recargar mientras quede tiempo y mantiene las pistas.
+  baraja las que necesite. Puedes elegir con o sin pistas y llevar cuenta atrás
+  con entrega automática: al salir o recargar el reloj queda en pausa y el
+  intento se puede reanudar durante 24 h; pasado ese plazo caduca.
 - **Modo examen**: 30 preguntas de todo el reglamento en 35 minutos, sin pistas,
   con las reglas de corrección antes de empezar, avisos a los 5 minutos y al
   último minuto, entrega automática cuando el tiempo llega a cero y examen
@@ -62,12 +63,13 @@ estadísticas viajan con la web y viven en el navegador.
 
 ## Cómo se usa
 
-1. Elige la modalidad: **práctica** (temas y duración), **examen** (30
-   preguntas de todos los temas en 35 minutos, con las reglas de corrección
-   antes de empezar) o **a medida** (preguntas, tiempo y bloques en una ventana
-   con buscador).
-2. Responde cada pregunta; en práctica, el botón de pista muestra las
-   directrices que el catálogo cita para esa respuesta.
+1. Elige la modalidad en el selector: **práctica** (temas y duración),
+   **examen** (30 preguntas de todos los temas en 35 minutos, con las reglas de
+   corrección antes de empezar) o **a medida** (preguntas, tiempo, pistas y
+   bloques en una ventana con buscador).
+2. Responde cada pregunta; en práctica y en los tests a medida con pistas, el
+   botón de pista muestra las directrices que el catálogo cita para esa
+   respuesta.
 3. Al terminar verás la puntuación, si apruebas (>= 80 % de las respuestas
    posibles) y la revisión pregunta a pregunta.
 4. Descarga el informe en PDF, repite los fallos o empieza un test nuevo.

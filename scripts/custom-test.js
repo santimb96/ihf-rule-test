@@ -51,9 +51,9 @@ const readPrefs = () => {
   }
 }
 
-const savePrefs = (size, minutes) => {
+const savePrefs = (size, minutes, hints) => {
   try {
-    globalThis.localStorage?.setItem(PREFS_KEY, JSON.stringify({ v: 1, size, minutes }))
+    globalThis.localStorage?.setItem(PREFS_KEY, JSON.stringify({ v: 1, size, minutes, hints }))
   } catch {
     // Private mode or a full quota: the test still starts with this config.
   }
@@ -98,6 +98,7 @@ export const open = ({ onStart, onClose } = {}) => {
 
   let size = initialSize
   let minutes = initialMinutes
+  let hints = prefs?.hints !== false
   let bank = []
   let selected = new Set()
   let byId = new Map()
@@ -211,7 +212,7 @@ export const open = ({ onStart, onClose } = {}) => {
         on: {
           click: () => {
             size = value
-            savePrefs(size, minutes)
+            savePrefs(size, minutes, hints)
             syncPickers()
             syncSummary()
           },
@@ -230,12 +231,32 @@ export const open = ({ onStart, onClose } = {}) => {
         on: {
           click: () => {
             minutes = value
-            savePrefs(size, minutes)
+            savePrefs(size, minutes, hints)
             syncPickers()
             syncSummary()
           },
         },
         text: `${value} min`,
+      })
+      return { value, button }
+    })
+
+    const hintButtons = [true, false].map((value) => {
+      const button = el('button', {
+        type: 'button',
+        'data-hints': String(value),
+        'aria-pressed': String(value === hints),
+        class: pickClass(value === hints),
+        on: {
+          click: () => {
+            if (hints === value) return
+            hints = value
+            savePrefs(size, minutes, hints)
+            syncPickers()
+            syncSummary()
+          },
+        },
+        text: value ? 'Con pistas' : 'Sin pistas',
       })
       return { value, button }
     })
@@ -250,6 +271,13 @@ export const open = ({ onStart, onClose } = {}) => {
       })
       minuteButtons.forEach((entry) => {
         const on = entry.value === minutes
+        if (entry.on === on) return
+        entry.on = on
+        entry.button.setAttribute('aria-pressed', String(on))
+        entry.button.className = pickClass(on)
+      })
+      hintButtons.forEach((entry) => {
+        const on = entry.value === hints
         if (entry.on === on) return
         entry.on = on
         entry.button.setAttribute('aria-pressed', String(on))
@@ -272,10 +300,11 @@ export const open = ({ onStart, onClose } = {}) => {
             mode: 'custom',
             size,
             seconds: minutes * 60,
+            hints,
             questionIds: ids,
             topics: Array.from(new Set(ids.map((id) => byId.get(id)?.topic).filter(Boolean))),
           }
-          savePrefs(size, minutes)
+          savePrefs(size, minutes, hints)
           close()
           onStart?.(config)
         },
@@ -285,7 +314,7 @@ export const open = ({ onStart, onClose } = {}) => {
     const syncSummary = () => {
       const total = selected.size
       const willUse = Math.min(size, total)
-      const text = `${total} ${total === 1 ? 'pregunta seleccionada' : 'preguntas seleccionadas'} · el test tendrá ${willUse} ${willUse === 1 ? 'pregunta' : 'preguntas'} · ${minutes} min`
+      const text = `${total} ${total === 1 ? 'pregunta seleccionada' : 'preguntas seleccionadas'} · el test tendrá ${willUse} ${willUse === 1 ? 'pregunta' : 'preguntas'} · ${minutes} min · ${hints ? 'con pistas' : 'sin pistas'}`
       if (summary.textContent !== text) summary.textContent = text
       const empty = total === 0
       if (startButton.disabled !== empty) startButton.disabled = empty
@@ -588,6 +617,20 @@ export const open = ({ onStart, onClose } = {}) => {
             'div',
             { class: 'mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4', role: 'group', 'aria-label': 'Tiempo del test' },
             minuteButtons.map((entry) => entry.button),
+          ),
+        ),
+        el(
+          'section',
+          null,
+          el('h3', { class: 'font-display text-sm font-semibold text-ink', text: 'Pistas del reglamento' }),
+          el('p', {
+            class: 'text-xs text-slate-500',
+            text: 'Con pistas, cada pregunta puede abrir las directrices que cita el catálogo.',
+          }),
+          el(
+            'div',
+            { class: 'mt-2 grid grid-cols-2 gap-2 sm:max-w-md', role: 'group', 'aria-label': 'Pistas del test' },
+            hintButtons.map((entry) => entry.button),
           ),
         ),
         el(

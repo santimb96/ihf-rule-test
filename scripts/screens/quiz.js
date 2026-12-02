@@ -54,12 +54,13 @@ const openConfirm = ({ title, message, cancelText, confirmText, danger, onConfir
   return () => dialog?.close()
 }
 
-export const mount = (node, { quiz, onFinish, onExit, onProgress, mode = 'practice', deadline = null }) => {
+export const mount = (node, { quiz, onFinish, onExit, onProgress, mode = 'practice', deadline = null, hints = null }) => {
   const total = quiz.items.length
   const exam = mode === 'exam'
   const custom = mode === 'custom'
   const timed = (exam || custom) && Number.isFinite(deadline)
   const noun = exam ? 'examen' : 'test'
+  const showHints = hints === null ? mode !== 'exam' : !!hints
   const startTime = Date.now()
   // A five minute custom test has no room for a five minute warning.
   const initialLeft = timed ? remainingSeconds(deadline, Date.now()) : 0
@@ -103,23 +104,24 @@ export const mount = (node, { quiz, onFinish, onExit, onProgress, mode = 'practi
     timerInterval = null
   }
 
-  // A reload mid-attempt would throw the attempt away: the browser asks first.
-  const guardUnload = timed
+  // An exam cannot be paused, so a reload asks first. A custom test is saved
+  // on pagehide and resumes from its frozen remaining, so it needs no prompt.
+  const guardUnload = exam
     ? (event) => {
       if (delivered) return
       event.preventDefault()
       event.returnValue = ''
     }
     : null
-  if (guardUnload) {
-    window.addEventListener('beforeunload', guardUnload)
-    document.body.dataset.exam = 'on'
-  }
+  const saveOnHide = custom ? () => onProgress?.() : null
+  if (guardUnload) window.addEventListener('beforeunload', guardUnload)
+  if (saveOnHide) window.addEventListener('pagehide', saveOnHide)
+  if (timed) document.body.dataset.exam = 'on'
 
   const teardown = () => {
     clearTimer()
-    if (!guardUnload) return
-    window.removeEventListener('beforeunload', guardUnload)
+    if (guardUnload) window.removeEventListener('beforeunload', guardUnload)
+    if (saveOnHide) window.removeEventListener('pagehide', saveOnHide)
     delete document.body.dataset.exam
   }
 
@@ -242,9 +244,9 @@ export const mount = (node, { quiz, onFinish, onExit, onProgress, mode = 'practi
   const renderQuestion = () => {
     const question = quiz.items[index]
     const letters = quiz.selected(index)
-    // A custom timed test keeps the practice hints: the user asked for a time
-    // limit, not for the exam's no-hints rule.
-    const hint = exam ? null : createHint(question)
+    // The caller decides: practice defaults to hints, the exam always hides
+    // them, and a custom test carries the user's own choice.
+    const hint = showHints ? createHint(question) : null
 
     const optionNodes = question.options.map((opt) => {
       const on = letters.includes(opt.letter)
@@ -315,7 +317,7 @@ export const mount = (node, { quiz, onFinish, onExit, onProgress, mode = 'practi
             text: topicLabel(question.topic),
           }),
         ),
-        exam ? null : hint.button,
+        hint ? hint.button : null,
       ),
       questionHeading,
       el('p', {
@@ -323,7 +325,7 @@ export const mount = (node, { quiz, onFinish, onExit, onProgress, mode = 'practi
         text: 'Marca todas las respuestas correctas. Puede haber más de una.',
       }),
       el('div', { class: 'mt-3 space-y-3', role: 'group', 'aria-labelledby': 'quiz-question', kids: optionNodes }),
-      exam ? null : hint.panel,
+      hint ? hint.panel : null,
     )
 
     mountChildren(cardHost, card)
@@ -368,13 +370,16 @@ export const mount = (node, { quiz, onFinish, onExit, onProgress, mode = 'practi
 
   const exit = () => {
     if (answeredCount() > 0) {
+      const message = custom
+        ? 'Se guardará el intento y el tiempo restante. Podrás reanudarlo durante 24 h desde ahora.'
+        : exam
+          ? 'Perderás las respuestas y el tiempo de este examen. ¿Quieres salir?'
+          : 'Perderás las respuestas de este intento. ¿Quieres salir?'
       activeConfirm = openConfirm({
         title: 'Salir del test',
-        message: timed
-          ? `Perderás las respuestas y el tiempo de este ${noun}. ¿Quieres salir?`
-          : 'Perderás las respuestas de este intento. ¿Quieres salir?',
-        confirmText: 'Salir',
-        danger: true,
+        message,
+        confirmText: custom ? 'Salir y guardar' : 'Salir',
+        danger: !custom,
         onConfirm: () => {
           activeConfirm = null
           teardown()

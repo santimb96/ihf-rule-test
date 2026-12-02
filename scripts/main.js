@@ -3,7 +3,7 @@ import { createQuiz } from './quiz.js'
 import { el, icon, showScreen, toast } from './render.js'
 import { mount as mountSetup } from './screens/setup.js'
 import * as Stats from './stats.js'
-import { EXAM } from './timer.js'
+import { EXAM, remainingSeconds } from './timer.js'
 import { openBriefing } from './exam-briefing.js'
 import * as ExamSession from './exam-session.js'
 
@@ -116,6 +116,14 @@ const resumeExam = (session) => {
       }
       // Older saved sessions predate custom tests: they are exams.
       const kind = session.config.mode === 'custom' ? 'custom' : 'exam'
+      // A paused custom test can expire while the setup is open; the session
+      // was live when the screen mounted, so re-check before resuming.
+      if (kind === 'custom' && !(session.expiresAt > Date.now())) {
+        ExamSession.clear()
+        toast('El test guardado ha caducado. Configúralo de nuevo.')
+        showSetup()
+        return
+      }
       state.config = session.config
       launchQuiz({
         size: pairs.length,
@@ -124,7 +132,7 @@ const resumeExam = (session) => {
         restore: {
           items: pairs.map((pair) => pair.question),
           selected: pairs.map((pair) => pair.letters),
-          deadline: session.deadline,
+          ...(kind === 'custom' ? { remaining: session.remaining } : { deadline: session.deadline }),
         },
       })
     })
@@ -184,32 +192,50 @@ const launchQuiz = ({ pool: pool_, size, kind, statsMode, restore = null }) => {
             ? Math.max(60, Math.round(Number(state.config?.seconds) || 15 * 60))
             : 0
       const timed = seconds > 0
+      const custom = kind === 'custom'
+      const showHints = kind === 'exam' ? false : custom ? state.config?.hints !== false : true
       state.quiz = restore
         ? createQuiz({ items: restore.items, restored: restore.selected })
         : createQuiz({ pool: pool_, size })
-      const deadline = timed ? (restore?.deadline ?? Date.now() + seconds * 1000) : null
-      // A resumed timed attempt keeps its original clock, so the elapsed time is
-      // the time actually spent, not the time since the reload.
-      state.startTime = timed ? deadline - seconds * 1000 : Date.now()
+      // A custom test freezes its own countdown: on resume the deadline is a
+      // new local instant built from the saved remaining. The exam keeps its
+      // absolute deadline and never pauses.
+      const deadline = timed
+        ? custom
+          ? Date.now() + (restore?.remaining ?? seconds) * 1000
+          : restore?.deadline ?? Date.now() + seconds * 1000
+        : null
+      state.startTime = Date.now()
       state.elapsedTime = 0
       const persist = () => {
         if (!timed) return
-        ExamSession.save({
-          config: state.config,
-          deadline,
+        const now = Date.now()
+        const answers = {
           questionIds: state.quiz.items.map((question) => question.id),
           selected: state.quiz.items.map((_, index) => state.quiz.selected(index)),
-        })
+        }
+        if (custom) {
+          ExamSession.save({
+            config: state.config,
+            remaining: remainingSeconds(deadline, now),
+            expiresAt: now + ExamSession.SESSION_TTL_SECONDS * 1000,
+            ...answers,
+          })
+          return
+        }
+        ExamSession.save({ config: state.config, deadline, ...answers })
       }
       showScreen('screen-quiz')
       mountQuiz(screenNode('screen-quiz'), {
         quiz: state.quiz,
         mode: kind,
         deadline,
+        hints: showHints,
         onProgress: persist,
         onFinish: (report) => {
-          ExamSession.clear()
-          const used = Math.floor((Date.now() - state.startTime) / 1000)
+          if (timed) ExamSession.clear()
+          const left = timed ? remainingSeconds(deadline, Date.now()) : 0
+          const used = timed ? Math.max(0, seconds - left) : Math.floor((Date.now() - state.startTime) / 1000)
           state.elapsedTime = timed ? Math.min(used, seconds) : used
           report.elapsedTime = state.elapsedTime
           state.report = report
@@ -217,7 +243,10 @@ const launchQuiz = ({ pool: pool_, size, kind, statsMode, restore = null }) => {
           showResults()
         },
         onExit: () => {
-          ExamSession.clear()
+          // A custom test pauses; an exam is explicitly discarded; practice
+          // must not clear a timed attempt saved from another flow.
+          if (custom) persist()
+          else if (kind === 'exam') ExamSession.clear()
           showSetup()
         },
       })

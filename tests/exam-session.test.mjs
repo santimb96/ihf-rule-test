@@ -105,3 +105,58 @@ test('a storage that refuses writes degrades to false', () => {
   assert.equal(ExamSession.save(session, blocked), false)
   assert.equal(ExamSession.save(session, null), false)
 })
+
+// --- custom timed tests: frozen clock + internal expiry ---------------------
+const customConfig = { ...session.config, mode: 'custom', seconds: 600, hints: true }
+
+const customSession = (now) => ({
+  config: customConfig,
+  remaining: 300,
+  expiresAt: now + ExamSession.SESSION_TTL_SECONDS * 1000,
+  questionIds: session.questionIds,
+  selected: session.selected,
+})
+
+test('a paused custom test round-trips with its frozen remaining time', () => {
+  const storage = fakeStorage()
+  const now = Date.now()
+  const paused = customSession(now)
+  assert.equal(ExamSession.save(paused, storage, { tab: 'a', now }), true)
+  assert.deepEqual(ExamSession.load(storage, now), paused)
+})
+
+test('a paused custom test past its internal expiry is dropped', () => {
+  const storage = fakeStorage()
+  const now = Date.now()
+  ExamSession.save(customSession(now), storage, { tab: 'a', now })
+  assert.equal(ExamSession.load(storage, now + ExamSession.SESSION_TTL_SECONDS * 1000), null)
+  assert.deepEqual(storage.dump(), {})
+})
+
+test('a paused custom test with no time left is dropped', () => {
+  const storage = fakeStorage()
+  const now = Date.now()
+  ExamSession.save({ ...customSession(now), remaining: 0 }, storage, { tab: 'a', now })
+  assert.equal(ExamSession.load(storage, now), null)
+})
+
+test('an old custom session with an absolute deadline is frozen on load', () => {
+  const storage = fakeStorage()
+  const now = Date.now()
+  storage.setItem(
+    'ihf.exam.v1',
+    JSON.stringify({ v: 1, config: customConfig, deadline: now + 120_000, questionIds: session.questionIds, selected: session.selected }),
+  )
+  const loaded = ExamSession.load(storage, now)
+  assert.equal(loaded.remaining, 120)
+  assert.equal(loaded.expiresAt, now + ExamSession.SESSION_TTL_SECONDS * 1000)
+  assert.equal('deadline' in loaded, false)
+})
+
+test('a live paused custom test from another tab is not overwritten', () => {
+  const storage = fakeStorage()
+  const now = Date.now()
+  ExamSession.save(customSession(now), storage, { tab: 'other', now })
+  assert.equal(ExamSession.save({ ...customSession(now), remaining: 200 }, storage, { tab: 'mine', now }), false)
+  assert.equal(ExamSession.load(storage, now).remaining, 300)
+})

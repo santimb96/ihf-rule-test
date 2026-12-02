@@ -63,8 +63,11 @@ test('the setup opens the custom modal and starts a timed test', async () => {
   assert.ok(saved, 'timed session saved')
   assert.equal(saved.config.mode, 'custom')
   assert.equal(saved.config.seconds, 300)
+  assert.equal(saved.config.hints, true)
   assert.equal(saved.questionIds.length, 5)
   assert.equal(saved.selected.length, 5)
+  assert.ok(saved.remaining > 0 && saved.remaining <= 300)
+  assert.ok(saved.expiresAt > Date.now())
   assert.match(quizScreen.textContent, /05:00/)
   assert.ok(quizScreen.textContent.includes('Ver pista'))
 })
@@ -76,28 +79,49 @@ test('answering a custom question updates the saved session', async () => {
   assert.equal(saved.selected.filter((letters) => letters.length).length, 1)
 })
 
-test('leaving a custom test clears the session', async () => {
+test('leaving a custom test pauses it instead of throwing it away', async () => {
   quizScreen.querySelector('[data-action="exit"]').click()
   await wait(50)
   const confirm = document.getElementById('quiz-confirm')
   assert.ok(confirm)
-  confirm.querySelector('button.bg-rose-600').click()
+  assert.ok(confirm.textContent.includes('reanudarlo durante 24 h'))
+  confirm.querySelectorAll('button').find((button) => button.textContent.includes('Salir y guardar')).click()
   await wait(300)
-  assert.equal(localStorage.getItem('ihf.exam.v1'), null)
+
+  const paused = JSON.parse(localStorage.getItem('ihf.exam.v1'))
+  assert.ok(paused, 'the session survives the exit')
+  assert.equal(paused.config.mode, 'custom')
+  assert.ok(paused.remaining > 0 && paused.remaining <= 300)
+  assert.ok(paused.expiresAt > Date.now())
   assert.ok(!setup.classList.contains('hidden'))
+  assert.match(setup.textContent, /Tienes un test a medias/)
+})
+
+test('resuming a paused custom test keeps its frozen remaining time', async () => {
+  const paused = JSON.parse(localStorage.getItem('ihf.exam.v1'))
+  assert.ok(paused && paused.remaining > 0)
+
+  setup.querySelector('[data-action="resume-session"]').click()
+  const option = await waitFor(quizScreen, '[role="checkbox"]')
+  assert.ok(option, 'paused test resumed')
+
+  const clock = (seconds) => `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`
+  const timer = quizScreen.querySelector('[aria-label="Tiempo restante del test"]').textContent
+  assert.match(timer, new RegExp(clock(paused.remaining)))
+  assert.ok(localStorage.getItem('ihf.exam.v1'), 'the resumed session is saved again')
 })
 
 test('a saved custom session is offered and resumes with its clock', async () => {
   quizScreen.textContent = ''
   const [first, second] = questions()
-  const deadline = Date.now() + 10 * 60 * 1000
   localStorage.setItem(
     'ihf.exam.v1',
     JSON.stringify({
       v: 1,
       tab: 'test-tab',
-      config: { mode: 'custom', seconds: 600, size: 2, topics: ['1'], questionIds: [first.id, second.id] },
-      deadline,
+      config: { mode: 'custom', seconds: 600, size: 2, topics: ['1'], hints: true, questionIds: [first.id, second.id] },
+      remaining: 600,
+      expiresAt: Date.now() + 24 * 60 * 60 * 1000,
       questionIds: [first.id, second.id],
       selected: [first.answer.slice(), []],
     }),
