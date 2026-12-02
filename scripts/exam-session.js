@@ -1,9 +1,9 @@
-// The exam in progress, kept in localStorage so a reload does not throw away a
-// timed attempt. Storage is injected in tests.
+// The timed attempt in progress (exam or custom test), kept in localStorage so
+// a reload does not throw away the answers. Storage is injected in tests.
 //
-// An exam cannot be paused: the clock runs on the deadline, so closing the tab
-// and coming back only works while time is left. Two rules keep stale or
-// foreign exams out of the way:
+// A timed attempt cannot be paused: the clock runs on the deadline, so closing
+// the tab and coming back only works while time is left. Two rules keep stale
+// or foreign sessions out of the way:
 // - a session whose deadline already passed is dropped, never resumed;
 // - a session owned by another tab that is still running is never overwritten,
 //   so two tabs cannot silently clobber each other.

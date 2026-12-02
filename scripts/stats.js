@@ -3,7 +3,7 @@ import { PASS_PERCENT, passes, questionStatus } from './scoring.js'
 export const KEY = 'ihf.stats.v1'
 export const SCHEMA_VERSION = 1
 export const MAX_ATTEMPTS = 200
-export const MODES = { full: 'full', retry: 'retry', exam: 'exam' }
+export const MODES = { full: 'full', retry: 'retry', exam: 'exam', custom: 'custom' }
 
 const normalizeMode = (mode) => (Object.values(MODES).includes(mode) ? mode : MODES.full)
 export const MIN_RULE_SEEN = 3

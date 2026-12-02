@@ -18,13 +18,14 @@ export const formatClock = (seconds) => {
 }
 
 // Returns the threshold to announce, or null. A late tick that missed the five
-// minute mark only announces the tightest one, never both.
-export const warningDue = (remaining, fired = []) => {
-  const due = WARNING_THRESHOLDS.filter((threshold) => remaining <= threshold && !fired.includes(threshold))
+// minute mark only announces the tightest one, never both. Shorter attempts
+// pass their own list: a five minute test never announces "five minutes left".
+export const warningDue = (remaining, fired = [], thresholds = WARNING_THRESHOLDS) => {
+  const due = thresholds.filter((threshold) => remaining <= threshold && !fired.includes(threshold))
   return due.length ? Math.min(...due) : null
 }
 
-export const warningText = (threshold) => {
+export const warningText = (threshold, noun = 'examen') => {
   const mins = Math.round(threshold / 60)
-  return mins === 1 ? 'Queda 1 minuto de examen.' : `Quedan ${mins} minutos de examen.`
+  return mins === 1 ? `Queda 1 minuto de ${noun}.` : `Quedan ${mins} minutos de ${noun}.`
 }

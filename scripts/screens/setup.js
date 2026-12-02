@@ -1,4 +1,4 @@
-import { el, icon, append } from '../render.js'
+import { el, icon, append, toast } from '../render.js'
 import { topics, poolSize, getMeta } from '../data.js'
 import { PASS_PERCENT, SUPPORTED_LENGTHS } from '../scoring.js'
 import { EXAM, formatClock, remainingSeconds } from '../timer.js'
@@ -12,6 +12,7 @@ let heroNode = null
 export const mount = (node, options) => {
   const { onStart, resume = null, onResume, onDiscardResume } = options
   const allTopics = topics()
+  const allPool = poolSize(allTopics.map((topic) => topic.id))
   const selected = new Set(allTopics.map((topic) => topic.id))
   let size = 10
   let mode = 'practice'
@@ -37,9 +38,10 @@ export const mount = (node, options) => {
 
   const sync = () => {
     const exam = mode === 'exam'
+    const custom = mode === 'custom'
     // An exam draws from the whole catalogue, so the practice selection must not
     // gate it: the picker that would fix a short selection is hidden right now.
-    const available = exam ? poolSize(allTopics.map((topic) => topic.id)) : currentPool()
+    const available = exam || custom ? allPool : currentPool()
 
     modeNodes.forEach((entry) => {
       const on = entry.key === mode
@@ -52,8 +54,8 @@ export const mount = (node, options) => {
       entry.tile.className = modeTileClass(on)
       entry.check.style.opacity = on ? '1' : '0'
     })
-    if (topicsCard) topicsCard.classList.toggle('hidden', exam)
-    if (sizesCard) sizesCard.classList.toggle('hidden', exam)
+    if (topicsCard) topicsCard.classList.toggle('hidden', exam || custom)
+    if (sizesCard) sizesCard.classList.toggle('hidden', exam || custom)
 
     chipNodes.forEach((entry) => {
       const on = selected.has(entry.id)
@@ -108,17 +110,19 @@ export const mount = (node, options) => {
     const label = `${available} ${available === 1 ? 'pregunta disponible' : 'preguntas disponibles'}`
     if (poolLabel.textContent !== label) poolLabel.textContent = label
 
-    const shortPool = available < 5
-    const note = shortPool
-      ? 'Necesitas al menos 5 preguntas: selecciona más temas.'
-      : exam
-        ? `Examen: ${Math.min(EXAM.size, available)} preguntas · ${EXAM.seconds / 60} minutos · sin pistas`
-        : `Aprobado con ≥${PASS_PERCENT}% de los puntos · ${size} preguntas`
+    const shortPool = !custom && available < 5
+    const note = custom
+      ? 'Test a medida: elige número, tiempo y bloques en la ventana de configuración.'
+      : shortPool
+        ? 'Necesitas al menos 5 preguntas: selecciona más temas.'
+        : exam
+          ? `Examen: ${Math.min(EXAM.size, available)} preguntas · ${EXAM.seconds / 60} minutos · sin pistas`
+          : `Aprobado con ≥${PASS_PERCENT}% de los puntos · ${size} preguntas`
     const noteClass = shortPool ? 'text-xs font-medium text-rose-700' : 'text-xs text-slate-500'
     if (poolNote.textContent !== note) poolNote.textContent = note
     if (poolNote.className !== noteClass) poolNote.className = noteClass
     if (startButton.disabled !== shortPool) startButton.disabled = shortPool
-    const startLabel = exam ? 'Empezar examen' : 'Comenzar test'
+    const startLabel = custom ? 'Configurar test a medida' : exam ? 'Empezar examen' : 'Comenzar test'
     if (startButton.firstChild.data !== startLabel) startButton.firstChild.data = startLabel
   }
 
@@ -133,10 +137,45 @@ export const mount = (node, options) => {
   const modeMarkClass = (on) =>
     `mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 transition ${on ? 'border-brand-600 bg-brand-600' : 'border-slate-300 bg-white dark:border-slate-600 dark:bg-slate-800'}`
 
-  const selectMode = (key) => {
+  // The third option is an action, not a stored mode: it opens the custom test
+  // dialog and, if the dialog closes without starting, the previous modality
+  // comes back. That keeps the setup screen honest after a cancel.
+  let openingCustom = false
+
+  const applyMode = (key) => {
     if (mode === key) return
     mode = key
     sync()
+  }
+
+  const openCustom = () => {
+    if (openingCustom) return
+    const previous = mode === 'custom' ? 'practice' : mode
+    applyMode('custom')
+    openingCustom = true
+    import('../custom-test.js')
+      .then(({ open }) =>
+        open({
+          onStart: (config) => onStart(config),
+          onClose: () => {
+            openingCustom = false
+            if (mode === 'custom') applyMode(previous)
+          },
+        }),
+      )
+      .catch(() => {
+        openingCustom = false
+        if (mode === 'custom') applyMode(previous)
+        toast('No se pudo abrir el test a medida. Vuelve a intentarlo.')
+      })
+  }
+
+  const selectMode = (key) => {
+    if (key === 'custom') {
+      openCustom()
+      return
+    }
+    applyMode(key)
   }
 
   // Arrow keys move the choice like a real radio group; Enter and Space already
@@ -183,8 +222,10 @@ export const mount = (node, options) => {
     return button
   }
 
-  // A reload mid-exam leaves a saved attempt: resuming keeps its questions,
-  // answers and remaining time.
+  // A reload mid-attempt leaves a saved session: resuming keeps its questions,
+  // answers and remaining time. Exams and custom timed tests share the slot, so
+  // the banner names the right one.
+  const resumeKind = resume?.config?.mode === 'custom' ? 'test' : 'examen'
   const resumeBanner = resume
     ? el(
       'section',
@@ -206,10 +247,10 @@ export const mount = (node, options) => {
           el(
             'div',
             { class: 'min-w-0' },
-            el('h2', { class: 'font-display text-lg font-semibold text-ink', text: 'Tienes un examen a medias' }),
+            el('h2', { class: 'font-display text-lg font-semibold text-ink', text: `Tienes un ${resumeKind} a medias` }),
             el('p', {
               class: 'mt-0.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300',
-              text: `Quedan ${formatClock(remainingSeconds(resume.deadline, Date.now()))}. El reloj no se detiene: si el tiempo se agota antes de que vuelvas, el examen se pierde.`,
+              text: `Quedan ${formatClock(remainingSeconds(resume.deadline, Date.now()))}. El reloj no se detiene: si el tiempo se agota antes de que vuelvas, el ${resumeKind} se pierde.`,
             }),
           ),
         ),
@@ -222,7 +263,7 @@ export const mount = (node, options) => {
             class:
               'inline-flex items-center gap-2 rounded bg-amber-600 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-amber-500 active:translate-y-px',
             on: { click: onResume },
-            kids: [icon('right', 'h-4 w-4'), 'Reanudar examen'],
+            kids: [icon('right', 'h-4 w-4'), `Reanudar ${resumeKind}`],
           }),
           el('button', {
             type: 'button',
@@ -255,7 +296,7 @@ export const mount = (node, options) => {
       role: 'radiogroup',
       'aria-labelledby': 'mode-title',
       class:
-        'mt-4 grid grid-cols-1 divide-y divide-slate-200 overflow-hidden rounded-md border border-slate-200 dark:divide-slate-700 dark:border-slate-700 md:grid-cols-2 md:divide-x md:divide-y-0',
+        'mt-4 grid grid-cols-1 divide-y divide-slate-200 overflow-hidden rounded-md border border-slate-200 dark:divide-slate-700 dark:border-slate-700 md:grid-cols-3 md:divide-x md:divide-y-0',
       kids: [
         buildModeButton(
           'practice',
@@ -268,6 +309,12 @@ export const mount = (node, options) => {
           'Examen',
           `${EXAM.size} preguntas de todo el catálogo en ${EXAM.seconds / 60} minutos, sin pistas.`,
           'clock',
+        ),
+        buildModeButton(
+          'custom',
+          'A medida',
+          'Elige preguntas, tiempo y bloques en una ventana, con buscador.',
+          'grid',
         ),
       ],
     }),
@@ -469,6 +516,12 @@ export const mount = (node, options) => {
     on: {
       click: () => {
         if (startButton.disabled) return
+        // The third option owns its own confirmation dialog: the main button
+        // reopens it instead of starting a test with the practice selection.
+        if (mode === 'custom') {
+          openCustom()
+          return
+        }
         // An exam always draws from the whole catalogue; main.js shows the
         // briefing before every exam, including the repeat-test path.
         if (mode === 'exam') {

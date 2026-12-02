@@ -110,17 +110,23 @@ const resumeExam = (session) => {
         .filter((pair) => pair.question)
       if (!pairs.length) {
         ExamSession.clear()
-        toast('El examen guardado ya no se puede reanudar.')
+        toast('El test guardado ya no se puede reanudar.')
         showSetup()
         return
       }
+      // Older saved sessions predate custom tests: they are exams.
+      const kind = session.config.mode === 'custom' ? 'custom' : 'exam'
       state.config = session.config
-      launchQuiz(
-        pairs.map((pair) => pair.question),
-        pairs.length,
-        Stats.MODES.exam,
-        { items: pairs.map((pair) => pair.question), selected: pairs.map((pair) => pair.letters), deadline: session.deadline },
-      )
+      launchQuiz({
+        size: pairs.length,
+        kind,
+        statsMode: kind === 'exam' ? Stats.MODES.exam : Stats.MODES.custom,
+        restore: {
+          items: pairs.map((pair) => pair.question),
+          selected: pairs.map((pair) => pair.letters),
+          deadline: session.deadline,
+        },
+      })
     })
     .catch(() => {
       toast('No se pudo cargar el catálogo de preguntas. Revisa tu conexión y vuelve a intentarlo.')
@@ -134,8 +140,25 @@ const startQuiz = (config) => {
     // the first paint never pays for the catalogue.
     load()
       .then(() => {
-        const mode = config.mode === 'exam' ? Stats.MODES.exam : Stats.MODES.full
-        launchQuiz(pool(config.topics), config.size, mode)
+        const kind = config.mode === 'exam' ? 'exam' : config.mode === 'custom' ? 'custom' : 'practice'
+        const statsMode =
+          kind === 'exam' ? Stats.MODES.exam : kind === 'custom' ? Stats.MODES.custom : Stats.MODES.full
+
+        // A custom test runs on the exact bank chosen in the modal, not on a
+        // topic filter: the ids are the contract.
+        if (kind === 'custom') {
+          const byId = new Map(questions().map((question) => [question.id, question]))
+          const bank = (config.questionIds || []).map((id) => byId.get(id)).filter(Boolean)
+          if (!bank.length) {
+            toast('Las preguntas de este test ya no están en el catálogo. Configúralo de nuevo.')
+            showSetup()
+            return
+          }
+          launchQuiz({ pool: bank, size: config.size, kind, statsMode })
+          return
+        }
+
+        launchQuiz({ pool: pool(config.topics), size: config.size, kind, statsMode })
       })
       .catch(() => {
         toast('No se pudo cargar el catálogo de preguntas. Revisa tu conexión y vuelve a intentarlo.')
@@ -145,26 +168,32 @@ const startQuiz = (config) => {
   else run()
 }
 
-// One mount for both paths (a fresh test and the retry of the misses) so the
-// attempt is recorded in a single place.
-const launchQuiz = (pool_, size, mode, restore = null) => {
+// One mount for every path (practice, exam, custom, a resume and the retry of
+// the misses) so the attempt is recorded in a single place.
+const launchQuiz = ({ pool: pool_, size, kind, statsMode, restore = null }) => {
   if (starting) return
   starting = true
 
   loadChunk('quiz')
     .then(({ mount: mountQuiz }) => {
       starting = false
-      const exam = mode === Stats.MODES.exam
+      const seconds =
+        kind === 'exam'
+          ? EXAM.seconds
+          : kind === 'custom'
+            ? Math.max(60, Math.round(Number(state.config?.seconds) || 15 * 60))
+            : 0
+      const timed = seconds > 0
       state.quiz = restore
         ? createQuiz({ items: restore.items, restored: restore.selected })
         : createQuiz({ pool: pool_, size })
-      const deadline = exam ? (restore ? restore.deadline : Date.now() + EXAM.seconds * 1000) : null
-      // A resumed exam keeps its original clock, so the elapsed time is the
-      // time actually spent, not the time since the reload.
-      state.startTime = exam ? deadline - EXAM.seconds * 1000 : Date.now()
+      const deadline = timed ? (restore?.deadline ?? Date.now() + seconds * 1000) : null
+      // A resumed timed attempt keeps its original clock, so the elapsed time is
+      // the time actually spent, not the time since the reload.
+      state.startTime = timed ? deadline - seconds * 1000 : Date.now()
       state.elapsedTime = 0
       const persist = () => {
-        if (!exam) return
+        if (!timed) return
         ExamSession.save({
           config: state.config,
           deadline,
@@ -175,16 +204,16 @@ const launchQuiz = (pool_, size, mode, restore = null) => {
       showScreen('screen-quiz')
       mountQuiz(screenNode('screen-quiz'), {
         quiz: state.quiz,
-        mode: exam ? 'exam' : 'practice',
+        mode: kind,
         deadline,
         onProgress: persist,
         onFinish: (report) => {
           ExamSession.clear()
           const used = Math.floor((Date.now() - state.startTime) / 1000)
-          state.elapsedTime = exam ? Math.min(used, EXAM.seconds) : used
+          state.elapsedTime = timed ? Math.min(used, seconds) : used
           report.elapsedTime = state.elapsedTime
           state.report = report
-          recordAttempt(report, mode)
+          recordAttempt(report, statsMode)
           showResults()
         },
         onExit: () => {
@@ -234,7 +263,7 @@ const showResults = () => {
             .map((result) => result.question)
           const size = Math.min(state.config.size, failed.length)
           state.config = { ...state.config, size, mode: 'practice' }
-          launchQuiz(failed, size, Stats.MODES.retry)
+          launchQuiz({ pool: failed, size, kind: 'practice', statsMode: Stats.MODES.retry })
         },
         onNew: showSetup,
       })

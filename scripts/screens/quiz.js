@@ -56,8 +56,19 @@ const openConfirm = ({ title, message, cancelText, confirmText, danger, onConfir
 
 export const mount = (node, { quiz, onFinish, onExit, onProgress, mode = 'practice', deadline = null }) => {
   const total = quiz.items.length
+  const exam = mode === 'exam'
+  const custom = mode === 'custom'
+  const timed = (exam || custom) && Number.isFinite(deadline)
+  const noun = exam ? 'examen' : 'test'
   const startTime = Date.now()
-  const exam = mode === 'exam' && Number.isFinite(deadline)
+  // A five minute custom test has no room for a five minute warning.
+  const initialLeft = timed ? remainingSeconds(deadline, Date.now()) : 0
+  const thresholds =
+    initialLeft > WARNING_THRESHOLDS[0]
+      ? WARNING_THRESHOLDS
+      : initialLeft > WARNING_THRESHOLDS[WARNING_THRESHOLDS.length - 1]
+        ? [WARNING_THRESHOLDS[WARNING_THRESHOLDS.length - 1]]
+        : []
   let index = 0
   let timerInterval = null
   let delivered = false
@@ -73,7 +84,7 @@ export const mount = (node, { quiz, onFinish, onExit, onProgress, mode = 'practi
   const timerStatus = el('span', { class: 'sr-only', role: 'status', 'aria-live': 'polite' })
   const timerLabel = el('span', {
     class: `${TIMER_BASE} ${timerTone('neutral')}`,
-    'aria-label': exam ? 'Tiempo restante de examen' : 'Tiempo transcurrido',
+    'aria-label': exam ? 'Tiempo restante de examen' : custom ? 'Tiempo restante del test' : 'Tiempo transcurrido',
     kids: [icon('clock', 'h-4 w-4 shrink-0'), timerTextSpan],
   })
   const pills = el('div', { class: 'flex flex-wrap gap-1.5' })
@@ -92,8 +103,8 @@ export const mount = (node, { quiz, onFinish, onExit, onProgress, mode = 'practi
     timerInterval = null
   }
 
-  // A reload mid-exam would throw the attempt away: the browser asks first.
-  const guardUnload = exam
+  // A reload mid-attempt would throw the attempt away: the browser asks first.
+  const guardUnload = timed
     ? (event) => {
       if (delivered) return
       event.preventDefault()
@@ -133,7 +144,7 @@ export const mount = (node, { quiz, onFinish, onExit, onProgress, mode = 'practi
   }
 
   const updateTimer = () => {
-    if (!exam) {
+    if (!timed) {
       const elapsed = Math.min(Math.floor((Date.now() - startTime) / 1000), 3599) // Cap at 59:59
       const text = formatClock(elapsed)
       if (timerTextSpan.textContent !== text) timerTextSpan.textContent = text
@@ -143,22 +154,23 @@ export const mount = (node, { quiz, onFinish, onExit, onProgress, mode = 'practi
     const left = remainingSeconds(deadline, Date.now())
     const text = formatClock(left)
     if (timerTextSpan.textContent !== text) timerTextSpan.textContent = text
-    setTimerTone(left <= 60 ? 'danger' : left <= WARNING_THRESHOLDS[0] ? 'warn' : 'neutral')
+    const warnAt = thresholds[0]
+    setTimerTone(left <= 60 ? 'danger' : warnAt && left <= warnAt ? 'warn' : 'neutral')
 
     // At zero the delivery toast is the only message: a sleeping tab must not
     // announce "one minute left" at the same instant.
-    const warning = left > 0 ? warningDue(left, firedWarnings) : null
+    const warning = left > 0 ? warningDue(left, firedWarnings, thresholds) : null
     if (warning) {
       // A late tick that skipped the five minute mark only announces the
       // tighter one, never both in a row.
-      firedWarnings = WARNING_THRESHOLDS.filter((threshold) => threshold >= warning)
-      const copy = warningText(warning)
+      firedWarnings = thresholds.filter((threshold) => threshold >= warning)
+      const copy = warningText(warning, noun)
       toast(copy)
       timerStatus.textContent = copy
     }
 
     if (left <= 0) {
-      toast('Se acabó el tiempo: el examen se entrega solo.')
+      toast(`Se acabó el tiempo: el ${noun} se entrega solo.`)
       deliver()
     }
   }
@@ -230,6 +242,8 @@ export const mount = (node, { quiz, onFinish, onExit, onProgress, mode = 'practi
   const renderQuestion = () => {
     const question = quiz.items[index]
     const letters = quiz.selected(index)
+    // A custom timed test keeps the practice hints: the user asked for a time
+    // limit, not for the exam's no-hints rule.
     const hint = exam ? null : createHint(question)
 
     const optionNodes = question.options.map((opt) => {
@@ -356,7 +370,9 @@ export const mount = (node, { quiz, onFinish, onExit, onProgress, mode = 'practi
     if (answeredCount() > 0) {
       activeConfirm = openConfirm({
         title: 'Salir del test',
-        message: exam ? 'Perderás las respuestas y el tiempo de este examen. ¿Quieres salir?' : 'Perderás las respuestas de este intento. ¿Quieres salir?',
+        message: timed
+          ? `Perderás las respuestas y el tiempo de este ${noun}. ¿Quieres salir?`
+          : 'Perderás las respuestas de este intento. ¿Quieres salir?',
         confirmText: 'Salir',
         danger: true,
         onConfirm: () => {
