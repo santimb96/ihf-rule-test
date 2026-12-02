@@ -67,14 +67,14 @@ const pickClass = (on) =>
   }`
 
 const questionRowClass = (on) =>
-  `option flex w-full items-start gap-3 rounded border px-3 py-2.5 text-left ${
+  `option flex w-full items-start gap-3 rounded border px-3 py-2.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-600 ${
     on
       ? 'border-brand-500 bg-brand-50/80 dark:border-brand-500 dark:bg-brand-900/30'
       : 'border-slate-200 bg-white hover:border-brand-300 dark:border-slate-700 dark:bg-slate-800/40'
   }`
 
 const checkClass = (on) =>
-  `mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded border-2 transition ${
+  `grid h-[18px] w-[18px] shrink-0 place-items-center rounded border-2 transition ${
     on ? 'border-brand-600 bg-brand-600' : 'border-slate-300 bg-transparent dark:border-slate-600'
   }`
 
@@ -546,7 +546,7 @@ export const open = ({ onStart, onClose } = {}) => {
               on: { click: () => toggleQuestion(question.id) },
             },
             el('span', {
-              class: 'mt-0.5 shrink-0 rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-slate-600 dark:bg-slate-700 dark:text-slate-200',
+              class: 'inline-flex h-[18px] shrink-0 items-center rounded bg-slate-100 px-1.5 font-mono text-[11px] font-semibold leading-none text-slate-600 dark:bg-slate-700 dark:text-slate-200',
               text: question.id,
             }),
             el('span', { class: 'flex-1 text-[13px] leading-snug text-slate-700 dark:text-slate-200', text: question.text }),
