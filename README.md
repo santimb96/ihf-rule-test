@@ -50,8 +50,8 @@ estadísticas viajan con la web y viven en el navegador.
   cuando la referencia corresponde a un capítulo conocido.
 - **Nota y aprobado**: puntuación sobre el total de respuestas posibles, con el
   corte en el 80 % y dos decimales.
-- **Repaso de fallos**: en práctica, al terminar puedes repetir solo las
-  preguntas que no acertaste. Un examen no se repite por partes.
+- **Repaso de fallos**: en práctica y en los tests a medida, al terminar puedes
+  repetir solo las preguntas que no acertaste. Un examen no se repite por partes.
 - **Estadísticas locales**: histórico por navegador con la mezcla de respuestas,
   la regla más y menos acertada, la evolución reciente y filtro por modalidad
   (práctica o examen).
