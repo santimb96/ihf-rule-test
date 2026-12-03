@@ -12,6 +12,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { buildPages, buildNotFound, buildSearchIndex } from './pages.mjs'
+import { buildManifest } from './offline.mjs'
 
 const root = process.cwd()
 const dist = path.join(root, 'dist')
@@ -95,6 +96,35 @@ for (const [section, entries] of Object.entries(search)) {
 }
 
 const urls = pages.length + 1
+
+// The offline download needs the exact list, hashes included, so it is built
+// after every file exists. `sw.js` reads it at runtime; the PDFs stay apart.
+const distFiles = fs
+  .readdirSync(dist, { recursive: true, withFileTypes: true })
+  .filter((entry) => entry.isFile())
+  .map((entry) => {
+    const full = path.join(entry.parentPath ?? entry.path, entry.name)
+    return {
+      path: path.relative(dist, full).split(path.sep).join('/'),
+      size: fs.statSync(full).size,
+    }
+  })
+  // The page routes already cover every index.html, and a mistyped route falls
+  // back to the home page offline, so neither belongs in the download twice.
+  .filter(
+    (file) =>
+      file.path !== 'sw.js' &&
+      file.path !== 'sw-manifest.json' &&
+      file.path !== '404.html' &&
+      !file.path.endsWith('index.html'),
+  )
+
+const manifest = buildManifest({
+  routes: pages.map((page) => page.route),
+  files: distFiles,
+})
+fs.writeFileSync(path.join(dist, 'sw-manifest.json'), JSON.stringify(manifest))
+
 console.log(
-  `seo: ${pages.length} pages written, ${urls} URLs in sitemap.xml, ${Object.values(search).flat().length} search entries`,
+  `seo: ${pages.length} pages written, ${urls} URLs in sitemap.xml, ${Object.values(search).flat().length} search entries, ${manifest.urls.length} offline URLs`,
 )
