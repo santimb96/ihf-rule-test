@@ -1,25 +1,25 @@
-import { el, icon, toast } from './render.js'
+import { el, icon } from './render.js'
+import { open as openDialog, closeButton } from './dialog.js'
 
-// The offline panel for the setup screen: it asks the service worker for the
-// catalogue and reports progress. Everything stays on the device; there is no
-// account, no upload.
+// The offline panel lives in a dialog opened from the header, so the reader can
+// ask for the catalogue from any page without walking back to the setup screen.
 //
-// The worker owns the cache; this module only speaks its small message
-// protocol (`ihf-offline:*`), so the UI never touches Cache Storage directly.
+// The worker owns the cache; this module only speaks its small message protocol
+// (`ihf-offline:*`), so the UI never touches Cache Storage directly.
 
 const MB = 1024 * 1024
+const HASH = '#sin-conexion'
 const formatBytes = (bytes) => `${(bytes / MB).toFixed(1).replace('.', ',')} MB`
 
 const supported = () => typeof navigator !== 'undefined' && 'serviceWorker' in navigator
+const isProd = Boolean(import.meta.env?.PROD)
 
-// One listener for every reply: the worker answers to `event.source`, which is
-// this page, and the payload carries its own type.
 const listeners = new Set()
 let readyPromise = null
 
 // Memoised on purpose: callers need the registration, not a second resolve.
 const ensureStarted = () => {
-  if (!supported()) return Promise.resolve(null)
+  if (!supported() || !isProd) return Promise.resolve(null)
   if (readyPromise) return readyPromise
   navigator.serviceWorker.addEventListener('message', (event) => {
     const data = event.data || {}
@@ -48,12 +48,6 @@ const ask = (payload, timeoutMs = 15000) =>
         }, timeoutMs)
         function onMessage (data) {
           if (data.type === 'ihf-offline:progress') return
-          if (data.type === 'ihf-offline:error') {
-            clearTimeout(timer)
-            listeners.delete(onMessage)
-            resolve({ type: 'ihf-offline:error', message: data.message })
-            return
-          }
           clearTimeout(timer)
           listeners.delete(onMessage)
           resolve(data)
@@ -66,7 +60,7 @@ const ask = (payload, timeoutMs = 15000) =>
 const persist = () =>
   navigator.storage && navigator.storage.persist ? navigator.storage.persist().catch(() => false) : Promise.resolve(false)
 
-export const mountOfflineCard = () => {
+export const openOfflineDialog = () => {
   if (!supported()) return null
 
   let busy = false
@@ -77,15 +71,15 @@ export const mountOfflineCard = () => {
   const fill = el('div', { class: 'h-full w-0 rounded-full bg-brand-600 transition-all duration-300' })
   bar.appendChild(fill)
 
-  const download = el('button', {
+  const primaryLabel = el('span', { text: 'Descargar catálogo' })
+  const primary = el('button', {
     type: 'button',
     'data-action': 'offline-download',
     class:
       'inline-flex min-h-11 items-center gap-2 rounded bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-500 disabled:cursor-not-allowed disabled:opacity-60',
   })
-  const downloadLabel = el('span', { text: 'Descargar catálogo' })
-  download.appendChild(icon('download', 'h-4 w-4'))
-  download.appendChild(downloadLabel)
+  primary.appendChild(icon('download', 'h-4 w-4'))
+  primary.appendChild(primaryLabel)
 
   const includeDocs = el('input', { type: 'checkbox', class: 'h-4 w-4 shrink-0 accent-brand-600' })
   const docsLabel = el(
@@ -99,16 +93,16 @@ export const mountOfflineCard = () => {
     ready = state.status === 'ready'
     statusText.textContent = state.message
     if (ready) {
-      downloadLabel.textContent = 'Actualizar descarga'
-      download.classList.remove('bg-brand-600', 'hover:bg-brand-500')
-      download.classList.add('bg-slate-700', 'hover:bg-slate-600')
+      primaryLabel.textContent = 'Actualizar descarga'
+      primary.classList.remove('bg-brand-600', 'hover:bg-brand-500')
+      primary.classList.add('bg-slate-700', 'hover:bg-slate-600')
     }
   }
 
   const refresh = () =>
     ensureStarted()
       .then(() => ask({ type: 'ihf-offline:status' }))
-      .then(async (reply) => {
+      .then((reply) => {
         if (!reply || reply.type === 'ihf-offline:error') {
           sync({ status: 'unknown', message: 'El navegador no pudo preparar la descarga sin conexión.' })
           return
@@ -121,7 +115,7 @@ export const mountOfflineCard = () => {
           const extra = withDocs ? ` + ${reply.documents} PDF` : ''
           sync({
             status: 'ready',
-            message: `Listo sin conexión: ${total} archivos${extra}${size ? ` · ${size}` : ''} en este dispositivo.`,
+            message: `Listo sin conexión: ${total} archivos${extra}${size ? ` · ${size}` : ''}.`,
           })
           return
         }
@@ -130,7 +124,7 @@ export const mountOfflineCard = () => {
           message:
             reply.status === 'partial'
               ? `Descarga incompleta (${reply.cached} de ${total}). Vuelve a intentarlo.`
-              : 'Sin descarga todavía: necesitas conexión una vez.',
+              : 'Sin descarga todavía: necesita conexión una vez.',
         })
       })
       .catch(() => sync({ status: 'unknown', message: 'No se pudo consultar el estado de la descarga.' }))
@@ -138,10 +132,10 @@ export const mountOfflineCard = () => {
   const run = () => {
     if (busy) return
     busy = true
-    download.disabled = true
+    primary.disabled = true
     bar.classList.remove('hidden')
     fill.style.width = '0%'
-    statusText.textContent = 'Descargando… puedes seguir en esta pestaña.'
+    statusText.textContent = 'Descargando… puedes cerrar esta ventana y seguir navegando.'
 
     const onProgress = (data) => {
       const pct = data.total ? Math.round((data.done / data.total) * 100) : 0
@@ -152,7 +146,7 @@ export const mountOfflineCard = () => {
 
     const finish = () => {
       busy = false
-      download.disabled = false
+      primary.disabled = false
       listeners.delete(onProgress)
       bar.classList.add('hidden')
       refresh()
@@ -166,14 +160,8 @@ export const mountOfflineCard = () => {
           finish()
           return
         }
-        if (reply.type === 'ihf-offline:error') {
-          statusText.textContent = 'La descarga falló a mitad. Revisa la conexión y reinténtalo.'
-          toast('No se pudo completar la descarga sin conexión.')
-          finish()
-          return
-        }
-        if (reply.failed) {
-          toast(`Faltaron ${reply.failed} archivos. Vuelve a intentarlo con mejor conexión.`)
+        if (reply.type === 'ihf-offline:error' || reply.failed) {
+          statusText.textContent = 'La descarga no se completó. Revisa la conexión y reinténtalo.'
         }
         finish()
       })
@@ -183,46 +171,42 @@ export const mountOfflineCard = () => {
       })
   }
 
-  download.addEventListener('click', run)
+  primary.addEventListener('click', run)
 
-  const offlineHint = el('span', { class: 'text-xs font-medium text-slate-500 dark:text-slate-400' })
-  const syncConnection = () => {
-    offlineHint.textContent = navigator.onLine ? '' : 'Estás sin conexión.'
+  if (!isProd) {
+    primary.disabled = true
+    statusText.textContent = 'La descarga sin conexión solo funciona en el sitio publicado: probala con `pnpm build && pnpm preview`.'
   }
-  window.addEventListener('online', syncConnection)
-  window.addEventListener('offline', syncConnection)
-  syncConnection()
 
-  const card = el(
-    'section',
-    {
-      class: 'mt-6 rounded-md border border-slate-200/80 bg-white p-5 shadow-card dark:border-slate-800 dark:bg-slate-900 sm:p-6',
-      'data-offline-card': 'true',
+  const dialog = openDialog({
+    id: 'offline-dialog',
+    labelledBy: 'offline-title',
+    className: 'w-full max-w-md rounded-md bg-white p-6 shadow-lift dark:bg-slate-900',
+    initialFocus: primary,
+    onClose: () => {
+      listeners.delete(() => {})
+      if ((window.location?.hash || '') === HASH && window.history?.replaceState) {
+        window.history.replaceState(null, '', window.location.pathname + window.location.search)
+      }
     },
-    el(
-      'div',
-      { class: 'flex items-start gap-3' },
-      el('span', {
-        class:
-          'grid h-10 w-10 shrink-0 place-items-center rounded-md bg-brand-50 text-brand-700 dark:bg-brand-900/40 dark:text-brand-200',
-        kids: [icon('download', 'h-5 w-5')],
-      }),
+    children: [
       el(
         'div',
-        { class: 'min-w-0' },
-        el('h2', { class: 'font-display text-lg font-semibold leading-tight text-ink', text: 'Estudiar sin conexión' }),
-        el('p', {
-          class: 'mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-300',
-          text: 'Guarda el catálogo completo en este dispositivo y sigue con los tests en un avión, un vestuario o cualquier sitio sin cobertura. Todo se queda en tu navegador.',
-        }),
+        { class: 'flex items-start justify-between gap-4' },
+        el('h2', { id: 'offline-title', class: 'font-display text-xl font-bold text-ink', text: 'Estudiar sin conexión' }),
+        closeButton(() => dialog?.close(), 'Cerrar'),
       ),
-    ),
-    statusText,
-    bar,
-    el('div', { class: 'mt-4 flex flex-wrap items-center gap-3' }, download, docsLabel, offlineHint),
-  )
+      el('p', {
+        class: 'mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300',
+        text: 'Guarda el catálogo completo en este dispositivo y sigue con los tests en un avión, un vestuario o cualquier sitio sin cobertura. Todo se queda en tu navegador.',
+      }),
+      statusText,
+      bar,
+      el('div', { class: 'mt-5 flex flex-wrap items-center gap-3' }, primary, docsLabel),
+    ],
+  })
 
-  refresh()
+  if (dialog && isProd) refresh()
 
-  return card
+  return dialog
 }

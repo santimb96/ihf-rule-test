@@ -2,7 +2,6 @@ import { el, icon, append, toast } from '../render.js'
 import { topics, poolSize, getMeta } from '../data.js'
 import { PASS_PERCENT, SUPPORTED_LENGTHS } from '../scoring.js'
 import { EXAM, formatClock, remainingSeconds } from '../timer.js'
-import { mountOfflineCard } from '../offline.js'
 
 // Setup screen: mode, topic filter, test length picker and start CTA. The pool
 // size drives which lengths are available and the pass requirement.
@@ -612,7 +611,7 @@ export const mount = (node, options) => {
   Array.from(node.childNodes).forEach((child) => {
     if (child !== hero) node.removeChild(child)
   })
-  append(node, [resumeBanner, modeCard, topicsCard, sizesCard, summary, gitHubCard, mountOfflineCard()])
+  append(node, [resumeBanner, modeCard, topicsCard, sizesCard, summary, gitHubCard])
   sync()
   syncTopics()
 }

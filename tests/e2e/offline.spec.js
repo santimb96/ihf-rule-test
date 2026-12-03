@@ -10,11 +10,12 @@ test.setTimeout(240_000)
 
 test('descarga el catálogo y después estudia sin conexión', async ({ page, context }) => {
   await page.goto('/')
-  const card = page.locator('[data-offline-card]')
-  await expect(card).toBeVisible()
+  await page.locator('a[href="/#sin-conexion"]').click()
+  const dialog = page.locator('#offline-dialog')
+  await expect(dialog).toBeVisible()
 
   await page.locator('[data-action=offline-download]').click()
-  await expect(card).toContainText('Listo sin conexión', { timeout: 180_000 })
+  await expect(dialog).toContainText('Listo sin conexión', { timeout: 180_000 })
 
   await context.setOffline(true)
 

@@ -338,6 +338,7 @@ const interceptPdfLinks = () => {
 }
 
 const boot = () => {
+  openOffline()
   showSetup()
   interceptPdfLinks()
 
@@ -363,6 +364,18 @@ const boot = () => {
 }
 
 document.addEventListener('DOMContentLoaded', boot)
+
+// The header link is plain markup so every generated page has it; here the app
+// turns it into a dialog. The module is loaded on demand: the download panel
+// costs nothing until someone asks for it.
+const OFFLINE_HASH = '#sin-conexion'
+function openOffline () {
+  if ((window.location?.hash || '') !== OFFLINE_HASH) return
+  import('./offline.js')
+    .then(({ openOfflineDialog }) => openOfflineDialog())
+    .catch(() => {})
+}
+window.addEventListener('hashchange', openOffline)
 
 // The catalogue is static and small: a service worker keeps it usable in a
 // gym or a changing room with no signal. Navigation stays network-first, so a
