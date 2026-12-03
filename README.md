@@ -133,10 +133,10 @@ Todo viaja con el sitio; en tiempo de ejecución no se carga nada desde una CDN.
   por Vite + PostCSS desde `styles/main.css`; el tema vive en
   `tailwind.config.js`. Tailwind v4 no se adopta a propósito: cambia la
   semántica por defecto de bordes y anillos y sería una migración visual aparte.
-- **Fuentes variables Inter y Archivo** — subconjuntos `.woff2` autoalojados y
-  servidos como recursos cacheables. Archivo se importa desde su subconjunto
-  `wght`: el diseño no usa el eje de anchura y `standard` (wdth+wght) pesa 90 KB
-  en latín frente a los 35 KB de `wght`.
+- **Fuentes variables Inter y Fraunces** — subconjuntos `.woff2` autoalojados y
+  servidos como recursos cacheables. Fraunces se importa desde su subconjunto
+  `wght`: el diseño no usa los ejes óptico ni soft/wonk y `standard` pesa 68 KB
+  en latín frente a los 36 KB de `wght`.
 - **jsPDF** — se carga con un `import()` dinámico en la primera descarga de PDF,
   así que sus ~342 kB quedan fuera de la carga inicial.
 

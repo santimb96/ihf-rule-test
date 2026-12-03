@@ -292,7 +292,7 @@ export const mount = (node, { quiz, onFinish, onExit, onProgress, mode = 'practi
       id: 'quiz-question',
       tabindex: '-1',
       class:
-        'mt-5 max-w-[70ch] font-display text-lg font-semibold leading-snug text-ink outline-none sm:text-xl',
+        'mt-5 max-w-[70ch] text-lg font-semibold leading-7 text-ink outline-none sm:text-xl sm:leading-8',
       text: question.text,
     })
 

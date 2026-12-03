@@ -1,5 +1,5 @@
 /**
- * Tailwind theme. `fontFamily` splits the two roles: Archivo owns every heading
+ * Tailwind theme. `fontFamily` splits the two roles: Fraunces owns every heading
  * and display number, Inter stays the neutral face for body copy.
  *
  * Radius scale, kept consistent across screens:
@@ -13,7 +13,7 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        display: ['Archivo Variable', 'Archivo', 'Helvetica Neue', 'ui-sans-serif', 'sans-serif'],
+        display: ['Fraunces Variable', 'Fraunces', 'Georgia', 'ui-serif', 'serif'],
         sans: ['Inter Variable', 'Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
       },
       colors: {

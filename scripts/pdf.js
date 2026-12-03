@@ -1,6 +1,6 @@
 /**
  * Styled PDF report built with jsPDF and aligned with the on-screen design
- * system: brand navy band with handball-court line art, Archivo for display
+ * system: brand navy band with handball-court line art, Fraunces for display
  * text (same face as the web headings), a score ring, status pills with the
  * same four review states as the results screen, and a fixed margin grid.
  */
@@ -179,7 +179,7 @@ export const generate = async (report, config) => {
   let fontB64 = null
   let logoData = null
   try {
-    fontB64 = toBase64(await loadAsset('assets/fonts/archivo-bold.ttf'))
+    fontB64 = toBase64(await loadAsset('assets/fonts/fraunces-bold.ttf'))
   } catch {
     fontB64 = null
   }
@@ -193,9 +193,9 @@ export const generate = async (report, config) => {
   let DISPLAY = 'helvetica'
   if (fontB64) {
     try {
-      doc.addFileToVFS('Archivo-Bold.ttf', fontB64)
-      doc.addFont('Archivo-Bold.ttf', 'Archivo', 'bold')
-      DISPLAY = 'Archivo'
+      doc.addFileToVFS('Fraunces-Bold.ttf', fontB64)
+      doc.addFont('Fraunces-Bold.ttf', 'Fraunces', 'bold')
+      DISPLAY = 'Fraunces'
     } catch {
       DISPLAY = 'helvetica'
     }
@@ -233,7 +233,7 @@ export const generate = async (report, config) => {
     })
   }
 
-  /** Display text: Archivo when embedded, bold Helvetica otherwise. */
+  /** Display text: Fraunces when embedded, bold Helvetica otherwise. */
   const display = (str, x, yy, options = {}) => {
     const { size, color, align, baseline, charSpace } = options
     txt(str, x, yy, {
