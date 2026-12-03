@@ -11,7 +11,7 @@
 
 import fs from 'node:fs'
 import path from 'node:path'
-import { buildPages } from './pages.mjs'
+import { buildPages, buildSearchIndex } from './pages.mjs'
 
 const root = process.cwd()
 const dist = path.join(root, 'dist')
@@ -81,5 +81,16 @@ for (const page of pages) {
 
 fs.writeFileSync(path.join(dist, 'sitemap.xml'), sitemap)
 
+// One index per section: each hub fetches only its own file, and only after the
+// reader focuses the field, so the search never sits on the critical path.
+const search = buildSearchIndex({ data, rules })
+const searchDir = path.join(dist, 'search')
+fs.mkdirSync(searchDir, { recursive: true })
+for (const [section, entries] of Object.entries(search)) {
+  fs.writeFileSync(path.join(searchDir, `${section}.json`), JSON.stringify(entries))
+}
+
 const urls = pages.length + 1
-console.log(`seo: ${pages.length} pages written, ${urls} URLs in sitemap.xml`)
+console.log(
+  `seo: ${pages.length} pages written, ${urls} URLs in sitemap.xml, ${Object.values(search).flat().length} search entries`,
+)

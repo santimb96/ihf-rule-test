@@ -1,6 +1,6 @@
 import fs from 'node:fs'
 import { defineConfig } from 'vite'
-import { buildPages } from './seo/pages.mjs'
+import { buildPages, buildSearchIndex } from './seo/pages.mjs'
 
 const VIRTUAL_ID = 'virtual:ihf-catalogue-meta'
 const RESOLVED_ID = `\0${VIRTUAL_ID}`
@@ -102,6 +102,7 @@ const catalogueMeta = () => ({
 // (same builders as the build) so the pages can be reviewed on the dev server.
 const seoPagesDev = () => {
   let pages = null
+  let indexes = null
 
   const readDataset = (file, key) => {
     const sandbox = {}
@@ -144,6 +145,7 @@ const seoPagesDev = () => {
     })
 
     pages = new Map(built.pages.map((page) => [page.route, page.html]))
+    indexes = buildSearchIndex({ data, rules })
   }
 
   return {
@@ -152,11 +154,26 @@ const seoPagesDev = () => {
     configureServer (server) {
       server.watcher.on('change', (file) => {
         const name = file.replace(/\\/g, '/')
-        if (/data\/(questions|rules)\.js$/.test(name) || /(^|\/)(index\.html|seo\/)/.test(name)) pages = null
+        if (/data\/(questions|rules)\.js$/.test(name) || /(^|\/)(index\.html|seo\/)/.test(name)) {
+          pages = null
+          indexes = null
+        }
       })
 
       server.middlewares.use((req, res, next) => {
         const { pathname } = new URL(req.url, 'http://localhost')
+
+        // The study pages fetch these indexes on first focus. Without this the
+        // SPA fallback answered /search/*.json with index.html and the field
+        // showed "No se pudo cargar el buscador".
+        const indexMatch = pathname.match(/^\/search\/(reglas|aclaraciones|preguntas)\.json$/)
+        if (indexMatch) {
+          if (!indexes) build()
+          res.setHeader('Content-Type', 'application/json; charset=utf-8')
+          res.end(JSON.stringify(indexes[indexMatch[1]]))
+          return
+        }
+
         if (!/^\/(temas|reglas|aclaraciones)(\/|$)/.test(pathname)) return next()
 
         // Directory-style URLs: /reglas/12 redirects to /reglas/12/ so relative

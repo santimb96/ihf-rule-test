@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { buildPages, clarificationEntries, slugify } from '../seo/pages.mjs'
+import { readFileSync, readdirSync } from 'node:fs'
+import { buildPages, buildSearchIndex, clarificationEntries, searchKey, slugify } from '../seo/pages.mjs'
 
 const readDataset = (file, key) => {
   const sandbox = {}
@@ -110,6 +110,35 @@ test('rule pages carry the official paragraphs verbatim', () => {
   }
 })
 
+test('the rule index names what each paragraph is about', () => {
+  for (const chapter of [8, 4]) {
+    const page = built.pages.find((candidate) => candidate.route === `/reglas/${chapter}/`)
+    assert.ok(page, `reglas/${chapter}`)
+    assert.match(page.html, /<nav aria-labelledby="[^"]+" data-study-toc/)
+
+    const tocs = [...page.html.matchAll(/<nav[^>]*data-study-toc[^>]*>([\s\S]*?)<\/nav>/g)].map(
+      (match) => match[1],
+    )
+    assert.ok(tocs.length >= 2, 'desktop and mobile indexes are both marked for the scroll spy')
+
+    const keys = Object.keys(rules.paragraphs).filter((key) => Number(key.split(':')[0]) === chapter)
+    for (const toc of tocs) {
+      for (const key of keys) {
+        const link = toc.match(new RegExp(`<a[^>]+href="#${slugify(key)}"[^>]*>([\\s\\S]{0,400}?)</a>`))
+        assert.ok(link, `index link for ${key}`)
+        const label = normalize(link[1].replace(/<[^>]*>/g, ' '))
+        assert.ok(label.startsWith(key), `${key} keeps its reference`)
+        assert.ok(label.length > key.length + 12, `${key} explains where it lands: ${label}`)
+      }
+
+      assert.ok(
+        !/<a[^>]+href="#\d+-\d+"[^>]*>\s*\d+:\d+\s*<\/a>/.test(toc),
+        'no bare "8:1"-only entries remain',
+      )
+    }
+  }
+})
+
 test('inlined enumerations become a lettered list without changing the words', () => {
   const cited = {
     meta: { generated: '2026-01-01', questionCount: 0 },
@@ -187,6 +216,233 @@ test('clarifications page dedupes repeated and covered entries', () => {
       assert.ok(ids.has(match[1]), `${candidate.route}: dangling ${match[1]}`)
     }
   }
+})
+
+test('inline bullet runs become real lists without changing the words', () => {
+  const cited = {
+    meta: { generated: '2026-01-01', questionCount: 0 },
+    topics: [],
+    questions: [],
+  }
+  const bulleted = {
+    meta: { generated: '2026-01-01', source: 'Reglas de Juego IHF - Septiembre 2025' },
+    paragraphs: {},
+    directrices: {},
+    aclaraciones: {
+      1: {
+        page: 3,
+        title: 'OBJETIVOS',
+        text: 'OBJETIVOS La aplicación persigue: • reducir las fases (ejemplo: cinco contra seis; cuatro contra seis); • evitar los retrasos; • promover la defensa activa. Esto se juzga de forma coherente.',
+      },
+    },
+  }
+  const page = buildPages({ data: cited, rules: bulleted, site, shell }).pages.find(
+    (candidate) => candidate.route === '/aclaraciones/',
+  )
+  assert.ok(page, '/aclaraciones route')
+  assert.ok(page.html.includes('<ul class="mt-4 max-w-[70ch] space-y-2.5'), 'bullet run is a list')
+  assert.equal(
+    (page.html.match(/<li class="grid grid-cols-\[1\.25rem_minmax\(0,1fr\)\]/g) || []).length,
+    3,
+    'three bullet items',
+  )
+  assert.ok(
+    page.html.includes('reducir las fases (ejemplo: cinco contra seis; cuatro contra seis)'),
+    'a semicolon inside parentheses does not split the item',
+  )
+  assert.ok(
+    textOf(page.html).includes('Esto se juzga de forma coherente.'),
+    'prose after the list stays prose',
+  )
+  assert.match(
+    page.html,
+    /La aplicación persigue:<\/p>\s*<ul class="mt-4 max-w-\[70ch\]/,
+    'the intro paragraph ends at the colon and the run starts a list',
+  )
+})
+
+test('the clarifications index leads with the reference and is scannable', () => {
+  const page = built.pages.find((candidate) => candidate.route === '/aclaraciones/')
+  const aside = page.html.match(/<aside[\s\S]*?<\/aside>/)[0]
+
+  assert.ok(aside.includes('Aclaraciones · 8'), 'the index states its scope')
+  assert.match(
+    aside,
+    /class="block font-mono[^"]*">2:4-6<\/span>/,
+    'the official reference moves to its own slot',
+  )
+  assert.ok(
+    aside.includes('Ejecución del golpe franco'),
+    'titles are sentence case in the index',
+  )
+  assert.ok(!aside.includes('EJECUCIÓN DEL GOLPE FRANCO'), 'no shouting index entries')
+  assert.match(aside, /class="[^"]*pl-6[^"]*"[^>]*href="#aclaracion-4b"/, 'sub-sections are indented')
+  assert.equal((aside.match(/pl-6/g) || []).length, 4, 'B, C, D and E sit under clarification 4')
+
+  assert.ok(
+    page.html.includes('EJECUCIÓN DEL GOLPE FRANCO DESPUÉS DE LA SEÑAL FINAL (2:4-6)'),
+    'the article heading keeps the official text verbatim',
+  )
+})
+
+test('glued official sub-headings become headings without changing words', () => {
+  const page = built.pages.find((candidate) => candidate.route === '/aclaraciones/')
+  const headings = [...page.html.matchAll(/<h3 class="[^"]*font-display[^"]*">([\s\S]*?)<\/h3>/g)].map(
+    (match) => match[1],
+  )
+
+  assert.ok(headings.includes('A. DIRECTRICES GENERALES'), 'carried title becomes a heading')
+  assert.ok(headings.includes('CONCEPTO GENERAL SOBRE EL JUEGO'), 'the next caps run is its own heading')
+  assert.ok(headings.includes('OBSERVACIÓN DEL JUEGO PASIVO'), 'a heading after a list is hoisted too')
+
+  for (const heading of headings) {
+    assert.match(heading, /^[A-ZÁÉÍÓÚÑÜ0-9 .,:()\-–ºª]+$/, `headings stay caps-only: ${heading}`)
+  }
+
+  assert.match(
+    page.html,
+    /CONCEPTO GENERAL SOBRE EL JUEGO<\/h3>\s*<p[^>]*>Con las reglas sobre el juego pasivo/,
+    'the paragraph now starts at the sentence',
+  )
+})
+
+test('each section hub ships a search panel for its own index', () => {
+  const hubs = [
+    ['/reglas/', '/search/reglas.json', 'Buscar en las reglas'],
+    ['/aclaraciones/', '/search/aclaraciones.json', 'Buscar en las aclaraciones'],
+    ['/temas/', '/search/preguntas.json', 'Buscar en las preguntas'],
+  ]
+  for (const [route, index, label] of hubs) {
+    const page = built.pages.find((candidate) => candidate.route === route)
+    assert.ok(page, route)
+    assert.ok(page.html.includes(`data-index="${index}"`), `${route}: index url`)
+    assert.ok(page.html.includes(label), `${route}: label`)
+    assert.ok(page.html.includes('data-search-results'), `${route}: results list`)
+    assert.ok(page.html.includes('role="status"'), `${route}: live count`)
+    assert.ok(page.html.includes('querySelector(\'[data-search]\')'), `${route}: script`)
+  }
+
+  for (const route of ['/reglas/8/', '/temas/1-el-terreno-de-juego/']) {
+    const page = built.pages.find((candidate) => candidate.route === route)
+    assert.ok(page, route)
+    assert.ok(page.html.includes('data-filter='), `${route}: scoped to its own items`)
+  }
+})
+
+test('detail pages scope the search to their own section', () => {
+  const chapter = built.pages.find((candidate) => candidate.route === '/reglas/8/')
+  assert.ok(chapter.html.includes('data-index="/search/reglas.json"'))
+  assert.ok(chapter.html.includes('data-filter="/reglas/8/"'))
+  assert.ok(chapter.html.includes('Buscar en la regla 8'))
+
+  const topic = built.pages.find((candidate) => candidate.route === '/temas/1-el-terreno-de-juego/')
+  assert.ok(topic.html.includes('data-index="/search/preguntas.json"'))
+  assert.ok(topic.html.includes('data-filter="/temas/1-el-terreno-de-juego/"'))
+  assert.ok(topic.html.includes('Buscar en este tema'))
+})
+
+test('section search indexes each section with anchors that exist', () => {
+  const search = buildSearchIndex({ data, rules })
+  const pageFor = (route) => built.pages.find((candidate) => candidate.route === route)
+
+  assert.equal(search.reglas.length, Object.keys(rules.paragraphs).length)
+  assert.equal(search.aclaraciones.length, clarificationEntries(rules).filter((entry) => !entry.fragment).length)
+  assert.equal(search.preguntas.length, data.questions.length)
+
+  for (const [section, entries] of Object.entries(search)) {
+    for (const entry of entries) {
+      assert.ok(entry.href.includes('#'), `${section}: deep link`)
+      assert.equal(entry.text, searchKey(entry.text), `${section}: haystack is normalised`)
+      assert.equal(entry.text, entry.text.toLowerCase())
+      assert.ok(entry.excerpt.length > 0 && entry.excerpt.length <= 151, `${section}: excerpt`)
+
+      const [route, anchor] = entry.href.split('#')
+      const page = pageFor(route)
+      assert.ok(page, `${section}: ${route} exists`)
+      assert.ok(page.html.includes(`id="${anchor}"`), `${section}: ${entry.href} resolves`)
+    }
+  }
+
+  const questions = search.preguntas.find((entry) => entry.text.includes('portero'))
+  assert.ok(questions, 'questions are searchable by body text')
+  assert.equal(search.preguntas[0].title, '', 'question excerpts do not leak answers into the title')
+})
+
+test('searchKey folds accents and case for both sides of the comparison', () => {
+  assert.equal(searchKey('EJECUCIÓN DEL GOLPE'), 'ejecucion del golpe')
+  assert.equal(searchKey('  Juego   PASIVO  '), 'juego pasivo')
+  assert.equal(searchKey('8:5'), '8:5')
+})
+
+test('apartados glued inside a paragraph are split like the PDF', () => {
+  const page = built.pages.find((candidate) => candidate.route === '/aclaraciones/')
+
+  assert.match(
+    page.html,
+    /<h3[^>]*>B2\. UN JUGADOR RETRASA LA EJECUCIÓN DE UN SAQUE<\/h3>\s*<p[^>]*>Ejemplos:<\/p>/,
+    'B2 becomes its own heading and "Ejemplos:" its own paragraph',
+  )
+  assert.ok(
+    page.html.includes('B. INTERRUPCIÓN POR OTRAS CAUSAS, POR EJEMPLO, CONDUCTA ANTIDEPORTIVA EN LA ZONA DE CAMBIOS</h3>'),
+    'a truncated dataset title is completed by the inline run',
+  )
+  assert.match(
+    page.html,
+    /<h3 class="[^"]*pl-4[^"]*">1\. INTERVENCIÓN POR PARTE DEL CRONOMETRADOR<\/h3>/,
+    'the numbered apartado under B is indented',
+  )
+  assert.match(
+    page.html,
+    /<h3 class="(?![^"]*pl-4)[^"]*">A\. CAMBIO ANTIRREGLAMENTARIO/,
+    'a lettered section stays at the top level',
+  )
+  assert.ok(
+    !/<p[^>]*>[^<]*\bB2\. [A-ZÁÉÍÓÚÑÜ]/.test(page.html),
+    'no apartado marker survives inside a paragraph',
+  )
+})
+
+test('the header offers a Contenido menu with the three sections', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8')
+  const menu = html.indexOf('data-content-menu')
+  assert.ok(menu > 0, 'Contenido disclosure exists')
+  assert.ok(html.includes('>Contenido<'), 'the menu is named Contenido')
+
+  const navStart = html.indexOf('<nav aria-label="Contenido"')
+  const nav = html.slice(navStart, html.indexOf('</nav>', navStart))
+  assert.ok(nav.includes('href="/"'), 'the menu links back to the main page')
+  assert.ok(nav.includes('>Inicio<'), 'that link is called Inicio')
+  for (const href of ['/reglas/', '/aclaraciones/', '/temas/']) {
+    assert.ok(nav.includes(`href="${href}"`), `${href} lives inside the menu`)
+  }
+
+  assert.ok(html.includes("document.querySelector('[data-content-menu]')"), 'dismissal script ships')
+})
+
+test('user-facing copy uses Castilian Spanish, not Rioplatense', () => {
+  const voseo =
+    /\b(Escribí|Buscá|Elegí|Prepará|Marcá|Seleccioná|Probá|Volvé|Mirá|Tocá|Revisá|Descargá|Empezá|Continuá|Completá|Ingresá|Usá|Poné|Hacé|Andá|Fijate|Decime|Esperá|Guardá|Cerrá|Abrí|Salí|Activá|Desactivá|Quitá|Ocultá|Mostrá|Enviá|Compartí|Copiá|Bajá|Subí|Armá|tenés|podés|querés|sabés|sos)\b/
+
+  const findings = []
+  const check = (label, text) => {
+    const match = text.match(voseo)
+    if (match) findings.push(`${label}: ${match[0]}`)
+  }
+
+  check('index.html', readFileSync(new URL('../index.html', import.meta.url), 'utf8'))
+  for (const page of built.pages) check(page.route, page.html)
+
+  const scriptsRoot = new URL('../scripts/', import.meta.url)
+  const walk = (directory) => {
+    for (const entry of readdirSync(directory, { withFileTypes: true })) {
+      const url = new URL(entry.name + (entry.isDirectory() ? '/' : ''), directory)
+      if (entry.isDirectory()) walk(url)
+      else if (entry.name.endsWith('.js')) check(`scripts/${entry.name}`, readFileSync(url, 'utf8'))
+    }
+  }
+  walk(scriptsRoot)
+
+  assert.deepEqual(findings, [])
 })
 
 test('sitemap lists the home page and every generated route', () => {

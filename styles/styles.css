@@ -613,3 +613,39 @@ body[data-exam='on'] footer a[href^='documents/'] {
 .study-aside-scroll::-webkit-scrollbar-thumb:hover {
   background: rgba(100, 116, 139, 0.55);
 }
+
+/* The index entry for the paragraph in view. `location` is the ARIA token for
+   "a position inside the page", and the filled rail reuses the affordance the
+   hover state already had, made persistent instead of transient. The selectors
+   outrank Tailwind's text utilities on purpose so the state survives hover. */
+.study-toc-link[aria-current='location'] {
+  border-left-color: #2542e6; /* brand-600 */
+  color: #1e33b8; /* brand-700 */
+}
+
+.study-toc-link[aria-current='location'] > span:first-child {
+  color: #1e33b8;
+}
+
+.study-toc-link[aria-current='location'] > span:last-child:not(:first-child) {
+  color: #1e33b8;
+}
+
+.study-toc-link[aria-current='location'] > span:first-child,
+.study-toc-link[aria-current='location'] > :not(span:first-child) + span {
+  font-weight: 600;
+}
+
+/* Dark text is normalised with `!important` further up this sheet, so the
+   current entry needs the same weight to stay visible. */
+.dark .study-toc-link[aria-current='location'] {
+  border-left-color: #6086ff; /* brand-400 */
+}
+
+.dark .study-toc-link[aria-current='location'] > span:first-child {
+  color: #93b0ff !important; /* brand-300 */
+}
+
+.dark .study-toc-link[aria-current='location'] > span:last-child:not(:first-child) {
+  color: #93b0ff !important; /* brand-300 */
+}

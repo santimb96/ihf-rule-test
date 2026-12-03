@@ -45,6 +45,44 @@ const clip = (value, max) => {
   return `${(boundary > 0 ? cut.slice(0, boundary) : cut).trimEnd()}…`
 }
 
+// The official clarification titles ship in caps ("EJECUCIÓN DEL GOLPE FRANCO
+// … (2:4-6)") and read as a gray wall in a 15rem column. The article keeps them
+// verbatim; the index lowercases them for scanning, keeps the acronyms, and
+// moves the trailing reference into its own slot so the entries line up.
+const ACRONYMS = /\b(ihf|rfebm|pdf)\b/g
+
+const sentenceCase = (value) =>
+  value
+    .toLowerCase()
+    .replace(/^([a-záéíóúñ])/, (letter) => letter.toUpperCase())
+    .replace(ACRONYMS, (word) => word.toUpperCase())
+
+const indexTitle = (title) => {
+  const trimmed = title.trim()
+  const reference = trimmed.match(/^(.*?)\s*\(([\d:.\-–]+)\)$/)
+  const text = (reference ? reference[1] : trimmed).trim()
+  const letter = text.match(/^([A-Z])\.\s+/)
+  return {
+    reference: reference ? reference[2] : letter ? letter[1] : '',
+    title: sentenceCase(text.replace(/^[A-Z]\.\s+/, '')),
+  }
+}
+
+// An index entry has to answer "where does this land?" on its own. A paragraph
+// reference alone ("8:1") cannot, so the entry borrows the paragraph's own
+// opening words: the colon-led heading plus the first item ("Está permitido:
+// utilizar la mano abierta…"), or its first clause when there is no heading.
+const paragraphExcerpt = (text, reference, max = 52) => {
+  const raw = String(text)
+  const body = raw.startsWith(reference) ? raw.slice(reference.length) : raw
+  const collapsed = body.replace(/\s+/g, ' ').trim()
+  const colon = collapsed.indexOf(':')
+  const heading = colon > 0 && colon <= 34 ? collapsed.slice(0, colon + 1) : ''
+  const rest = heading ? collapsed.slice(colon + 1).trimStart() : collapsed
+  const clause = rest.replace(/^[a-z]\.\s+/i, '').split(/[.;]/)[0].trim()
+  return heading ? `${heading} ${clip(clause, max)}` : clip(clause, max)
+}
+
 const countByTopic = (questions) => {
   const counts = {}
   questions.forEach((question) => {
@@ -74,6 +112,217 @@ const THEME_TOGGLE = `    (function () {
       });
     }());`
 
+// The header's "Contenido" disclosure is a native <details>; this only adds the
+// two dismissals people expect from a menu. The app ships the same listener.
+const HEADER_MENU = `    (function () {
+      var menu = document.querySelector('[data-content-menu]');
+      if (!menu) return;
+      document.addEventListener('click', function (event) {
+        if (menu.open && !menu.contains(event.target)) menu.open = false;
+      });
+      document.addEventListener('keydown', function (event) {
+        if (event.key !== 'Escape' || !menu.open) return;
+        menu.open = false;
+        menu.querySelector('summary').focus();
+      });
+    }());`
+
+// The index marks the paragraph the reader is actually in. It runs on scroll
+// with requestAnimationFrame instead of an IntersectionObserver because the
+// answer we want ("last heading above the fold") is a position, not a ratio,
+// and it must stay correct when two entries share one viewport. Without JS the
+// page keeps working: no entry is marked and every link still jumps.
+const TOC_SPY = `    (function () {
+      var links = Array.prototype.slice.call(document.querySelectorAll('[data-study-toc] a[href^="#"]'));
+      if (!links.length) return;
+      var pairs = [];
+      var targets = [];
+      links.forEach(function (link) {
+        var target = document.getElementById(link.hash.slice(1));
+        if (!target) return;
+        pairs.push({ link: link, target: target });
+        if (targets.indexOf(target) === -1) targets.push(target);
+      });
+      if (!targets.length) return;
+      var OFFSET = 88;
+      // A couple of pixels of slack: fractional layout means a heading the
+      // browser just scrolled to can sit at 88.4px instead of 88.
+      var SLACK = 8;
+      var current = null;
+      var frame = 0;
+      function update() {
+        frame = 0;
+        var active = targets[0];
+        for (var i = 0; i < targets.length; i += 1) {
+          if (targets[i].getBoundingClientRect().top - OFFSET <= SLACK) active = targets[i];
+        }
+        if (active === current) return;
+        current = active;
+        pairs.forEach(function (pair) {
+          if (pair.target === active) pair.link.setAttribute('aria-current', 'location');
+          else pair.link.removeAttribute('aria-current');
+        });
+        var visible = pairs.filter(function (pair) {
+          return pair.target === active && pair.link.offsetParent !== null;
+        })[0];
+        if (!visible) return;
+        var box = visible.link.closest('[data-study-toc]');
+        if (!box || box.scrollHeight <= box.clientHeight + 4) return;
+        var linkRect = visible.link.getBoundingClientRect();
+        var boxRect = box.getBoundingClientRect();
+        if (linkRect.top < boxRect.top || linkRect.bottom > boxRect.bottom) {
+          box.scrollTop += linkRect.top - boxRect.top - (box.clientHeight - linkRect.height) / 2;
+        }
+      }
+      function schedule() {
+        if (!frame) frame = requestAnimationFrame(update);
+      }
+      window.addEventListener('scroll', schedule, { passive: true });
+      window.addEventListener('resize', schedule);
+      window.addEventListener('hashchange', schedule);
+      update();
+    }());`
+
+const SEARCH_SCRIPT = `    (function () {
+      var panel = document.querySelector('[data-search]');
+      if (!panel || !window.fetch) return;
+      var input = panel.querySelector('input[type="search"]');
+      var list = panel.querySelector('[data-search-results]');
+      var status = panel.querySelector('[data-search-status]');
+      var index = null;
+      var pending = false;
+      var timer = 0;
+      var filter = panel.getAttribute('data-filter') || '';
+
+      var key = function (value) {
+        return String(value)
+          .normalize('NFD')
+          .replace(/[\\u0300-\\u036f]/g, '')
+          .toLowerCase()
+          .replace(/\\s+/g, ' ')
+          .trim();
+      };
+
+      var load = function () {
+        if (index || pending) return;
+        pending = true;
+        fetch(panel.getAttribute('data-index'))
+          .then(function (response) {
+            if (!response.ok) throw new Error('search');
+            return response.json();
+          })
+          .then(function (data) {
+            index = data;
+            pending = false;
+            if (input.value.trim()) search();
+          })
+          .catch(function () {
+            pending = false;
+            status.textContent = 'No se pudo cargar el buscador.';
+          });
+      };
+
+      var score = function (item, terms) {
+        var title = item.title ? key(item.title) : '';
+        var total = 0;
+        for (var i = 0; i < terms.length; i += 1) {
+          var at = item.text.indexOf(terms[i]);
+          if (at === -1) return -1;
+          total += 1;
+          if (title.indexOf(terms[i]) !== -1) total += 3;
+          // Statements come before the options, so an early match is a better
+          // hit than one buried in an option list.
+          total += Math.max(0, 4 - Math.floor(at / 80));
+        }
+        return total;
+      };
+
+      var render = function (hits, total) {
+        list.textContent = '';
+        if (!hits.length) {
+          status.textContent = 'Sin resultados.';
+          return;
+        }
+        status.textContent =
+          total > hits.length
+            ? 'Mostrando ' + hits.length + ' de ' + total + ' resultados.'
+            : total === 1
+              ? '1 resultado.'
+              : total + ' resultados.';
+        hits.forEach(function (item) {
+          var row = document.createElement('li');
+          var link = document.createElement('a');
+          link.href = item.href;
+          link.className =
+            'group flex flex-col gap-0.5 rounded border border-transparent px-3 py-2 transition hover:border-brand-200 hover:bg-brand-50/60 dark:hover:border-brand-800 dark:hover:bg-brand-950/40';
+          var top = document.createElement('span');
+          top.className = 'flex flex-wrap items-center gap-2 text-[11px] font-semibold text-slate-500 dark:text-slate-400';
+          var chip = document.createElement('span');
+          chip.className = 'font-mono tabular-nums';
+          chip.textContent = item.chip;
+          top.appendChild(chip);
+          if (item.label) {
+            var label = document.createElement('span');
+            label.textContent = item.label;
+            top.appendChild(label);
+          }
+          var body = document.createElement('span');
+          body.className = 'text-[13px] leading-[1.5] text-slate-700 dark:text-slate-300';
+          body.textContent = item.excerpt;
+          link.appendChild(top);
+          link.appendChild(body);
+          row.appendChild(link);
+          list.appendChild(row);
+        });
+      };
+
+      var search = function () {
+        var query = key(input.value);
+        if (!query) {
+          list.textContent = '';
+          status.textContent = '';
+          return;
+        }
+        if (!index) {
+          status.textContent = 'Cargando…';
+          load();
+          return;
+        }
+        var terms = query.split(' ').filter(Boolean);
+        var hits = [];
+        for (var i = 0; i < index.length; i += 1) {
+          if (filter && index[i].href.indexOf(filter) !== 0) continue;
+          var points = score(index[i], terms);
+          if (points >= 0) hits.push({ item: index[i], points: points });
+        }
+        hits.sort(function (left, right) {
+          return right.points - left.points;
+        });
+        render(
+          hits.slice(0, 8).map(function (hit) {
+            return hit.item;
+          }),
+          hits.length,
+        );
+      };
+
+      var schedule = function () {
+        window.clearTimeout(timer);
+        timer = window.setTimeout(search, 120);
+      };
+
+      input.addEventListener('focus', load);
+      input.addEventListener('input', schedule);
+      input.addEventListener('keydown', function (event) {
+        if (event.key !== 'Enter') return;
+        var first = list.querySelector('a');
+        if (!first) return;
+        event.preventDefault();
+        first.click();
+      });
+      panel.hidden = false;
+    }());`
+
 // --- primitives ----------------------------------------------------------
 
 const focusRing =
@@ -87,7 +336,7 @@ const inlineLinkClass =
   'rounded font-medium text-brand-700 underline decoration-brand-300 decoration-1 underline-offset-2 transition hover:text-brand-600 hover:decoration-brand-500 dark:text-brand-300 dark:decoration-brand-700 dark:hover:text-brand-200'
 
 const bodyText =
-  'max-w-[62ch] text-pretty text-[15px] leading-7 text-slate-700 dark:text-slate-300 sm:text-base'
+  'max-w-[62ch] text-pretty text-[15px] leading-7 text-slate-700 dark:text-slate-300 sm:text-base sm:leading-7'
 
 const mutedText = 'text-[13px] leading-6 text-slate-500 dark:text-slate-400'
 
@@ -156,21 +405,34 @@ const pageHeader = ({ title, meta, pill, links }) => `      <header class="relat
       </header>
       ${links.length ? `<div class="mt-5">${actions(links)}</div>` : ''}`
 
-const aside = ({ label, items, footer = '' }) => `<aside class="hidden lg:block">
+const tocEntry = (item) => {
+  const hint = item.hint
+    ? `
+                <span class="mt-0.5 block text-[13px] leading-[1.5] text-slate-500 dark:text-slate-400">${escapeHtml(item.hint)}</span>`
+    : ''
+  const referenceClass = item.hint
+    ? 'font-mono text-[11px] font-semibold tabular-nums text-slate-500 dark:text-slate-400'
+    : ''
+  const indent = item.depth === 1 ? 'pl-6' : 'pl-3'
+  return `              <li><a class="study-toc-link -ml-px block border-l border-transparent py-1.5 ${indent} text-[13px] leading-5 text-slate-600 transition hover:border-brand-500 hover:text-brand-700 dark:text-slate-400 dark:hover:border-brand-400 dark:hover:text-brand-300 ${focusRing}" href="#${escapeAttribute(item.id)}">
+                <span class="block ${referenceClass}">${escapeHtml(item.label)}</span>${hint}
+              </a></li>`
+}
+
+const aside = ({ label, items, footer = '' }) => {
+  const headingId = `indice-${slugify(label)}`
+  return `<aside class="hidden lg:block">
         <div class="sticky top-6">
-          <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">${escapeHtml(label)}</p>
-          <nav class="study-aside-scroll mt-3 max-h-[calc(100vh-9rem)] overflow-y-auto overscroll-contain pr-2">
-            <ul class="space-y-1 border-l border-slate-200 dark:border-slate-800">
-${items
-    .map(
-      (item) => `              <li><a class="-ml-px block border-l border-transparent py-1 pl-3 text-[13px] leading-5 text-slate-600 transition hover:border-brand-500 hover:text-brand-700 dark:text-slate-400 dark:hover:border-brand-400 dark:hover:text-brand-300 ${focusRing}" href="#${escapeAttribute(item.id)}">${escapeHtml(item.label)}</a></li>`,
-    )
-    .join('\n')}
+          <p id="${headingId}" class="text-xs font-semibold text-slate-500 dark:text-slate-400">${escapeHtml(label)}</p>
+          <nav aria-labelledby="${headingId}" data-study-toc class="study-aside-scroll mt-3 max-h-[calc(100vh-9rem)] overflow-y-auto overscroll-contain pr-2">
+            <ul class="space-y-0.5 border-l border-slate-200 dark:border-slate-800">
+${items.map(tocEntry).join('\n')}
             </ul>
           </nav>
           ${footer}
         </div>
       </aside>`
+}
 
 const pager = (items, current, base) => {
   const index = items.findIndex((item) => item.route === current)
@@ -335,7 +597,200 @@ const enumerationMarkers = (text) => {
   return markers
 }
 
-const splitEnumeration = (text) => {
+// Eighteen of the forty official clarifications inline their points as a bullet
+// run ("…: • reducir…; • evitar…"), which reads as one wall of text. Split at
+// the bullets into a real list, and cut each item at its own terminator so the
+// prose that follows a list ("El juego pasivo suele ocurrir…") stays a
+// paragraph instead of riding inside the last item. Semicolons inside
+// parentheses ("cinco contra seis; cuatro contra seis") do not end an item.
+// No word is added, removed or reordered.
+const bulletItemEnd = (text) => {
+  let depth = 0
+  for (let index = 0; index < text.length; index += 1) {
+    const char = text[index]
+    if (char === '(') depth += 1
+    else if (char === ')') depth = Math.max(0, depth - 1)
+    else if (depth === 0 && (char === ';' || char === '.')) return index + 1
+  }
+  return text.length
+}
+
+const splitBullets = (text) => {
+  const [intro, ...parts] = text.split(/\s*•\s*/)
+  const blocks = []
+  const start = intro.trim()
+  if (start) blocks.push({ type: 'p', text: start })
+
+  let items = []
+  const flush = () => {
+    if (!items.length) return
+    blocks.push({ type: 'list', items })
+    items = []
+  }
+
+  parts.forEach((part) => {
+    const end = bulletItemEnd(part)
+    const item = part.slice(0, end).trim()
+    const rest = part.slice(end).trim()
+    if (item) items.push({ marker: '•', text: item })
+    if (rest) {
+      flush()
+      blocks.push({ type: 'p', text: rest })
+    }
+  })
+  flush()
+  return blocks
+}
+
+// The official clarifications concatenate their own sub-headings into the body
+// ("A. DIRECTRICES GENERALES CONCEPTO GENERAL SOBRE EL JUEGO Con las reglas…").
+// A heading is either a title the dataset ships as its own entry, a marker plus
+// an all-caps run ("B2. UN JUGADOR RETRASA…"), or a bare all-caps run. They
+// print as an h3 so the paragraph starts at the sentence; no word changes.
+const headingShape = (title) =>
+  /^[A-Z0-9][.)]\s+[A-ZÁÉÍÓÚÑÜ]/.test(title) ||
+  /^(?:[A-ZÁÉÍÓÚÑÜ][A-ZÁÉÍÓÚÑÜ0-9:()\-.,]*\s+){2,}/.test(title)
+
+// Two titles in the dataset stop mid-phrase ("…CONDUCTA ANTIDEPORTIVA EN LA"),
+// because the PDF extraction cut the line. When that happens the inline match,
+// which keeps the whole caps run, is the better heading.
+const truncatedHeading = /\b(?:DE|DEL|LA|EL|LOS|LAS|EN|POR|PARA|CON|Y|O|AL|A|SOBRE)$/
+
+const inlineApartado =
+  /(?:^|\s)((?:[A-Z]\d{0,2}|[0-9]{1,2})\.)\s+((?:[A-ZÁÉÍÓÚÑÜ][A-ZÁÉÍÓÚÑÜ0-9:()\-.,]*)(?:\s+[A-ZÁÉÍÓÚÑÜ][A-ZÁÉÍÓÚÑÜ0-9:()\-.,]*)+)(?=\s+(?:[A-ZÁÉÍÓÚÑÜ][a-záéíóúñ]|[0-9]{1,2}\.)|\s*$)/g
+
+const headingCache = new WeakMap()
+
+const sectionHeadings = (rules) => {
+  const cached = headingCache.get(rules)
+  if (cached) return cached
+  const list = [
+    ...new Set(
+      Object.values(rules.aclaraciones || {})
+        .map((block) => block.title.trim())
+        .filter(headingShape),
+    ),
+  ].sort((left, right) => right.length - left.length)
+  headingCache.set(rules, list)
+  return list
+}
+
+const findKnownHeading = (text, known, from) => {
+  let best = null
+  for (const title of known) {
+    let at = text.indexOf(title, from)
+    while (at !== -1) {
+      const before = at === 0 ? ' ' : text[at - 1]
+      const after = text[at + title.length]
+      if (/[\s.;:)°]/.test(before) && (after === undefined || /\s/.test(after))) {
+        if (!best || at < best.index) best = { index: at, text: title }
+        break
+      }
+      at = text.indexOf(title, at + 1)
+    }
+  }
+  return best
+}
+
+const takeHeading = (text, known) => {
+  const trimmed = text.trim()
+  const title = known.find(
+    (candidate) =>
+      trimmed.startsWith(candidate) &&
+      (trimmed.length === candidate.length || /\s/.test(trimmed[candidate.length])),
+  )
+  if (title) return { text: title, rest: trimmed.slice(title.length).trimStart() }
+
+  const caps = trimmed.match(
+    /^((?:[A-ZÁÉÍÓÚÑÜ][A-ZÁÉÍÓÚÑÜ0-9:()\-.,]*)(?:\s+(?:[A-ZÁÉÍÓÚÑÜ][A-ZÁÉÍÓÚÑÜ0-9:()\-.,]*)){1,})(?=\s+(?:[A-ZÁÉÍÓÚÑÜ][a-záéíóúñ]|[0-9]{1,2}\.)|\s*$)/,
+  )
+  if (!caps) return null
+  return { text: caps[1].replace(/\s+/g, ' '), rest: trimmed.slice(caps[1].length).trimStart() }
+}
+
+const hoistHeadings = (blocks, known) =>
+  blocks.flatMap((block) => {
+    if (block.type !== 'p') return [block]
+    const out = []
+    let rest = block.text.trim()
+    let heading = null
+    while ((heading = takeHeading(rest, known))) {
+      out.push({ type: 'heading', text: heading.text })
+      rest = heading.rest
+    }
+    if (rest) out.push({ type: 'p', text: rest })
+    return out
+  })
+
+// The official text puts a whole section on one line: prose, then "B2. UN
+// JUGADOR RETRASA LA EJECUCIÓN DE UN SAQUE Ejemplos:". Cutting at the marker
+// restores the PDF's division into paragraphs, points and apartados without
+// touching a word. A known title wins a tie unless it is one of the truncated
+// ones, where the inline run is complete.
+const splitApartados = (text, known) => {
+  const parts = []
+  let cursor = 0
+  while (cursor < text.length) {
+    const knownHit = findKnownHeading(text, known, cursor)
+    inlineApartado.lastIndex = cursor
+    const match = inlineApartado.exec(text)
+    const inlineHit = match
+      ? {
+        index: match.index + (match[0].length - match[0].trimStart().length),
+        text: `${match[1]} ${match[2]}`.replace(/\s+/g, ' '),
+      }
+      : null
+
+    let hit = null
+    if (knownHit && inlineHit) {
+      if (knownHit.index < inlineHit.index) hit = knownHit
+      else if (inlineHit.index < knownHit.index) hit = inlineHit
+      else hit = truncatedHeading.test(knownHit.text) ? inlineHit : knownHit
+    } else {
+      hit = knownHit || inlineHit
+    }
+    if (!hit) break
+    if (hit.index > cursor) parts.push({ type: 'text', text: text.slice(cursor, hit.index) })
+    parts.push({ type: 'heading', text: hit.text })
+    cursor = hit.index + hit.text.length
+  }
+  if (cursor < text.length) parts.push({ type: 'text', text: text.slice(cursor) })
+  return parts
+}
+
+const headingLevel = (text, seenLevelOne) => {
+  if (/^[A-Z]\d/.test(text)) return 2
+  if (/^[A-Z]\./.test(text)) return 1
+  if (/^[0-9]{1,2}\./.test(text)) return 2
+  return seenLevelOne ? 2 : 1
+}
+
+const splitEnumeration = (text, known = []) => {
+  let levelOne = false
+  const blocks = []
+  const pushHeading = (heading) => {
+    const level = headingLevel(heading.text, levelOne)
+    if (level === 1) levelOne = true
+    blocks.push({ type: 'heading', text: heading.text, level })
+  }
+
+  for (const part of splitApartados(text, known)) {
+    if (part.type === 'heading') {
+      pushHeading(part)
+      continue
+    }
+    for (const block of hoistHeadings(parseStatement(part.text), known)) {
+      if (block.type === 'heading') pushHeading(block)
+      else blocks.push(block)
+    }
+  }
+  return blocks
+}
+
+const parseStatement = (text) => {
+  const bulletParts = text.split(/\s*•\s*/)
+  if (bulletParts.length >= 3) return splitBullets(text)
+
   const markers = enumerationMarkers(text)
   const runs = []
   let index = 0
@@ -385,9 +840,13 @@ const splitEnumeration = (text) => {
 }
 
 const renderStatement = (text, rules) =>
-  splitEnumeration(text)
+  splitEnumeration(text, sectionHeadings(rules))
     .map((block, position) => {
       const spacing = position === 0 ? '' : ' mt-4'
+      if (block.type === 'heading') {
+        const indent = block.level === 2 ? ' pl-4' : ''
+        return `<h3 class="font-display text-[13px] font-semibold leading-6 tracking-wide text-slate-500 dark:text-slate-400${position === 0 ? '' : ' mt-5'}${indent}">${escapeHtml(block.text)}</h3>`
+      }
       if (block.type === 'p') {
         return `<p class="${bodyText.replace('max-w-[62ch] ', 'max-w-[70ch] ')}${spacing}">${linkifyReferences(block.text, rules)}</p>`
       }
@@ -395,7 +854,7 @@ const renderStatement = (text, rules) =>
         .map(
           (item) => `                <li class="grid grid-cols-[1.25rem_minmax(0,1fr)] gap-x-2 sm:grid-cols-[1.5rem_minmax(0,1fr)]">
                   <span class="font-mono text-xs font-semibold tabular-nums leading-7 text-slate-400 dark:text-slate-500">${escapeHtml(item.marker)}</span>
-                  <span class="text-pretty text-[15px] leading-7 text-slate-700 dark:text-slate-300 sm:text-base">${linkifyReferences(item.text, rules)}</span>
+                  <span class="text-pretty text-[15px] leading-7 text-slate-700 dark:text-slate-300 sm:text-base sm:leading-7">${linkifyReferences(item.text, rules)}</span>
                 </li>`,
         )
         .join('\n')
@@ -421,30 +880,38 @@ ${questions
           </ol>
         </details>`
 
+const searchPanel = ({ id, label, hint, index, placeholder, filter = '' }) => `      <section data-search data-index="${escapeAttribute(index)}" data-filter="${escapeAttribute(filter)}" hidden class="mt-8 rounded-md border border-slate-200 bg-white p-4 shadow-card dark:border-slate-800 sm:p-5">
+        <label for="${escapeAttribute(id)}" class="block font-display text-sm font-semibold leading-6 text-ink dark:text-slate-100">${escapeHtml(label)}</label>
+        <p id="${escapeAttribute(id)}-hint" class="mt-1 text-[13px] leading-6 text-slate-500 dark:text-slate-400">${escapeHtml(hint)}</p>
+        <input id="${escapeAttribute(id)}" type="search" autocomplete="off" spellcheck="false" placeholder="${escapeAttribute(placeholder)}" aria-describedby="${escapeAttribute(id)}-hint" class="mt-3 w-full rounded border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 transition placeholder:text-slate-500 focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/25 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-400">
+        <p data-search-status role="status" aria-live="polite" class="mt-3 text-[13px] leading-6 text-slate-500 dark:text-slate-400"></p>
+        <ul data-search-results class="mt-1 space-y-1"></ul>
+      </section>`
+
 const backToTop = `<p class="mt-8">
           <a class="inline-flex items-center gap-2 rounded text-[13px] text-slate-500 transition hover:text-brand-700 dark:text-slate-400 dark:hover:text-brand-300 ${focusRing}" href="#main">${chevronLeft('h-3.5 w-3.5 rotate-90')} Volver arriba</a>
         </p>`
 
-const mobileIndex = ({ label, items, variant = 'titles' }) => {
-  const list =
-    variant === 'refs'
-      ? `<ol class="mt-3 flex flex-wrap gap-1.5">
-${items.map((item) => `            ${indexPill(`#${item.id}`, item.label)}`).join('\n')}
-          </ol>`
-      : `<ol class="mt-2 space-y-0.5 border-l border-slate-200 dark:border-slate-800">
-${items
-    .map(
-      (item) => `            <li><a class="-ml-px block border-l border-transparent py-1 pl-3 text-sm leading-5 text-slate-600 transition hover:border-brand-500 hover:text-brand-700 dark:text-slate-400 dark:hover:border-brand-400 dark:hover:text-brand-300 ${focusRing}" href="#${escapeAttribute(item.id)}">${escapeHtml(item.label)}</a></li>`,
-    )
-    .join('\n')}
-          </ol>`
+const mobileIndex = ({ label, items }) => {
+  const entry = (item) => {
+    const body = item.hint
+      ? `<span class="block font-mono text-[11px] font-semibold tabular-nums text-slate-500 dark:text-slate-400">${escapeHtml(item.label)}</span>
+              <span class="mt-0.5 block text-[13px] leading-[1.5] text-slate-600 dark:text-slate-400">${escapeHtml(item.hint)}</span>`
+      : escapeHtml(item.label)
+    const indent = item.depth === 1 ? 'pl-6' : 'pl-3'
+    return `            <li><a class="study-toc-link -ml-px block border-l border-transparent py-1.5 ${indent} text-[13px] leading-5 text-slate-600 transition hover:border-brand-500 hover:text-brand-700 dark:text-slate-400 dark:hover:border-brand-400 dark:hover:text-brand-300 ${focusRing}" href="#${escapeAttribute(item.id)}">${body}</a></li>`
+  }
 
   return `<details class="group mb-8 rounded-md border border-slate-200 bg-white px-4 py-3 shadow-card dark:border-slate-800 lg:hidden">
           <summary class="flex cursor-pointer list-none items-center justify-between gap-3 rounded text-sm font-semibold text-slate-700 dark:text-slate-200 ${focusRing} [&::-webkit-details-marker]:hidden">
             ${escapeHtml(label)}
             <span class="text-slate-400 transition group-open:rotate-90 dark:text-slate-500">${chevronRight()}</span>
           </summary>
-          ${list}
+          <nav aria-label="${escapeAttribute(label)}" data-study-toc class="study-aside-scroll mt-3 max-h-[60vh] overflow-y-auto overscroll-contain">
+            <ul class="space-y-0.5 border-l border-slate-200 dark:border-slate-800">
+${items.map(entry).join('\n')}
+            </ul>
+          </nav>
         </details>`
 }
 
@@ -525,7 +992,7 @@ ${renderStatement(body, rules)}${pageLink(block.page)}
 }
 
 const guideline = (block, rules) => `          <article class="rounded-md border border-slate-200 bg-white p-4 shadow-card dark:border-slate-800 sm:p-5">
-            <h3 class="max-w-[62ch] text-pretty font-display text-sm font-semibold leading-snug text-ink dark:text-slate-100">${escapeHtml(block.title)}</h3>
+            <h3 class="max-w-[62ch] text-pretty font-display text-sm font-semibold leading-6 text-ink dark:text-slate-100">${escapeHtml(block.title)}</h3>
             <div class="mt-3">${renderStatement(block.text, rules)}</div>${pageLink(block.page)}
           </article>`
 
@@ -534,7 +1001,7 @@ const clarification = (entry, rules) => {
   const body = block.text.startsWith(block.title) ? block.text.slice(block.title.length).trimStart() : block.text
   const heading = fragment
     ? ''
-    : `<h2 id="aclaracion-${id}" class="flex flex-wrap items-center gap-2 max-w-[62ch] font-display text-sm font-semibold leading-snug text-ink dark:text-slate-100">
+    : `<h2 id="aclaracion-${id}" class="flex flex-wrap items-center gap-2 max-w-[62ch] font-display text-sm font-semibold leading-6 text-ink dark:text-slate-100">
         <span class="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400">${escapeHtml(entry.key)}</span>
         ${escapeHtml(block.title)}
       </h2>`
@@ -558,6 +1025,88 @@ const hubChip = ({ href, ordinal, label, meta }) => `        <li>
           </a>
         </li>`
 
+// --- section search ------------------------------------------------------
+
+// One key for both sides of the comparison: built into the haystack at build
+// time, rebuilt in the browser from what the reader types.
+export const searchKey = (value) =>
+  String(value)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim()
+
+const searchEntry = ({ href, chip, label = '', title = '', text, excerpt }) => ({
+  href,
+  chip,
+  label,
+  title,
+  text: searchKey(text),
+  excerpt: clip(String(excerpt).replace(/\s+/g, ' ').trim(), 150),
+})
+
+const paragraphSearchIndex = (rules) =>
+  Object.entries(rules.paragraphs).map(([key, block]) => {
+    const chapter = Number(key.split(':')[0])
+    const { body } = splitReference(key, block.text)
+    return searchEntry({
+      href: `/reglas/${chapter}/#${slugify(key)}`,
+      chip: `Regla ${chapter}`,
+      label: key,
+      text: `${key} ${body}`,
+      excerpt: body,
+    })
+  })
+
+// A clarification is indexed once per heading, not per fragment: the fragments
+// have no anchor of their own, so their text joins the heading they sit under.
+const clarificationSearchIndex = (rules) => {
+  const groups = []
+  for (const entry of clarificationEntries(rules)) {
+    if (!entry.fragment) groups.push({ entry, parts: [entry.block.text] })
+    else if (groups.length) groups[groups.length - 1].parts.push(entry.block.text)
+  }
+  const known = sectionHeadings(rules)
+  return groups.map(({ entry, parts }) => {
+    const { reference, title } = indexTitle(entry.block.title)
+    const { body } = splitReference(entry.block.title, entry.block.text)
+    let prose = body
+    let heading = null
+    while ((heading = takeHeading(prose, known))) prose = heading.rest
+    return searchEntry({
+      href: `/aclaraciones/#aclaracion-${entry.id}`,
+      chip: `Aclaración ${entry.id.replace(/[a-z].*$/, '')}`,
+      label: reference,
+      title,
+      text: parts.join(' '),
+      excerpt: prose || body,
+    })
+  })
+}
+
+const questionSearchIndex = (data) => {
+  const topics = new Map(data.topics.map((topic) => [topic.id, topic]))
+  return data.questions.map((question) => {
+    const topic = topics.get(question.topic)
+    const route = topic ? slugify(`${topic.id} ${topic.label}`) : `tema-${question.topic}`
+    const options = (question.options || []).map((option) => option.text)
+    return searchEntry({
+      href: `/temas/${route}/#pregunta-${slugify(question.id)}`,
+      chip: topic ? topic.label : `Tema ${question.topic}`,
+      label: question.id,
+      text: [question.id, question.text, ...options].join(' '),
+      excerpt: question.text,
+    })
+  })
+}
+
+export const buildSearchIndex = ({ data, rules }) => ({
+  reglas: paragraphSearchIndex(rules),
+  aclaraciones: clarificationSearchIndex(rules),
+  preguntas: questionSearchIndex(data),
+})
+
 // --- layout --------------------------------------------------------------
 
 const jsonLdScript = (data) =>
@@ -574,7 +1123,7 @@ const breadcrumbData = (site, items) => ({
   })),
 })
 
-const layout = ({ title, description, canonical, shell, jsonLd = [], body }) => `<!doctype html>
+const layout = ({ title, description, canonical, shell, jsonLd = [], scripts = [], body }) => `<!doctype html>
 <html lang="es" class="study-page">
 <head>
   <meta charset="utf-8">
@@ -614,6 +1163,12 @@ ${shell.footer}
   <script>
 ${THEME_TOGGLE}
   </script>
+  <script>
+${HEADER_MENU}
+  </script>
+  <script>
+${TOC_SPY}
+  </script>${scripts.map((script) => `\n  <script>\n${script}\n  </script>`).join('')}
 </body>
 </html>
 `
@@ -668,11 +1223,19 @@ ${pageHeader({
     pill: 'Una o varias respuestas correctas por pregunta',
     links: [testAction],
   })}
+${searchPanel({
+    id: 'buscar-preguntas',
+    label: 'Buscar en las preguntas',
+    hint: 'Escribe una palabra del enunciado, una opción o el número de pregunta.',
+    placeholder: 'por ejemplo «portero» o «7.3»',
+    index: '/search/preguntas.json',
+  })}
       <ul class="mt-6 grid gap-3 sm:grid-cols-2">
 ${topicEntries
     .map((entry) => hubChip({ href: entry.route, ordinal: entry.topic.id, label: entry.label, meta: entry.meta }))
     .join('\n')}
       </ul>`,
+        scripts: [SEARCH_SCRIPT],
       }),
     })
   }
@@ -728,6 +1291,14 @@ ${pageHeader({
     pill: `${count} preguntas con respuesta correcta y directrices`,
     links,
   })}
+${searchPanel({
+    id: `buscar-tema-${slugify(`${topic.id} ${topic.label}`)}`,
+    label: 'Buscar en este tema',
+    hint: 'Se queda en este bloque: enunciado, opción o número de pregunta.',
+    placeholder: 'por ejemplo «portero» o «2.7»',
+    index: '/search/preguntas.json',
+    filter: entry.route,
+  })}
       <section class="mt-10" aria-labelledby="preguntas">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <h2 id="preguntas" class="${sectionTitle}">Preguntas</h2>
@@ -739,6 +1310,7 @@ ${questions.map((question) => questionItem(question, rules)).join('\n')}
         </ol>
         ${count >= 12 ? backToTop : ''}
       </section>${pager(topicEntries, entry.route, 'temas')}`,
+        scripts: [SEARCH_SCRIPT],
       }),
     })
   }
@@ -767,11 +1339,19 @@ ${pageHeader({
       `<a class="${secondaryClass}" href="/aclaraciones/">Aclaraciones a las Reglas de Juego</a>`,
     ],
   })}
+${searchPanel({
+    id: 'buscar-reglas',
+    label: 'Buscar en las reglas',
+    hint: 'Escribe una palabra o una referencia: «juego pasivo», «8:5».',
+    placeholder: 'por ejemplo «saque de banda» o «8:5»',
+    index: '/search/reglas.json',
+  })}
       <ul class="mt-6 grid gap-3 sm:grid-cols-2">
 ${chapterEntries
     .map((entry) => hubChip({ href: entry.route, ordinal: String(entry.chapter).padStart(2, '0'), label: entry.label, meta: entry.meta }))
     .join('\n')}
       </ul>`,
+        scripts: [SEARCH_SCRIPT],
       }),
     })
   }
@@ -806,6 +1386,11 @@ ${chapterEntries
     if (relatedTopic && pdfUrl(relatedTopic.rulesPage)) {
       links.push(`<a class="${secondaryClass}" href="${escapeAttribute(pdfUrl(relatedTopic.rulesPage))}" target="_blank" rel="noopener">PDF de las reglas</a>`)
     }
+    const paragraphItems = paragraphs.map(({ key, text }) => ({
+      id: slugify(key),
+      label: key,
+      hint: paragraphExcerpt(text, key),
+    }))
     const guidelinesSection = guidelines.length
       ? `
       <section class="mt-10" aria-labelledby="directrices">
@@ -847,18 +1432,27 @@ ${pageHeader({
     pill: guidelines.length ? `${guidelines.length} directrices oficiales incluidas` : 'Texto oficial párrafo a párrafo',
     links,
   })}
+${searchPanel({
+    id: `buscar-regla-${chapter}`,
+    label: `Buscar en la regla ${chapter}`,
+    hint: 'Se queda en esta regla: una palabra o una referencia.',
+    placeholder: `por ejemplo «saque» o «${chapter}:5»`,
+    index: '/search/reglas.json',
+    filter: entry.route,
+  })}
       <div class="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_14rem] lg:gap-16">
         <div class="min-w-0">
-          ${mobileIndex({ label: 'En esta regla', items: paragraphs.map(({ key }) => ({ id: slugify(key), label: key })), variant: 'refs' })}
+          ${mobileIndex({ label: 'En esta regla', items: paragraphItems })}
           <div class="space-y-3">
 ${paragraphs.map(({ key, ...block }) => ruleParagraph(key, block, rules)).join('\n')}
           </div>${guidelinesSection}
         </div>
 ${aside({
     label: 'En esta regla',
-    items: paragraphs.map(({ key }) => ({ id: slugify(key), label: key })),
+    items: paragraphItems,
   })}
       </div>${pager(chapterEntries, entry.route, 'reglas')}`,
+        scripts: [SEARCH_SCRIPT],
       }),
     })
   }
@@ -870,6 +1464,16 @@ ${aside({
     const entries = clarificationEntries(rules)
     const headings = entries.filter((entry) => !entry.fragment)
     const official = entries.filter((entry) => /^\d+$/.test(entry.key)).length
+    const indexLabel = `Aclaraciones · ${official}`
+    const indexItems = headings.map((entry) => {
+      const { reference, title } = indexTitle(entry.block.title)
+      return {
+        id: `aclaracion-${entry.id}`,
+        label: reference,
+        hint: clip(title, 48),
+        depth: /^\d+$/.test(entry.key) ? 0 : 1,
+      }
+    })
     const title = 'Aclaraciones a las Reglas de Juego IHF'
     const description = clip(
       `${rules.meta.source}: ${official} aclaraciones oficiales sobre la interpretación de las reglas.`,
@@ -910,21 +1514,29 @@ ${pageHeader({
       `<a class="${secondaryClass}" href="/reglas/">Reglas de Juego</a>`,
     ],
   })}
+${searchPanel({
+    id: 'buscar-aclaraciones',
+    label: 'Buscar en las aclaraciones',
+    hint: 'Escribe una palabra o una referencia: «tiempo muerto», «2:8».',
+    placeholder: 'por ejemplo «gestoforma» o «2:8»',
+    index: '/search/aclaraciones.json',
+  })}
       <div class="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_15rem] lg:gap-16">
         <div class="min-w-0">
           ${mobileIndex({
-    label: 'Aclaraciones',
-    items: headings.map((entry) => ({ id: `aclaracion-${entry.id}`, label: clip(entry.block.title, 60) })),
+    label: indexLabel,
+    items: indexItems,
   })}
           <div class="space-y-3">
 ${entries.map((entry) => clarification(entry, rules)).join('\n')}
           </div>
         </div>
 ${aside({
-    label: 'Aclaraciones',
-    items: headings.map((entry) => ({ id: `aclaracion-${entry.id}`, label: clip(entry.block.title, 60) })),
+    label: indexLabel,
+    items: indexItems,
   })}
       </div>`,
+        scripts: [SEARCH_SCRIPT],
       }),
     })
   }
