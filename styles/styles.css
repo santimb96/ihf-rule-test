@@ -649,3 +649,48 @@ body[data-exam='on'] footer a[href^='documents/'] {
 .dark .study-toc-link[aria-current='location'] > span:last-child:not(:first-child) {
   color: #93b0ff !important; /* brand-300 */
 }
+
+/* --- print ---------------------------------------------------------------
+   A referee prints a rule or a topic to study it on paper. Chrome, the
+   sticky summary, the pager and the article chrome only waste ink and
+   narrow the text, so printing drops them and leaves one readable column. */
+@media print {
+  header,
+  footer,
+  nav,
+  aside,
+  #toast,
+  #header-actions,
+  .study-toc-link,
+  .screen[hidden] {
+    display: none !important;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+    color: #111 !important;
+  }
+
+  main {
+    max-width: none !important;
+    padding: 0 !important;
+  }
+
+  .study-page article,
+  .study-page li {
+    break-inside: avoid;
+    border-color: #ccc !important;
+    box-shadow: none !important;
+  }
+
+  a[href^='http']::after {
+    content: ' (' attr(href) ')';
+    font-size: 0.75em;
+    word-break: break-all;
+  }
+
+  a[href^='#']::after {
+    content: '';
+  }
+}
