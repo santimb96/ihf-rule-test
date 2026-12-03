@@ -48,7 +48,7 @@ export const openBriefing = (onConfirm) => {
       }),
       el('p', {
         class: 'mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300',
-        text: `${EXAM.size} preguntas · ${EXAM.seconds / 60} minutos · sin pistas. Se corrige así:`,
+        text: `${EXAM.size} preguntas de todo el catálogo · ${EXAM.seconds / 60} minutos · sin pistas. No eliges temas ni número de preguntas: el examen siempre es completo. Se corrige así:`,
       }),
       el(
         'ul',

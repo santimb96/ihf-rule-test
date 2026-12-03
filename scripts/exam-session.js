@@ -8,6 +8,10 @@
 //   it is left, with a separate 24 h expiry so a paused attempt does not live
 //   forever.
 //
+// A practice test has no clock, so it keeps its answers with a 24 h expiry: a
+// reload should not throw away ten answered questions, but the slot must not
+// live forever either.
+//
 // Two rules keep stale or foreign sessions out of the way:
 // - an expired session is dropped, never resumed;
 // - a session owned by another tab that is still live is never overwritten,
@@ -43,6 +47,7 @@ const currentTab = () => {
 }
 
 const isCustom = (value) => value?.config?.mode === 'custom'
+const isPractice = (value) => value?.config?.mode === 'practice'
 
 const isBaseSession = (value) =>
   !!value &&
@@ -65,6 +70,7 @@ const isLive = (value, now) => {
   if (isCustom(value)) {
     return Number.isFinite(value.remaining) && value.remaining > 0 && Number.isFinite(value.expiresAt) && value.expiresAt > now
   }
+  if (isPractice(value)) return Number.isFinite(value.expiresAt) && value.expiresAt > now
   return Number.isFinite(value.deadline) && value.deadline > now
 }
 
@@ -153,6 +159,22 @@ export const load = (storage = defaultStorage(), now = Date.now()) => {
       config: parsed.config,
       remaining,
       expiresAt,
+      questionIds: parsed.questionIds,
+      selected: sanitizeSelected(parsed.selected),
+    }
+  }
+
+  // A practice test keeps its answers until the 24 h expiry; it has no clock
+  // to check, so only the expiry decides whether it can still be resumed.
+  if (isPractice(parsed)) {
+    if (!Number.isFinite(parsed.expiresAt) || !(parsed.expiresAt > now)) {
+      clear(storage)
+      return null
+    }
+
+    return {
+      config: parsed.config,
+      expiresAt: parsed.expiresAt,
       questionIds: parsed.questionIds,
       selected: sanitizeSelected(parsed.selected),
     }

@@ -160,3 +160,27 @@ test('a live paused custom test from another tab is not overwritten', () => {
   assert.equal(ExamSession.save({ ...customSession(now), remaining: 200 }, storage, { tab: 'mine', now }), false)
   assert.equal(ExamSession.load(storage, now).remaining, 300)
 })
+
+test('a practice session keeps its answers until the 24 h expiry', () => {
+  const storage = fakeStorage()
+  const now = Date.now()
+  const practice = {
+    config: { topics: ['1'], size: 10, mode: 'practice' },
+    expiresAt: now + ExamSession.SESSION_TTL_SECONDS * 1000,
+    questionIds: ['1.1', '1.2'],
+    selected: [['a'], []],
+  }
+  assert.equal(ExamSession.save(practice, storage), true)
+  assert.deepEqual(ExamSession.load(storage, now), practice)
+})
+
+test('an expired practice session is dropped, not resumed', () => {
+  const storage = fakeStorage()
+  const now = Date.now()
+  ExamSession.save(
+    { config: { topics: ['1'], size: 10, mode: 'practice' }, expiresAt: now - 1, questionIds: ['1.1'], selected: [[]] },
+    storage,
+  )
+  assert.equal(ExamSession.load(storage, now), null)
+  assert.deepEqual(storage.dump(), {})
+})

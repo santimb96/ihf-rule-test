@@ -115,7 +115,8 @@ const resumeExam = (session) => {
         return
       }
       // Older saved sessions predate custom tests: they are exams.
-      const kind = session.config.mode === 'custom' ? 'custom' : 'exam'
+      const saved = session.config.mode
+      const kind = saved === 'custom' ? 'custom' : saved === 'practice' ? 'practice' : 'exam'
       // A paused custom test can expire while the setup is open; the session
       // was live when the screen mounted, so re-check before resuming.
       if (kind === 'custom' && !(session.expiresAt > Date.now())) {
@@ -128,11 +129,11 @@ const resumeExam = (session) => {
       launchQuiz({
         size: pairs.length,
         kind,
-        statsMode: kind === 'exam' ? Stats.MODES.exam : Stats.MODES.custom,
+        statsMode: kind === 'exam' ? Stats.MODES.exam : kind === 'custom' ? Stats.MODES.custom : Stats.MODES.full,
         restore: {
           items: pairs.map((pair) => pair.question),
           selected: pairs.map((pair) => pair.letters),
-          ...(kind === 'custom' ? { remaining: session.remaining } : { deadline: session.deadline }),
+          ...(kind === 'custom' ? { remaining: session.remaining } : kind === 'exam' ? { deadline: session.deadline } : {}),
         },
       })
     })
@@ -208,11 +209,20 @@ const launchQuiz = ({ pool: pool_, size, kind, statsMode, restore = null }) => {
       state.startTime = Date.now()
       state.elapsedTime = 0
       const persist = () => {
-        if (!timed) return
         const now = Date.now()
         const answers = {
           questionIds: state.quiz.items.map((question) => question.id),
           selected: state.quiz.items.map((_, index) => state.quiz.selected(index)),
+        }
+        // Practice has no clock: its answers live for 24 h so a reload can offer
+        // them back, but the slot never blocks forever.
+        if (!timed) {
+          ExamSession.save({
+            config: state.config,
+            expiresAt: now + ExamSession.SESSION_TTL_SECONDS * 1000,
+            ...answers,
+          })
+          return
         }
         if (custom) {
           ExamSession.save({
@@ -233,7 +243,7 @@ const launchQuiz = ({ pool: pool_, size, kind, statsMode, restore = null }) => {
         hints: showHints,
         onProgress: persist,
         onFinish: (report) => {
-          if (timed) ExamSession.clear()
+          ExamSession.clear()
           const left = timed ? remainingSeconds(deadline, Date.now()) : 0
           const used = timed ? Math.max(0, seconds - left) : Math.floor((Date.now() - state.startTime) / 1000)
           state.elapsedTime = timed ? Math.min(used, seconds) : used

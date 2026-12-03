@@ -38,7 +38,7 @@ export const mount = (node, options) => {
 
   const modeCopy = {
     practice: 'Pistas del reglamento en cada pregunta, sin reloj.',
-    exam: `${EXAM.size} preguntas de todo el catálogo en ${EXAM.seconds / 60} minutos, sin pistas.`,
+    exam: `${EXAM.size} preguntas de todo el catálogo en ${EXAM.seconds / 60} minutos, sin pistas. No eliges temas ni duración: el examen siempre cubre el catálogo completo.`,
     custom: 'Abre una ventana para elegir preguntas, tiempo, pistas y bloques.',
   }
   const modeDescription = el('p', {
@@ -236,19 +236,25 @@ export const mount = (node, options) => {
   // A reload mid-attempt leaves a saved session: resuming keeps its questions,
   // answers and remaining time. Exams and custom timed tests share the slot, so
   // the banner names the right one.
-  const resumeIsCustom = resume?.config?.mode === 'custom'
-  const resumeKind = resumeIsCustom ? 'test' : 'examen'
+  const resumeMode = resume?.config?.mode
+  const resumeIsCustom = resumeMode === 'custom'
+  const resumeIsPractice = resumeMode === 'practice'
+  const resumeKind = resumeIsPractice ? 'test de práctica' : resumeIsCustom ? 'test' : 'examen'
   const resumeLeft = resume
-    ? resumeIsCustom
-      ? resume.remaining
-      : remainingSeconds(resume.deadline, Date.now())
+    ? resumeIsPractice
+      ? null
+      : resumeIsCustom
+        ? resume.remaining
+        : remainingSeconds(resume.deadline, Date.now())
     : 0
-  const resumeExpiry = resumeIsCustom
+  const resumeExpiry = resume && (resumeIsCustom || resumeIsPractice)
     ? new Date(resume.expiresAt).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
     : null
-  const resumeNote = resumeIsCustom
-    ? `Quedan ${formatClock(resumeLeft)}. El reloj queda en pausa hasta que lo reanudes; el intento caduca el ${resumeExpiry}.`
-    : `Quedan ${formatClock(resumeLeft)}. El reloj no se detiene: si el tiempo se agota antes de que vuelvas, el examen se pierde.`
+  const resumeNote = resumeIsPractice
+    ? `Conservamos tus respuestas y la pregunta en la que estabas. El intento caduca el ${resumeExpiry}.`
+    : resumeIsCustom
+      ? `Quedan ${formatClock(resumeLeft)}. El reloj queda en pausa hasta que lo reanudes; el intento caduca el ${resumeExpiry}.`
+      : `Quedan ${formatClock(resumeLeft)}. El reloj no se detiene: si el tiempo se agota antes de que vuelvas, el examen se pierde.`
   const resumeBanner = resume
     ? el(
       'section',
@@ -397,7 +403,7 @@ export const mount = (node, options) => {
   }
 
   const buildSizeButton = (n) => {
-    const hint = el('span', { class: 'block text-[11px] text-slate-500' })
+    const hint = el('span', { class: 'block text-xs text-slate-500' })
     const button = el(
       'button',
       {
@@ -592,7 +598,7 @@ export const mount = (node, options) => {
       href: 'https://ko-fi.com/smartinezdev',
       target: '_blank',
       rel: 'noopener',
-      'aria-label': 'Apoyar el proyecto con una donación en Ko-fi',
+      'aria-label': 'Invítame a un café en Ko-fi',
       class: 'donate-btn donate-btn--lg coffee-link mt-5',
       kids: [icon('coffee', 'donate-btn__icon'), 'Invítame a un café'],
     }),

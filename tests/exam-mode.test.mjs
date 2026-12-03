@@ -99,7 +99,7 @@ test('the briefing lists the scoring rules and starts on confirm', async () => {
 
   const dialog = document.getElementById('exam-briefing')
   assert.ok(dialog)
-  for (const needle of ['varias respuestas', 'suma un punto', 'resta un punto', 'no suman ni restan (0)', '35 minutos']) {
+  for (const needle of ['varias respuestas', 'suma un punto', 'resta un punto', 'no suman ni restan (0)', '35 minutos', 'No eliges temas']) {
     assert.ok(dialog.textContent.includes(needle), `briefing mentions ${needle}`)
   }
   assert.doesNotMatch(dialog.textContent, /cuenta como fallo/)
