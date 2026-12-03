@@ -133,10 +133,10 @@ Todo viaja con el sitio; en tiempo de ejecución no se carga nada desde una CDN.
   por Vite + PostCSS desde `styles/main.css`; el tema vive en
   `tailwind.config.js`. Tailwind v4 no se adopta a propósito: cambia la
   semántica por defecto de bordes y anillos y sería una migración visual aparte.
-- **Fuentes variables Inter y Space Grotesk** — subconjuntos `.woff2`
-  autoalojados y servidos como recursos cacheables. Space Grotesk se importa
-  desde su subconjunto `wght` (21 KB en latín): la grotesca de títulos no
-  depende de un eje óptico, así que se ve igual de diseñada a 13 px y a 36 px.
+- **Fuentes variables Inter y Fraunces** — subconjuntos `.woff2` autoalojados y
+  servidos como recursos cacheables. Fraunces se importa desde su subconjunto
+  `standard` (opsz + wght, 65 KB en latín) para que el navegador elija el corte
+  óptico de cada título; el subconjunto `wght` fijaba opsz en 9 pt.
 - **jsPDF** — se carga con un `import()` dinámico en la primera descarga de PDF,
   así que sus ~342 kB quedan fuera de la carga inicial.
 
