@@ -133,10 +133,11 @@ Todo viaja con el sitio; en tiempo de ejecución no se carga nada desde una CDN.
   por Vite + PostCSS desde `styles/main.css`; el tema vive en
   `tailwind.config.js`. Tailwind v4 no se adopta a propósito: cambia la
   semántica por defecto de bordes y anillos y sería una migración visual aparte.
-- **Fuentes variables Inter y Fraunces** — subconjuntos `.woff2` autoalojados y
-  servidos como recursos cacheables. Fraunces se importa desde su subconjunto
-  `standard` (opsz + wght, 65 KB en latín) para que el navegador elija el corte
-  óptico de cada título; el subconjunto `wght` fijaba opsz en 9 pt.
+- **Fuentes variables Inter y Fraunces** — `.woff2` autohospedados en
+  `public/fonts` y declarados a mano en `styles/fonts.css` con
+  `format('woff2')` y una URL versionada. Dev, preview y build sirven el mismo
+  archivo; el hint `woff2-variations` de Fontsource y las URLs reescritas por
+  el dev server hacían caer la fuente al fallback en algunos navegadores.
 - **jsPDF** — se carga con un `import()` dinámico en la primera descarga de PDF,
   así que sus ~342 kB quedan fuera de la carga inicial.
 

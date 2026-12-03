@@ -5,10 +5,6 @@ import { buildPages, buildSearchIndex } from './seo/pages.mjs'
 const VIRTUAL_ID = 'virtual:ihf-catalogue-meta'
 const RESOLVED_ID = `\0${VIRTUAL_ID}`
 
-const LATIN_SUBSETS = [
-  /(^|\/)inter-latin-wght-normal-[^/]+\.woff2$/,
-  /(^|\/)fraunces-latin-standard-normal-[^/]+\.woff2$/,
-]
 
 // The PDF and the two catalogues are linked by relative URL at runtime, so the
 // build ships the folders verbatim instead of fingerprinting them.
@@ -24,32 +20,6 @@ const copyAssetsAndDocs = () => ({
     if (fs.existsSync('documents')) {
       fs.cpSync('documents', 'dist/documents', { recursive: true })
     }
-  },
-})
-
-// Font files are only discovered after the CSS applies, three levels deep.
-// Hashed names exist once the bundle is emitted, so the preload links are
-// injected into the generated HTML at that point. Latin only: it covers the
-// Spanish accents and every other subset would be dead weight.
-const preloadCriticalFonts = () => ({
-  name: 'preload-critical-fonts',
-  apply: 'build',
-  generateBundle: {
-    order: 'post',
-    handler (_options, bundle) {
-      const fonts = Object.keys(bundle)
-        .filter((file) => LATIN_SUBSETS.some((pattern) => pattern.test(file)))
-        .sort()
-      if (!fonts.length) return
-      const links = fonts
-        .map((file) => `  <link rel="preload" as="font" type="font/woff2" crossorigin href="/${file}">`)
-        .join('\n')
-      Object.keys(bundle).forEach((file) => {
-        const asset = bundle[file]
-        if (!file.endsWith('.html') || !asset || asset.type !== 'asset') return
-        asset.source = String(asset.source).replace('</head>', `${links}\n</head>`)
-      })
-    },
   },
 })
 
@@ -211,5 +181,5 @@ const restartOnTailwindConfig = () => ({
 })
 
 export default defineConfig({
-  plugins: [copyAssetsAndDocs(), preloadCriticalFonts(), catalogueMeta(), seoPagesDev(), restartOnTailwindConfig()],
+  plugins: [copyAssetsAndDocs(), catalogueMeta(), seoPagesDev(), restartOnTailwindConfig()],
 })

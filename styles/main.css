@@ -2,14 +2,10 @@
    styles/styles.css is loaded as a separate sheet after this file so the
    custom layer keeps overriding utilities, as documented at its top. */
 /* Body copy stays neutral (Inter); headings get a voice: Fraunces, a soft
-   high-contrast serif with its own personality (not the AI-default sans trio).
-   Fraunces loads the `standard` subset (opsz + wght, 65 KB latin) so the
-   browser can pick the optical size for each heading: a display cut at hero
-   sizes, a text cut at card sizes. Pinning wght alone froze opsz at 9 pt and
-   made every heading render with the 9 pt cut, which reads as a generic serif.
-   SOFT/WONK stay at their defaults; `full` would add 53 KB for no visible win. */
-@import "@fontsource-variable/inter/index.css";
-@import "@fontsource-variable/fraunces/standard.css";
+   high-contrast serif. Both are self-hosted in public/fonts and declared by
+   hand in styles/fonts.css with `format('woff2')`, so the same file loads in
+   dev and in the build. */
+@import "./fonts.css";
 
 @tailwind base;
 @tailwind components;

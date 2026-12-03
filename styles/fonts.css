@@ -1,0 +1,21 @@
+/* Self-hosted variable fonts, declared by hand.
+   Fontsource ships `format('woff2-variations')` and per-subset, rewritten URLs.
+   The legacy format hint is rejected by some browsers, and a rewritten URL is
+   one more thing that can go stale between dev and build. These two faces live
+   in /public/fonts with a stable, versioned URL and the standard `woff2`
+   format, so dev, preview and preprod load exactly the same file. */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/fonts/inter-latin-var.woff2?v=1') format('woff2');
+}
+
+@font-face {
+  font-family: 'Fraunces';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/fonts/fraunces-latin-var.woff2?v=1') format('woff2');
+}

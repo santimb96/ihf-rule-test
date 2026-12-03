@@ -13,8 +13,8 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        display: ['Fraunces Variable', 'Fraunces', 'Georgia', 'ui-serif', 'serif'],
-        sans: ['Inter Variable', 'Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        display: ['Fraunces', 'Georgia', 'ui-serif', 'serif'],
+        sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
       },
       colors: {
         ink: '#0b1220',
