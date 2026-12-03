@@ -3,12 +3,13 @@
    custom layer keeps overriding utilities, as documented at its top. */
 /* Body copy stays neutral (Inter); headings get a voice: Fraunces, a soft
    high-contrast serif with its own personality (not the AI-default sans trio).
-   Fraunces is imported from the wght subset, not `standard`: the design never
-   uses the optical-size or soft/wonk axes here, and `standard` weighs 68 KB
-   latin against 36 KB for `wght` — the display face is the largest font on the
-   critical path. */
+   Fraunces loads the `standard` subset (opsz + wght, 65 KB latin) so the
+   browser can pick the optical size for each heading: a display cut at hero
+   sizes, a text cut at card sizes. Pinning wght alone froze opsz at 9 pt and
+   made every heading render with the 9 pt cut, which reads as a generic serif.
+   SOFT/WONK stay at their defaults; `full` would add 53 KB for no visible win. */
 @import "@fontsource-variable/inter/index.css";
-@import "@fontsource-variable/fraunces/wght.css";
+@import "@fontsource-variable/fraunces/standard.css";
 
 @tailwind base;
 @tailwind components;

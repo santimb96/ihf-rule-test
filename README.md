@@ -135,8 +135,8 @@ Todo viaja con el sitio; en tiempo de ejecución no se carga nada desde una CDN.
   semántica por defecto de bordes y anillos y sería una migración visual aparte.
 - **Fuentes variables Inter y Fraunces** — subconjuntos `.woff2` autoalojados y
   servidos como recursos cacheables. Fraunces se importa desde su subconjunto
-  `wght`: el diseño no usa los ejes óptico ni soft/wonk y `standard` pesa 68 KB
-  en latín frente a los 36 KB de `wght`.
+  `standard` (opsz + wght, 65 KB en latín) para que el navegador elija el corte
+  óptico de cada título; el subconjunto `wght` fijaba opsz en 9 pt.
 - **jsPDF** — se carga con un `import()` dinámico en la primera descarga de PDF,
   así que sus ~342 kB quedan fuera de la carga inicial.
 
