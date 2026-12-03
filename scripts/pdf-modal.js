@@ -60,7 +60,7 @@ export const open = (options) => {
           'div',
           { class: 'min-w-0' },
           el('p', {
-            class: 'text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400',
+            class: 'text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400',
             text: 'Documento',
           }),
           el('h2', {

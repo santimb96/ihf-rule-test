@@ -71,9 +71,9 @@ const card = (label, value, hint) =>
   el(
     'div',
     { class: 'rounded-md border border-slate-200/80 bg-white p-3.5 dark:border-slate-700 dark:bg-slate-800/60' },
-    el('p', { class: 'text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400', text: label }),
+    el('p', { class: 'text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400', text: label }),
     el('p', { class: 'mt-1 font-display text-2xl font-bold leading-none tabular-nums text-ink dark:text-slate-100', text: value }),
-    hint ? el('p', { class: 'mt-1.5 text-[11px] leading-tight text-slate-500 dark:text-slate-400', text: hint }) : null,
+    hint ? el('p', { class: 'mt-1.5 text-xs leading-tight text-slate-500 dark:text-slate-400', text: hint }) : null,
   )
 
 const sectionTitle = (text) => el('h3', { class: 'font-display text-sm font-semibold text-ink dark:text-slate-100', text })
@@ -115,7 +115,7 @@ const trendBlock = (data) => {
       sectionTitle('Tendencia'),
       el(
         'span',
-        { class: `inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide ${tone.badge}` },
+        { class: `inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold uppercase tracking-wide ${tone.badge}` },
         [icon(tone.icon, 'h-3.5 w-3.5'), TREND_LABELS[data.direction] || TREND_LABELS.insufficient],
       ),
     ),
@@ -165,7 +165,7 @@ const countsBlock = (data) => {
         )
       }),
     ),
-    el('p', { class: 'mt-3 text-[11px] text-slate-500 dark:text-slate-400', text: 'Parciales y sin responder se informan aparte y no entran en el veredicto.' }),
+    el('p', { class: 'mt-3 text-xs text-slate-500 dark:text-slate-400', text: 'Parciales y sin responder se informan aparte y no entran en el veredicto.' }),
   )
 }
 
@@ -190,7 +190,7 @@ const historyBlock = (attempts) => {
         return el(
           'li',
           { class: 'flex items-center gap-3' },
-          el('span', { class: 'w-14 shrink-0 text-[11px] tabular-nums text-slate-500 dark:text-slate-400', text: shortDate(attempt.at) }),
+          el('span', { class: 'w-14 shrink-0 text-xs tabular-nums text-slate-500 dark:text-slate-400', text: shortDate(attempt.at) }),
           el('div', { class: 'min-w-0 flex-1' }, bar(attempt.pct, attempt.passed ? 'bg-emerald-500' : 'bg-rose-500')),
           el('span', {
             class: `w-14 shrink-0 text-right text-xs font-semibold tabular-nums ${attempt.passed ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'}`,
@@ -198,7 +198,7 @@ const historyBlock = (attempts) => {
           }),
           badge
             ? el('span', {
-              class: `shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${badge.tone}`,
+              class: `shrink-0 rounded px-1.5 py-0.5 text-xs font-semibold uppercase tracking-wide ${badge.tone}`,
               text: badge.label,
             })
             : el('span', { class: 'w-0 shrink-0' }),
@@ -378,7 +378,7 @@ export const open = ({ onCleared } = {}) => {
       el(
         'div',
         { class: 'min-w-0' },
-        el('p', { class: 'text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400', text: 'Progreso de estudio' }),
+        el('p', { class: 'text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400', text: 'Progreso de estudio' }),
         el('h2', { id: 'stats-title', class: 'mt-0.5 font-display text-xl font-semibold text-ink dark:text-slate-100', text: 'Tus estadísticas' }),
         el('p', { class: 'mt-1 text-xs text-slate-500 dark:text-slate-400', text: 'Guardadas en este navegador. No se sincronizan entre dispositivos.' }),
       ),
@@ -470,10 +470,10 @@ export const open = ({ onCleared } = {}) => {
     el(
       'div',
       { class: 'mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/80 pt-4 dark:border-slate-700' },
-      el('p', { class: 'text-[11px] text-slate-500 dark:text-slate-400', text: 'Exporta una copia antes de borrar: el historial solo vive en este navegador.' }),
+      el('p', { class: 'text-xs text-slate-500 dark:text-slate-400', text: 'Exporta una copia antes de borrar: el historial solo vive en este navegador.' }),
       el('div', { class: 'flex flex-wrap gap-2' }, [exportButton, clearButton]),
     ),
-    el('p', { class: 'mt-3 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400' }, [
+    el('p', { class: 'mt-3 text-xs leading-relaxed text-slate-500 dark:text-slate-400' }, [
       el('strong', { class: 'font-semibold text-slate-600 dark:text-slate-300', text: 'Privacidad: ' }),
       'el progreso, las estadísticas y las preferencias se guardan solo en tu navegador; esos datos no salen de él ni llegan a terceros. El sitio se aloja en ',
       el('a', {

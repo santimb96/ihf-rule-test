@@ -88,7 +88,7 @@ const reviewCard = (result) => {
       'li',
       { class: `flex items-center gap-2.5 rounded border px-3 py-2 ${state.tone}` },
       el('span', {
-        class: `grid h-6 w-6 shrink-0 place-items-center rounded text-[11px] font-bold ${state.badge}`,
+        class: `grid h-6 w-6 shrink-0 place-items-center rounded text-xs font-bold ${state.badge}`,
         text: option.letter,
       }),
       el('span', { class: `flex-1 text-xs leading-relaxed ${state.text}`, text: option.text }),
@@ -132,12 +132,12 @@ const reviewCard = (result) => {
           'div',
           { class: 'flex flex-wrap items-center gap-2' },
           el('span', {
-            class: `inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide ${status.tone}`,
+            class: `inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold uppercase tracking-wide ${status.tone}`,
             kids: [icon(status.icon, 'h-3.5 w-3.5'), status.label],
           }),
-          el('span', { class: 'rounded bg-brand-600 px-1.5 py-0.5 font-display text-[11px] font-bold text-white', text: question.id }),
+          el('span', { class: 'rounded bg-brand-600 px-1.5 py-0.5 font-display text-xs font-bold text-white', text: question.id }),
           el('span', {
-            class: 'rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300',
+            class: 'rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300',
             text: topicLabel(question.topic),
           }),
         ),
@@ -366,7 +366,7 @@ export const mount = (node, options) => {
           'div',
           { class: 'absolute inset-0 flex flex-col items-center justify-center gap-1' },
           el('span', { class: 'font-display text-3xl font-bold text-ink', text: `${report.percentage}%` }),
-          el('span', { class: 'text-[11px] font-medium uppercase tracking-wide text-slate-500', text: 'puntos' }),
+          el('span', { class: 'text-xs font-medium uppercase tracking-wide text-slate-500', text: 'puntos' }),
         ),
       ),
       el(
@@ -436,7 +436,7 @@ export const mount = (node, options) => {
   const legend = el(
     'div',
     {
-      class: 'mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] font-medium text-slate-600 dark:text-slate-400',
+      class: 'mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-medium text-slate-600 dark:text-slate-400',
     },
     [
       legendItem('bg-emerald-500', 'Acertada'),

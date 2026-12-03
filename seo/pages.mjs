@@ -256,7 +256,7 @@ const SEARCH_SCRIPT = `    (function () {
           link.className =
             'group flex flex-col gap-0.5 rounded border border-transparent px-3 py-2 transition hover:border-brand-200 hover:bg-brand-50/60 dark:hover:border-brand-800 dark:hover:bg-brand-950/40';
           var top = document.createElement('span');
-          top.className = 'flex flex-wrap items-center gap-2 text-[11px] font-semibold text-slate-500 dark:text-slate-400';
+          top.className = 'flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400';
           var chip = document.createElement('span');
           chip.className = 'font-mono tabular-nums';
           chip.textContent = item.chip;
@@ -364,7 +364,7 @@ ${items
       if (last) {
         return `    <li><span aria-current="page" class="px-1 font-medium text-slate-600 dark:text-slate-300">${escapeHtml(item.label)}</span></li>`
       }
-      const link = `<a class="rounded px-1 transition hover:text-brand-700 dark:hover:text-brand-300 ${focusRing}" href="${escapeAttribute(item.href)}">${escapeHtml(item.label)}</a>`
+      const link = `<a class="inline-flex min-h-6 items-center rounded px-1 transition hover:text-brand-700 dark:hover:text-brand-300 ${focusRing}" href="${escapeAttribute(item.href)}">${escapeHtml(item.label)}</a>`
       return `    <li>${link}</li>
     <li aria-hidden="true" class="text-slate-300 dark:text-slate-600">${chevronRight('h-3.5 w-3.5')}</li>`
     })
@@ -411,7 +411,7 @@ const tocEntry = (item) => {
                 <span class="mt-0.5 block text-[13px] leading-[1.5] text-slate-500 dark:text-slate-400">${escapeHtml(item.hint)}</span>`
     : ''
   const referenceClass = item.hint
-    ? 'font-mono text-[11px] font-semibold tabular-nums text-slate-500 dark:text-slate-400'
+    ? 'font-mono text-xs font-semibold tabular-nums text-slate-500 dark:text-slate-400'
     : ''
   const indent = item.depth === 1 ? 'pl-6' : 'pl-3'
   return `              <li><a class="study-toc-link -ml-px block border-l border-transparent py-1.5 ${indent} text-[13px] leading-5 text-slate-600 transition hover:border-brand-500 hover:text-brand-700 dark:text-slate-400 dark:hover:border-brand-400 dark:hover:text-brand-300 ${focusRing}" href="#${escapeAttribute(item.id)}">
@@ -443,7 +443,7 @@ const pager = (items, current, base) => {
   const cell = (item, direction) => {
     if (!item) return '        <div></div>'
     const forward = direction === 'next'
-    return `        <a class="group flex items-center gap-3 rounded border border-slate-200 bg-white px-4 py-3 transition hover:border-brand-300 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:hover:border-brand-700 ${forward ? 'sm:flex-row-reverse sm:text-right' : ''} ${focusRing}" href="${escapeAttribute(item.route)}" rel="${forward ? 'next' : 'prev'}">
+    return `        <a class="group flex min-w-0 items-center gap-3 rounded border border-slate-200 bg-white px-4 py-3 transition hover:border-brand-300 hover:shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:hover:border-brand-700 ${forward ? 'sm:flex-row-reverse sm:text-right' : ''} ${focusRing}" href="${escapeAttribute(item.route)}" rel="${forward ? 'next' : 'prev'}">
           <span class="shrink-0 text-slate-400 transition group-hover:text-brand-600 dark:text-slate-500 dark:group-hover:text-brand-300">${forward ? chevronRight() : chevronLeft()}</span>
           <span class="min-w-0">
             <span class="block text-xs text-slate-500 dark:text-slate-400">${forward ? 'Siguiente' : 'Anterior'}</span>
@@ -869,7 +869,7 @@ ${items}
 const indexPill = (href, label) => `<li><a class="inline-flex h-9 min-w-[36px] items-center justify-center rounded bg-slate-100 px-2 text-xs font-bold tabular-nums text-slate-600 transition hover:bg-brand-100 hover:text-brand-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-brand-900/40 dark:hover:text-brand-200 ${focusRing}" href="${escapeAttribute(href)}">${escapeHtml(label)}</a></li>`
 
 const questionIndex = (questions) => `<details class="group mt-4 rounded-md border border-slate-200 bg-white px-4 py-3 shadow-card dark:border-slate-800">
-          <summary class="flex cursor-pointer list-none items-center gap-2 rounded text-sm font-semibold text-slate-700 dark:text-slate-200 ${focusRing} [&::-webkit-details-marker]:hidden">
+          <summary class="flex min-h-6 cursor-pointer list-none items-center gap-2 rounded text-sm font-semibold text-slate-700 dark:text-slate-200 ${focusRing} [&::-webkit-details-marker]:hidden">
             <span>Índice de preguntas</span>
             <span class="text-slate-400 transition group-open:rotate-90 dark:text-slate-500">${chevronRight()}</span>
           </summary>
@@ -889,13 +889,13 @@ const searchPanel = ({ id, label, hint, index, placeholder, filter = '' }) => ` 
       </section>`
 
 const backToTop = `<p class="mt-8">
-          <a class="inline-flex items-center gap-2 rounded text-[13px] text-slate-500 transition hover:text-brand-700 dark:text-slate-400 dark:hover:text-brand-300 ${focusRing}" href="#main">${chevronLeft('h-3.5 w-3.5 rotate-90')} Volver arriba</a>
+          <a class="inline-flex min-h-6 items-center gap-2 rounded text-[13px] text-slate-500 transition hover:text-brand-700 dark:text-slate-400 dark:hover:text-brand-300 ${focusRing}" href="#main">${chevronLeft('h-3.5 w-3.5 rotate-90')} Volver arriba</a>
         </p>`
 
 const mobileIndex = ({ label, items }) => {
   const entry = (item) => {
     const body = item.hint
-      ? `<span class="block font-mono text-[11px] font-semibold tabular-nums text-slate-500 dark:text-slate-400">${escapeHtml(item.label)}</span>
+      ? `<span class="block font-mono text-xs font-semibold tabular-nums text-slate-500 dark:text-slate-400">${escapeHtml(item.label)}</span>
               <span class="mt-0.5 block text-[13px] leading-[1.5] text-slate-600 dark:text-slate-400">${escapeHtml(item.hint)}</span>`
       : escapeHtml(item.label)
     const indent = item.depth === 1 ? 'pl-6' : 'pl-3'
@@ -903,7 +903,7 @@ const mobileIndex = ({ label, items }) => {
   }
 
   return `<details class="group mb-8 rounded-md border border-slate-200 bg-white px-4 py-3 shadow-card dark:border-slate-800 lg:hidden">
-          <summary class="flex cursor-pointer list-none items-center justify-between gap-3 rounded text-sm font-semibold text-slate-700 dark:text-slate-200 ${focusRing} [&::-webkit-details-marker]:hidden">
+          <summary class="flex min-h-6 cursor-pointer list-none items-center justify-between gap-3 rounded text-sm font-semibold text-slate-700 dark:text-slate-200 ${focusRing} [&::-webkit-details-marker]:hidden">
             ${escapeHtml(label)}
             <span class="text-slate-400 transition group-open:rotate-90 dark:text-slate-500">${chevronRight()}</span>
           </summary>
@@ -935,7 +935,7 @@ const questionItem = (question, rules) => {
         ? 'text-slate-800 dark:text-emerald-50'
         : 'text-slate-500 dark:text-slate-300'
       return `                <li class="flex items-center gap-2.5 rounded border px-3 py-2 ${row}">
-                  <span class="grid h-6 w-6 shrink-0 place-items-center rounded text-[11px] font-bold ${badge}">${option.letter}</span>
+                  <span class="grid h-6 w-6 shrink-0 place-items-center rounded text-xs font-bold ${badge}">${option.letter}</span>
                   <span class="flex-1 text-xs leading-relaxed ${text}">${escapeHtml(option.text)}</span>
                   ${isCorrect ? `<span class="shrink-0 text-emerald-600 dark:text-emerald-300">${checkIcon('h-4 w-4')}</span>` : ''}
                 </li>`
@@ -947,7 +947,7 @@ const questionItem = (question, rules) => {
       const href = referenceLink(chip.raw, rules) || pdfUrl(chip.page)
       const label = escapeHtml(chip.label)
       const chipClass =
-        'rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[11px] font-semibold text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
+        'inline-flex min-h-6 items-center rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-xs font-semibold text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
       if (!href) return `<span class="${chipClass}">${label}</span>`
       const external = href.startsWith('/documents/')
       return `<a class="${chipClass} transition hover:border-brand-300 hover:text-brand-700 dark:hover:border-brand-600 dark:hover:text-brand-300 ${focusRing}" href="${escapeAttribute(href)}"${external ? ' target="_blank" rel="noopener"' : ''}>${label}</a>`
@@ -958,8 +958,8 @@ const questionItem = (question, rules) => {
             <article class="rounded-md border border-slate-200 bg-white p-4 shadow-card dark:border-slate-800 sm:p-5 md:grid md:grid-cols-[minmax(0,1fr)_12rem] md:items-start md:gap-x-6 lg:grid-cols-[minmax(0,1fr)_15rem]">
               <div class="min-w-0">
                 <div class="flex flex-wrap items-center gap-2">
-                  <span class="rounded bg-brand-600 px-1.5 py-0.5 font-display text-[11px] font-bold text-white">${escapeHtml(question.id)}</span>
-                  ${correct.size > 1 ? '<span class="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">respuesta múltiple</span>' : ''}
+                  <span class="rounded bg-brand-600 px-1.5 py-0.5 font-display text-xs font-bold text-white">${escapeHtml(question.id)}</span>
+                  ${correct.size > 1 ? '<span class="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">respuesta múltiple</span>' : ''}
                 </div>
                 <h3 class="mt-3 max-w-[62ch] text-sm font-medium leading-relaxed text-ink dark:text-slate-100 sm:text-[15px]">${escapeHtml(question.text)}</h3>
                 <ul class="mt-3 max-w-[72ch] space-y-2">
@@ -985,7 +985,7 @@ const ruleParagraph = (key, block, rules) => {
   const id = slugify(key)
   return `          <article id="${id}" class="rounded-md border border-slate-200 bg-white p-4 shadow-card dark:border-slate-800 sm:p-5">
             <h2 class="font-display text-sm font-semibold tabular-nums leading-7">
-              <a class="rounded bg-brand-600 px-1.5 py-0.5 font-mono text-[11px] font-bold text-white transition hover:bg-brand-500 ${focusRing}" href="#${id}">${escapeHtml(reference)}</a>
+              <a class="inline-flex min-h-6 items-center rounded bg-brand-600 px-1.5 py-0.5 font-mono text-xs font-bold text-white transition hover:bg-brand-500 ${focusRing}" href="#${id}">${escapeHtml(reference)}</a>
             </h2>
             <div class="mt-3 min-w-0">
 ${renderStatement(body, rules)}${pageLink(block.page)}
@@ -1004,7 +1004,7 @@ const clarification = (entry, rules) => {
   const heading = fragment
     ? ''
     : `<h2 id="aclaracion-${id}" class="flex flex-wrap items-center gap-2 max-w-[62ch] font-display text-sm font-semibold leading-6 text-ink dark:text-slate-100">
-        <span class="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400">${escapeHtml(entry.key)}</span>
+        <span class="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-xs font-semibold tabular-nums text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400">${escapeHtml(entry.key)}</span>
         ${escapeHtml(block.title)}
       </h2>`
   return `          <article class="rounded-md border border-slate-200 bg-white p-4 shadow-card dark:border-slate-800 sm:p-5">
@@ -1125,7 +1125,7 @@ const breadcrumbData = (site, items) => ({
   })),
 })
 
-const layout = ({ title, description, canonical, shell, jsonLd = [], scripts = [], body }) => `<!doctype html>
+const layout = ({ title, description, canonical, shell, jsonLd = [], scripts = [], robots = 'index, follow', body }) => `<!doctype html>
 <html lang="es" class="study-page">
 <head>
   <meta charset="utf-8">
@@ -1134,7 +1134,7 @@ const layout = ({ title, description, canonical, shell, jsonLd = [], scripts = [
   <meta name="theme-color" content="#ffffff">
   <title>${escapeHtml(title)}</title>
   <meta name="description" content="${escapeAttribute(description)}">
-  <meta name="robots" content="index, follow">
+  <meta name="robots" content="${escapeAttribute(robots)}">
   <link rel="canonical" href="${escapeAttribute(canonical)}">
   <meta property="og:type" content="article">
   <meta property="og:url" content="${escapeAttribute(canonical)}">
@@ -1174,6 +1174,35 @@ ${TOC_SPY}
 </body>
 </html>
 `
+
+// --- not found -----------------------------------------------------------
+
+// Netlify serves `dist/404.html` for any unknown route. It keeps the site
+// header and footer so a broken or mistyped link never dead-ends the reader,
+// and it stays out of the index because the response is already a 404.
+export const buildNotFound = ({ site, shell }) => {
+  const canonical = new URL('/404.html', site).href
+  const body = `${breadcrumb([{ href: '/', label: 'Inicio' }])}
+${pageHeader({
+    title: 'No encontramos esa página',
+    meta: 'El enlace puede estar mal escrito, haber cambiado de nombre o ya no existir. Desde aquí puedes volver al catálogo completo.',
+    links: [],
+  })}
+      <div class="mt-8 flex flex-wrap gap-3">
+        <a class="${primaryClass}" href="/">Prepara tu test de reglas de juego</a>
+        <a class="inline-flex min-h-11 items-center rounded border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-brand-300 hover:text-brand-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-brand-600 dark:hover:text-white" href="/temas/">Ver los 19 temas</a>
+        <a class="inline-flex min-h-11 items-center rounded border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-brand-300 hover:text-brand-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-brand-600 dark:hover:text-white" href="/reglas/">Leer las Reglas de Juego</a>
+      </div>`
+
+  return layout({
+    title: 'Página no encontrada · Catálogo IHF',
+    description: 'La página que buscas no existe. Vuelve al catálogo de preguntas de las Reglas de Juego IHF.',
+    canonical,
+    robots: 'noindex, follow',
+    shell,
+    body,
+  })
+}
 
 // --- pages ---------------------------------------------------------------
 

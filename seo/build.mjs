@@ -11,7 +11,7 @@
 
 import fs from 'node:fs'
 import path from 'node:path'
-import { buildPages, buildSearchIndex } from './pages.mjs'
+import { buildPages, buildNotFound, buildSearchIndex } from './pages.mjs'
 
 const root = process.cwd()
 const dist = path.join(root, 'dist')
@@ -80,6 +80,10 @@ for (const page of pages) {
 }
 
 fs.writeFileSync(path.join(dist, 'sitemap.xml'), sitemap)
+
+// Netlify answers unknown routes with this file, so the 404 keeps the site
+// chrome instead of falling back to the platform's generic page.
+fs.writeFileSync(path.join(dist, '404.html'), buildNotFound({ site, shell: { head, header, footer, ogImage } }))
 
 // One index per section: each hub fetches only its own file, and only after the
 // reader focuses the field, so the search never sits on the critical path.

@@ -496,7 +496,7 @@ export const open = ({ onStart, onClose } = {}) => {
         const label = topic.label
         const blockId = `custom-block-${topic.id}`
         const chevron = icon('arrow-down', 'h-4 w-4 shrink-0 text-slate-400 transition-transform')
-        const count = el('span', { class: 'shrink-0 text-[11px] font-semibold tabular-nums text-slate-500' })
+        const count = el('span', { class: 'shrink-0 text-xs font-semibold tabular-nums text-slate-500' })
         const head = el(
           'button',
           {
@@ -545,7 +545,7 @@ export const open = ({ onStart, onClose } = {}) => {
               on: { click: () => toggleQuestion(question.id) },
             },
             el('span', {
-              class: 'inline-flex h-[18px] shrink-0 items-center rounded bg-slate-100 px-1.5 font-mono text-[11px] font-semibold leading-none text-slate-600 dark:bg-slate-700 dark:text-slate-200',
+              class: 'inline-flex h-[18px] shrink-0 items-center rounded bg-slate-100 px-1.5 font-mono text-xs font-semibold leading-none text-slate-600 dark:bg-slate-700 dark:text-slate-200',
               text: question.id,
             }),
             el('span', { class: 'flex-1 text-[13px] leading-snug text-slate-700 dark:text-slate-200', text: question.text }),

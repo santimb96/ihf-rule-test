@@ -55,7 +55,7 @@ export const create = (question, options) => {
             'div',
             { class: 'min-w-0' },
             el('p', {
-              class: 'text-[11px] font-semibold uppercase tracking-wider text-amber-800',
+              class: 'text-xs font-semibold uppercase tracking-wider text-amber-800',
               text: 'Pista · directrices de la respuesta',
             }),
             el('div', { class: 'mt-2 flex flex-wrap gap-2', kids: questionChips.map((chip) => chipNode(chip)) }),

@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
-import { buildPages, buildSearchIndex, clarificationEntries, searchKey, slugify } from '../seo/pages.mjs'
+import { buildPages, buildNotFound, buildSearchIndex, clarificationEntries, searchKey, slugify } from '../seo/pages.mjs'
 
 const readDataset = (file, key) => {
   const sandbox = {}
@@ -494,4 +494,36 @@ test('slugify strips accents and keeps urls readable', () => {
   assert.equal(slugify('El lanzamiento de 7 metros'), 'el-lanzamiento-de-7-metros')
   assert.equal(slugify('Sanciones · reglamento (IHF)'), 'sanciones-reglamento-ihf')
   assert.equal(slugify('Árbitros y señalización'), 'arbitros-y-senalizacion')
+})
+
+test('pager cards can shrink inside a phone-width column', () => {
+  const detail = built.pages.filter((page) => page.route.startsWith('/temas/') && page.route !== '/temas/')
+  assert.ok(detail.length > 0)
+  for (const page of detail.slice(0, 5)) {
+    const pager = page.html.slice(page.html.indexOf('<nav aria-label="Páginas de'))
+    assert.match(pager, /class="group flex min-w-0 items-center gap-3/)
+  }
+})
+
+test('the 404 page keeps the site chrome and stays out of the index', () => {
+  const html = buildNotFound({ site, shell })
+  assert.match(html, /<meta name="robots" content="noindex, follow">/)
+  assert.match(html, /No encontramos esa página/)
+  assert.match(html, /href="\/temas\/"/)
+  assert.match(html, /<header>/)
+  assert.match(html, /<footer>/)
+  assert.ok(!built.sitemap.includes('404'), 'the 404 is never listed in the sitemap')
+})
+
+test('no generated page ships text below 12px', () => {
+  for (const page of built.pages) {
+    assert.doesNotMatch(page.html, /text-\[1[01]px\]/, `no sub-12px text on ${page.route}`)
+  }
+})
+
+test('navigation links reach the 24px tap target', () => {
+  for (const page of built.pages.slice(0, 4)) {
+    assert.match(page.html, /class="inline-flex min-h-6 items-center rounded px-1 transition/)
+    assert.doesNotMatch(page.html, /class="rounded px-1 transition/)
+  }
 })
