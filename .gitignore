@@ -12,3 +12,11 @@ dist/
 .vite/
 *.local
 .DS_Store
+
+# local tooling + secrets
+.playwright-mcp/
+*.log
+pnpm-debug.log
+.env
+.env.*
+!.env.example

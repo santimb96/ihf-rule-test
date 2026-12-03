@@ -1,5 +1,6 @@
 import fs from 'node:fs'
 import { defineConfig } from 'vite'
+import { buildPages } from './seo/pages.mjs'
 
 const VIRTUAL_ID = 'virtual:ihf-catalogue-meta'
 const RESOLVED_ID = `\0${VIRTUAL_ID}`
@@ -94,6 +95,90 @@ const catalogueMeta = () => ({
   },
 })
 
+// The generated study pages only exist in dist/ after a build, so `pnpm dev`
+// used to answer /temas/ and /reglas/12 with the app shell: the SPA fallback
+// served index.html at a nested path, where its relative stylesheet and script
+// URLs no longer resolve. This middleware serves the same pages from memory
+// (same builders as the build) so the pages can be reviewed on the dev server.
+const seoPagesDev = () => {
+  let pages = null
+
+  const readDataset = (file, key) => {
+    const sandbox = {}
+    new Function('globalThis', fs.readFileSync(file, 'utf8'))(sandbox)
+    return sandbox[key]
+  }
+
+  const absolutize = (html) =>
+    html.replace(/(href|src)="(?!https?:|\/|#|mailto:|tel:)([^"]*)"/g, (_, attribute, url) => {
+      return `${attribute}="/${url}"`
+    })
+
+  const build = () => {
+    const data = readDataset('data/questions.js', 'IHF_DATA')
+    const rules = readDataset('data/rules.js', 'IHF_RULES')
+    globalThis.IHF_DATA = data
+    globalThis.IHF_RULES = rules
+
+    const indexHtml = fs.readFileSync('index.html', 'utf8')
+    const canonical = indexHtml.match(/<link rel="canonical" href="([^"]+)">/)[1]
+    const ogImage = indexHtml.match(/<meta property="og:image" content="([^"]+)">/)[1]
+    const icon = absolutize(indexHtml.match(/<link rel="icon"[^>]*>/)[0])
+    const header = absolutize(indexHtml.match(/<header[\s\S]*?<\/header>/)[0])
+    const footer = absolutize(indexHtml.match(/<footer[\s\S]*?<\/footer>/)[0])
+
+    // In dev the sheets are the source entries and Vite compiles them on
+    // request; the app bundle stays out, these pages are static by design.
+    const head = [
+      `  ${icon}`,
+      '  <link rel="stylesheet" href="/styles/main.css">',
+      '  <link rel="stylesheet" href="/styles/styles.css">',
+      '  <script type="module" src="/@vite/client"></script>',
+    ].join('\n')
+
+    const built = buildPages({
+      data,
+      rules,
+      site: new URL(canonical).origin,
+      shell: { head, header, footer, ogImage },
+    })
+
+    pages = new Map(built.pages.map((page) => [page.route, page.html]))
+  }
+
+  return {
+    name: 'seo-pages-dev',
+    apply: 'serve',
+    configureServer (server) {
+      server.watcher.on('change', (file) => {
+        const name = file.replace(/\\/g, '/')
+        if (/data\/(questions|rules)\.js$/.test(name) || /(^|\/)(index\.html|seo\/)/.test(name)) pages = null
+      })
+
+      server.middlewares.use((req, res, next) => {
+        const { pathname } = new URL(req.url, 'http://localhost')
+        if (!/^\/(temas|reglas|aclaraciones)(\/|$)/.test(pathname)) return next()
+
+        // Directory-style URLs: /reglas/12 redirects to /reglas/12/ so relative
+        // URLs inside the page cannot resolve against the wrong directory.
+        if (!pathname.endsWith('/')) {
+          res.statusCode = 301
+          res.setHeader('Location', `${pathname}/`)
+          res.end()
+          return
+        }
+
+        if (!pages) build()
+        const html = pages.get(pathname)
+        if (!html) return next()
+
+        res.setHeader('Content-Type', 'text/html; charset=utf-8')
+        res.end(html)
+      })
+    },
+  }
+}
+
 export default defineConfig({
-  plugins: [copyAssetsAndDocs(), preloadCriticalFonts(), catalogueMeta()],
+  plugins: [copyAssetsAndDocs(), preloadCriticalFonts(), catalogueMeta(), seoPagesDev()],
 })

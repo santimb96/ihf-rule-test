@@ -162,10 +162,26 @@ scripts/
   pdf.js            informe jsPDF (cabecera, resumen, secciones de aciertos y fallos)
   main.js           ciclo de vida: importa las pantallas bajo demanda y pide jsPDF al vuelo
 data/questions.js   conjunto de datos generado (no editar a mano); se pide en el primer «Comenzar test»
-data/rules.js       texto de las reglas extraído: lo leen los tests, hoy no se publica
+data/rules.js       texto de las reglas extraído; alimenta las páginas /reglas/ y /aclaraciones/
 tools/extract_catalog.py   regenera el conjunto de datos a partir de los PDF
+seo/                generador de páginas estáticas (temas, reglas, aclaraciones) y sitemap
 tests/              suite de node:test
 ```
+
+## Páginas estáticas (SEO)
+
+El test vive en una sola URL, así que el build publica además una página por
+unidad de estudio, generada desde los mismos datos que usa la app:
+
+- `/temas/` y `/temas/<id>-<slug>/` — un bloque temático por página, con sus preguntas, respuestas y referencias a las reglas.
+- `/reglas/` y `/reglas/<n>/` — el texto de cada regla, párrafo a párrafo.
+- `/aclaraciones/` — las aclaraciones oficiales.
+
+`pnpm build` ejecuta `vite build` y después `node seo/build.mjs`, que
+escribe las páginas y `sitemap.xml` en `dist/`. El contenido se copia literal de
+`data/questions.js` y `data/rules.js`: el generador no reescribe ni resume el
+texto de estudio. En desarrollo (`pnpm dev`) el servidor sirve esas mismas
+páginas desde memoria, sin necesidad de compilar.
 
 ## Desarrollo
 
@@ -183,7 +199,7 @@ La suite cubre la integridad del conjunto de datos, la regla del 80 % sobre las
 respuestas posibles, la corrección por respuesta, la clasificación compartida de
 preguntas, el motor de test, la cuenta atrás del modo examen con sus avisos, el
 almacén de estadísticas local y la resolución de las citas de las pistas al
-texto de las reglas.
+texto de las reglas, además de las páginas estáticas y su sitemap.
 
 ## Aviso
 

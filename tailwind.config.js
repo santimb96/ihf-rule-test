@@ -9,7 +9,7 @@
  */
 export default {
   darkMode: 'class',
-  content: ['./index.html', './scripts/**/*.js'],
+  content: ['./index.html', './scripts/**/*.js', './seo/**/*.mjs'],
   theme: {
     extend: {
       fontFamily: {
