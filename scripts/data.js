@@ -215,12 +215,18 @@ export const load = () => {
   return loading
 }
 
+// The official answer key tags some questions with free-text annotations next
+// to the rule (for example "2:2, comments"). They are not references, so they
+// never become chips: the page would show "comments" as if it were a rule.
+const ANNOTATION = /^(comments?|notes?)$/i
+
 export const chips = (question) => {
   const seen = new Set()
   return question.rules
     .split(',')
     .map((segment) => segment.trim())
     .filter(Boolean)
+    .filter((segment) => !ANNOTATION.test(segment))
     .map((segment) => {
       const label = labelFor(segment)
       if (seen.has(label)) return null
