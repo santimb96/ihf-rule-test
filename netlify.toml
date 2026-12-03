@@ -1,3 +1,22 @@
 [build]
   command = "pnpm build"
   publish = "dist"
+
+# Fingerprinted assets can be cached for a year: a new build renames them.
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    cache-control = "public, max-age=31536000, immutable"
+
+# The HTML is regenerated on every deploy, so it always revalidates.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    x-content-type-options = "nosniff"
+    referrer-policy = "strict-origin-when-cross-origin"
+    x-frame-options = "DENY"
+    permissions-policy = "geolocation=(), microphone=(), camera=()"
+    # The catalogue pages and the app ship inline scripts by design (theme
+    # bootstrap, header menu, TOC spy), so 'unsafe-inline' stays until those
+    # move to hashed files; everything else is locked to the own origin.
+    content-security-policy = "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"

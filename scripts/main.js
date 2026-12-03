@@ -363,3 +363,14 @@ const boot = () => {
 }
 
 document.addEventListener('DOMContentLoaded', boot)
+
+// The catalogue is static and small: a service worker keeps it usable in a
+// gym or a changing room with no signal. Navigation stays network-first, so a
+// fresh deploy is never hidden behind the cache.
+if (import.meta.env?.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {
+      // Registration is an enhancement: without it the site works as before.
+    })
+  })
+}
