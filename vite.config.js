@@ -7,7 +7,7 @@ const RESOLVED_ID = `\0${VIRTUAL_ID}`
 
 const LATIN_SUBSETS = [
   /(^|\/)inter-latin-wght-normal-[^/]+\.woff2$/,
-  /(^|\/)fraunces-latin-standard-normal-[^/]+\.woff2$/,
+  /(^|\/)space-grotesk-latin-wght-normal-[^/]+\.woff2$/,
 ]
 
 // The PDF and the two catalogues are linked by relative URL at runtime, so the
