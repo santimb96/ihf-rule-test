@@ -133,7 +133,7 @@ Todo viaja con el sitio; en tiempo de ejecución no se carga nada desde una CDN.
   por Vite + PostCSS desde `styles/main.css`; el tema vive en
   `tailwind.config.js`. Tailwind v4 no se adopta a propósito: cambia la
   semántica por defecto de bordes y anillos y sería una migración visual aparte.
-- **Fuentes variables Inter y Space Grotesk** — `.woff2` autohospedados en
+- **Fuentes variables Inter y Google Sans Flex** — `.woff2` autohospedados en
   `public/fonts` y declarados a mano en `styles/fonts.css` con `format('woff2')`
   y una URL versionada. Dev, preview y build sirven el mismo archivo; el hint
   `woff2-variations` de Fontsource y las URLs reescritas por el dev server hacían

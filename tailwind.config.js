@@ -1,5 +1,5 @@
 /**
- * Tailwind theme. `fontFamily` splits the two roles: Space Grotesk owns every heading
+ * Tailwind theme. `fontFamily` splits the two roles: Google Sans Flex owns every heading
  * and display number, Inter stays the neutral face for body copy.
  *
  * Radius scale, kept consistent across screens:
@@ -13,7 +13,7 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        display: ['Space Grotesk', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        display: ['Google Sans Flex', 'ui-sans-serif', 'system-ui', 'sans-serif'],
         sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
       },
       colors: {
