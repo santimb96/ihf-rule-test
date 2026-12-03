@@ -33,7 +33,10 @@ const ensureStarted = () => {
   return readyPromise
 }
 
-const ask = (payload, timeoutMs = 15000) =>
+// `expects` keeps one reply from resolving another request: the download's
+// "done" can land while a status call is open, and the status would answer
+// with the wrong payload (no size, for example).
+const ask = (payload, timeoutMs = 15000, expects = null) =>
   ensureStarted().then(
     (registration) =>
       new Promise((resolve) => {
@@ -48,6 +51,7 @@ const ask = (payload, timeoutMs = 15000) =>
         }, timeoutMs)
         function onMessage (data) {
           if (data.type === 'ihf-offline:progress') return
+          if (expects && data.type !== 'ihf-offline:error' && !expects.includes(data.type)) return
           clearTimeout(timer)
           listeners.delete(onMessage)
           resolve(data)
@@ -101,7 +105,7 @@ export const openOfflineDialog = () => {
 
   const refresh = () =>
     ensureStarted()
-      .then(() => ask({ type: 'ihf-offline:status' }))
+      .then(() => ask({ type: 'ihf-offline:status' }, 15000, ['ihf-offline:status']))
       .then((reply) => {
         if (!reply || reply.type === 'ihf-offline:error') {
           sync({ status: 'unknown', message: 'El navegador no pudo preparar la descarga sin conexión.' })
@@ -153,7 +157,7 @@ export const openOfflineDialog = () => {
     }
 
     persist()
-      .then(() => ask({ type: 'ihf-offline:download', documents: includeDocs.checked, forced: ready }, 300000))
+      .then(() => ask({ type: 'ihf-offline:download', documents: includeDocs.checked, forced: ready }, 300000, ['ihf-offline:done']))
       .then((reply) => {
         if (!reply) {
           statusText.textContent = 'El navegador bloqueó la descarga. Recarga la página e inténtalo otra vez.'
