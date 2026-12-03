@@ -1,4 +1,5 @@
 import test from 'node:test'
+import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { buildManifest, isAppAsset, isDocument, versionOf } from '../seo/offline.mjs'
 
@@ -58,4 +59,10 @@ test('isAppAsset and isDocument classify by extension', () => {
   assert.equal(isAppAsset('assets/x.js.map'), false)
   assert.equal(isDocument('documents/x.pdf'), true)
   assert.equal(isDocument('assets/x.js'), false)
+})
+
+test('the offline copy is Castilian, not Rioplatense', () => {
+  const source = readFileSync(new URL('../scripts/offline.js', import.meta.url), 'utf8')
+  const voseo = /\b(Probá|Descargá|Recargá|Volvé|Mirá|Tocá|Usá|Poné|Hacé|Esperá|Guardá|Cerrá|Abrí|Salí|Activá|tenés|podés|querés|sabés|sos)\b|probala/i
+  assert.doesNotMatch(source, voseo)
 })

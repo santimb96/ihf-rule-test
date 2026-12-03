@@ -93,9 +93,33 @@ export const openOfflineDialog = () => {
     el('span', { text: 'Incluir los PDF del reglamento (+3,3 MB)' }),
   )
 
+  // The dialog can meet a service worker from a previous deploy that does not
+  // understand this protocol: it never answers. Reloading hands control to the
+  // new worker, so the fix is to say that plainly instead of failing silently.
+  const reload = el('button', {
+    type: 'button',
+    class:
+      'hidden min-h-11 items-center gap-2 rounded border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-brand-300 hover:text-brand-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200',
+  })
+  reload.appendChild(icon('refresh', 'h-4 w-4'))
+  reload.appendChild(el('span', { text: 'Recargar página' }))
+  reload.addEventListener('click', () => window.location.reload())
+
+  const fail = (message) => {
+    statusText.textContent = message
+    reload.classList.remove('hidden')
+    reload.classList.add('inline-flex')
+  }
+
+  const recover = () => {
+    reload.classList.add('hidden')
+    reload.classList.remove('inline-flex')
+  }
+
   const sync = (state) => {
     ready = state.status === 'ready'
     statusText.textContent = state.message
+    if (state.status !== 'unknown') recover()
     if (ready) {
       primaryLabel.textContent = 'Actualizar descarga'
       primary.classList.remove('bg-brand-600', 'hover:bg-brand-500')
@@ -105,10 +129,11 @@ export const openOfflineDialog = () => {
 
   const refresh = () =>
     ensureStarted()
-      .then(() => ask({ type: 'ihf-offline:status' }, 15000, ['ihf-offline:status']))
+      .then(() => ask({ type: 'ihf-offline:status' }, 4000, ['ihf-offline:status']))
       .then((reply) => {
         if (!reply || reply.type === 'ihf-offline:error') {
-          sync({ status: 'unknown', message: 'El navegador no pudo preparar la descarga sin conexión.' })
+          sync({ status: 'unknown', message: 'No se pudo contactar con la descarga sin conexión.' })
+          fail('Puede que el navegador esté usando una versión anterior de la aplicación. Recarga la página y vuelve a intentarlo.')
           return
         }
         const total = reply.total || 0
@@ -131,7 +156,10 @@ export const openOfflineDialog = () => {
               : 'Sin descarga todavía: necesita conexión una vez.',
         })
       })
-      .catch(() => sync({ status: 'unknown', message: 'No se pudo consultar el estado de la descarga.' }))
+      .catch(() => {
+        sync({ status: 'unknown', message: 'No se pudo consultar el estado de la descarga.' })
+        fail('Puede que el navegador esté usando una versión anterior de la aplicación. Recarga la página y vuelve a intentarlo.')
+      })
 
   const run = () => {
     if (busy) return
@@ -141,14 +169,26 @@ export const openOfflineDialog = () => {
     fill.style.width = '0%'
     statusText.textContent = 'Descargando… puedes cerrar esta ventana y seguir navegando.'
 
+    let alive = false
     const onProgress = (data) => {
+      alive = true
       const pct = data.total ? Math.round((data.done / data.total) * 100) : 0
       fill.style.width = `${pct}%`
       if (pct < 100) statusText.textContent = `Descargando… ${pct}% (${data.done} de ${data.total})`
     }
     listeners.add(onProgress)
 
+    // A worker from a previous deploy never answers: without this watchdog the
+    // button would stay "Descargando…" for minutes.
+    const watchdog = setTimeout(() => {
+      if (alive) return
+      listeners.delete(onProgress)
+      fail('La descarga no arrancó. Puede que el navegador esté usando una versión anterior de la aplicación: recarga la página y vuelve a intentarlo.')
+      finish()
+    }, 6000)
+
     const finish = () => {
+      clearTimeout(watchdog)
       busy = false
       primary.disabled = false
       listeners.delete(onProgress)
@@ -160,17 +200,17 @@ export const openOfflineDialog = () => {
       .then(() => ask({ type: 'ihf-offline:download', documents: includeDocs.checked, forced: ready }, 300000, ['ihf-offline:done']))
       .then((reply) => {
         if (!reply) {
-          statusText.textContent = 'El navegador bloqueó la descarga. Recarga la página e inténtalo otra vez.'
+          fail('La descarga no arrancó. Recarga la página y vuelve a intentarlo.')
           finish()
           return
         }
         if (reply.type === 'ihf-offline:error' || reply.failed) {
-          statusText.textContent = 'La descarga no se completó. Revisa la conexión y reinténtalo.'
+          statusText.textContent = 'La descarga no se completó. Revisa la conexión y vuelve a intentarlo.'
         }
         finish()
       })
       .catch(() => {
-        statusText.textContent = 'La descarga falló. Revisa la conexión y reinténtalo.'
+        statusText.textContent = 'La descarga falló. Revisa la conexión y vuelve a intentarlo.'
         finish()
       })
   }
@@ -179,8 +219,13 @@ export const openOfflineDialog = () => {
 
   if (!isProd) {
     primary.disabled = true
-    statusText.textContent = 'La descarga sin conexión solo funciona en el sitio publicado: probala con `pnpm build && pnpm preview`.'
+    statusText.textContent = 'La descarga sin conexión solo funciona en el sitio publicado: pruébala con `pnpm build && pnpm preview`.'
   }
+
+  const onControllerChange = () => {
+    if (isProd) refresh()
+  }
+  if (supported() && isProd) navigator.serviceWorker.addEventListener('controllerchange', onControllerChange)
 
   const dialog = openDialog({
     id: 'offline-dialog',
@@ -188,7 +233,7 @@ export const openOfflineDialog = () => {
     className: 'w-full max-w-md rounded-md bg-white p-6 shadow-lift dark:bg-slate-900',
     initialFocus: primary,
     onClose: () => {
-      listeners.delete(() => {})
+      if (supported()) navigator.serviceWorker.removeEventListener('controllerchange', onControllerChange)
       if ((window.location?.hash || '') === HASH && window.history?.replaceState) {
         window.history.replaceState(null, '', window.location.pathname + window.location.search)
       }
@@ -206,7 +251,7 @@ export const openOfflineDialog = () => {
       }),
       statusText,
       bar,
-      el('div', { class: 'mt-5 flex flex-wrap items-center gap-3' }, primary, docsLabel),
+      el('div', { class: 'mt-5 flex flex-wrap items-center gap-3' }, primary, reload, docsLabel),
     ],
   })
 
