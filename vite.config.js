@@ -166,20 +166,6 @@ const seoPagesDev = () => {
   }
 }
 
-// Tailwind reads `tailwind.config.js` once per dev process. A change there (a
-// new font, a new token) kept being served as the old compiled utility until
-// someone restarted Vite by hand, which is how the display face looked stale in
-// dev while the built page was fine. Restart the server when the config moves.
-const restartOnTailwindConfig = () => ({
-  name: 'restart-on-tailwind-config',
-  configureServer (server) {
-    server.watcher.add('tailwind.config.js')
-    server.watcher.on('change', (file) => {
-      if (file.replace(/\\/g, '/').endsWith('tailwind.config.js')) server.restart()
-    })
-  },
-})
-
 export default defineConfig({
-  plugins: [copyAssetsAndDocs(), catalogueMeta(), seoPagesDev(), restartOnTailwindConfig()],
+  plugins: [copyAssetsAndDocs(), catalogueMeta(), seoPagesDev()],
 })
