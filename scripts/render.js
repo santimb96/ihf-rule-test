@@ -3,7 +3,7 @@ const iconPromises = {}
 
 const ICON_NAMES = [
   'check', 'alert', 'dash', 'x', 'bulb', 'left', 'right', 'arrow-up', 'arrow-down',
-  'flag', 'download', 'refresh', 'grid', 'close', 'doc', 'clock', 'chart', 'github', 'issue',
+  'flag', 'download', 'refresh', 'grid', 'plus', 'play', 'cloud-off', 'caret-down', 'close', 'doc', 'clock', 'chart', 'github', 'issue',
   'coffee',
 ]
 

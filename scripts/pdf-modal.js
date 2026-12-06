@@ -54,7 +54,7 @@ export const open = (options) => {
         'div',
         {
           class:
-            'flex flex-wrap items-start justify-between gap-3 border-b border-slate-200/80 px-4 py-3 dark:border-slate-700 sm:px-5',
+            'dialog-header dialog-header--eyebrow flex items-start justify-between gap-3 border-b border-slate-200/80 px-5 py-3 dark:border-slate-700',
         },
         el(
           'div',
@@ -65,7 +65,7 @@ export const open = (options) => {
           }),
           el('h2', {
             id: 'pdf-title',
-            class: 'mt-0.5 font-display text-base font-semibold text-ink dark:text-slate-100',
+            class: 'mt-0.5 font-display text-xl font-bold text-ink',
             text: heading,
           }),
           el('p', {

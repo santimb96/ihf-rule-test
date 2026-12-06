@@ -19,7 +19,7 @@ export const openBriefing = (onConfirm) => {
     type: 'button',
     'data-action': 'confirm-exam',
     class:
-      'inline-flex items-center justify-center gap-2 rounded bg-gradient-to-r from-brand-600 to-brand-500 px-5 py-2.5 text-sm font-semibold text-white shadow-lift transition hover:-translate-y-0.5 active:translate-y-0 active:brightness-95',
+      'inline-flex w-full items-center justify-center gap-2 rounded bg-gradient-to-r from-brand-600 to-brand-500 px-5 py-2.5 text-sm font-semibold text-white shadow-lift transition hover:-translate-y-0.5 active:translate-y-0 active:brightness-95 sm:w-auto',
     on: {
       click: () => {
         dialog?.close()
@@ -31,7 +31,7 @@ export const openBriefing = (onConfirm) => {
   const cancelButton = el('button', {
     type: 'button',
     class:
-      'rounded border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800',
+      'inline-flex w-full items-center justify-center rounded border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 sm:w-auto',
     on: { click: () => dialog?.close() },
     text: 'Cancelar',
   })
@@ -39,7 +39,7 @@ export const openBriefing = (onConfirm) => {
   dialog = openDialog({
     id: 'exam-briefing',
     labelledBy: 'exam-briefing-title',
-    className: 'w-full max-w-md rounded-md bg-white p-6 shadow-lift animate-pop-in dark:bg-slate-900',
+    className: 'w-full max-w-md rounded-md bg-white p-5 shadow-lift animate-pop-in dark:bg-slate-900',
     children: [
       el('h2', {
         id: 'exam-briefing-title',
@@ -59,7 +59,7 @@ export const openBriefing = (onConfirm) => {
         class: 'mt-3 rounded border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-900 dark:border-amber-900/50 dark:bg-amber-900/20 dark:text-amber-200',
         text: 'Avisos a los 5 minutos y al último minuto. Cuando el tiempo llegue a cero el examen se entrega solo, y lo que dejes en blanco no suma: la cuenta de puntos se queda como está.',
       }),
-      el('div', { class: 'mt-5 flex flex-wrap justify-end gap-3' }, [cancelButton, startButton]),
+      el('div', { class: 'mt-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:justify-end' }, [cancelButton, startButton]),
     ],
     initialFocus: startButton,
   })

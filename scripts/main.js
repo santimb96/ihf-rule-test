@@ -40,6 +40,20 @@ const screenNode = (id) => document.getElementById(id)
 
 // The progress entry point lives in the header: it is global to the three
 // screens and only exists once this browser holds at least one attempt.
+const openStats = () => {
+  loadChunk('stats')
+    .then(({ open }) => {
+      open({
+        onCleared: () => {
+          renderHeaderStatsButton()
+        },
+      })
+    })
+    .catch(() => {
+      toast('No se pudieron cargar las estadísticas. Vuelve a intentarlo.')
+    })
+}
+
 const renderHeaderStatsButton = () => {
   const host = document.getElementById('header-actions')
   if (!host) return
@@ -60,21 +74,7 @@ const renderHeaderStatsButton = () => {
       'aria-label': 'Mis estadísticas',
       class:
         'inline-flex h-11 items-center justify-center gap-2 rounded border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-600 shadow-sm transition hover:border-brand-300 hover:bg-slate-50 hover:text-brand-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-slate-600 dark:hover:bg-slate-700 dark:hover:text-white',
-      on: {
-        click: () => {
-          loadChunk('stats')
-            .then(({ open }) => {
-              open({
-                onCleared: () => {
-                  if (button.parentNode) button.parentNode.removeChild(button)
-                },
-              })
-            })
-            .catch(() => {
-              toast('No se pudieron cargar las estadísticas. Vuelve a intentarlo.')
-            })
-        },
-      },
+      on: { click: openStats },
       kids: [icon('chart', 'h-5 w-5 shrink-0'), el('span', { class: 'hidden sm:inline', text: 'Estadísticas' })],
     },
   )

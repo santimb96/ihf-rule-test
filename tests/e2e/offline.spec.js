@@ -10,7 +10,7 @@ test.setTimeout(240_000)
 
 test('descarga el catálogo y después estudia sin conexión', async ({ page, context }) => {
   await page.goto('/')
-  await page.locator('a[href="/#sin-conexion"]').click()
+  await page.locator('a[href="/#sin-conexion"]:visible').click()
   const dialog = page.locator('#offline-dialog')
   await expect(dialog).toBeVisible()
 

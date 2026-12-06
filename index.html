@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#ffffff">
   <title>Catálogo IHF - Test no oficial de reglas de juego</title>
@@ -53,7 +53,7 @@
        it (LCP request discovery audit). `type="image/avif"` keeps browsers
        without AVIF from fetching it twice; imagesrcset lets the preload pick
        the same width the <picture> will. Vite rewrites every URL. -->
-  <link rel="preload" as="image" type="image/avif" imagesrcset="./assets/screenshots/results-screen-540.avif 540w, ./assets/screenshots/results-screen-780.avif 780w, ./assets/screenshots/results-screen-1080.avif 1080w" imagesizes="(min-width: 1024px) 440px, 92vw" fetchpriority="high">
+  <link rel="preload" as="image" type="image/avif" media="(min-width: 1024px)" imagesrcset="./assets/screenshots/results-screen-540.avif 540w, ./assets/screenshots/results-screen-780.avif 780w, ./assets/screenshots/results-screen-1080.avif 1080w" imagesizes="(min-width: 1024px) 440px, 92vw" fetchpriority="high">
   <link rel="stylesheet" href="./styles/main.css">
   <link rel="stylesheet" href="styles/styles.css">
   <script type="module" src="./scripts/app.js"></script>
@@ -71,18 +71,18 @@
   <div id="app" class="flex flex-col">
     <a href="#main" class="sr-only rounded bg-brand-700 px-4 py-2 text-sm font-semibold text-white focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50">Saltar al contenido</a>
     <header class="border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-      <div class="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-        <div class="flex min-w-0 items-center gap-3">
-          <a class="rounded bg-gradient-to-br from-brand-950 via-brand-900 to-brand-700 min-h-10 min-w-10 shadow-lift" href="/">
-            <img src="assets/logo-handball-white.png" alt="Catálogo IHF · ir al inicio" width="40" height="40" class="h-10 w-10">
+      <div class="relative mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+        <div class="absolute left-1/2 top-1/2 flex min-w-0 -translate-x-1/2 -translate-y-1/2 items-center gap-3 lg:static lg:left-auto lg:top-auto lg:translate-x-0 lg:translate-y-0">
+          <a class="inline-flex min-h-12 min-w-12 items-center justify-center rounded" href="/" aria-label="Catálogo IHF · ir al inicio">
+            <span class="app-mark h-12 w-12" aria-hidden="true"></span>
           </a>
-          <div class="min-w-0 leading-tight">
+          <div class="hidden min-w-0 leading-tight lg:block">
             <p class="truncate font-display text-base font-semibold tracking-tight text-ink dark:text-slate-100"><span class="sm:hidden">Catálogo IHF</span><span class="hidden sm:inline">Catálogo IHF - Test reglas de juego</span></p>
             <p class="truncate text-xs text-slate-500 dark:text-slate-400"><span class="hidden sm:inline">Test no oficial · sin vinculación con IHF/RFEBM · </span><span class="sm:hidden">Test no oficial</span><strong class="hidden sm:inline">Ed. julio 2025</strong></p>
           </div>
         </div>
-        <div class="flex items-center gap-3">
-          <details class="group relative" data-content-menu>
+        <div class="ml-auto flex items-center gap-3 lg:ml-0">
+          <details class="group relative hidden lg:block" data-content-menu>
             <summary class="flex h-11 cursor-pointer list-none items-center justify-center gap-1.5 rounded border border-slate-200 bg-white px-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-brand-300 hover:bg-slate-50 hover:text-brand-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-slate-600 dark:hover:bg-slate-700 dark:hover:text-white dark:focus-visible:outline-brand-300 sm:px-3 [&::-webkit-details-marker]:hidden">
               <svg class="h-4 w-4 sm:hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
               <span class="sr-only sm:not-sr-only">Contenido</span>
@@ -96,8 +96,8 @@
               <a class="flex items-center rounded px-3 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-brand-50 hover:text-brand-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-brand-300 dark:focus-visible:outline-brand-300" href="/temas/">Temas y preguntas</a>
             </nav>
           </details>
-          <div class="flex items-center gap-2 empty:hidden" id="header-actions"></div>
-          <a class="inline-flex h-11 items-center justify-center gap-2 rounded border border-slate-200 bg-white px-2.5 text-sm font-semibold text-slate-600 shadow-sm transition hover:border-brand-300 hover:bg-slate-50 hover:text-brand-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-slate-600 dark:hover:bg-slate-700 dark:hover:text-white" href="/#sin-conexion" aria-label="Estudiar sin conexión">
+          <div class="hidden items-center gap-2 empty:hidden lg:flex" id="header-actions"></div>
+          <a class="hidden h-11 items-center justify-center gap-2 rounded border border-slate-200 bg-white px-2.5 text-sm font-semibold text-slate-600 shadow-sm transition hover:border-brand-300 hover:bg-slate-50 hover:text-brand-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-slate-600 dark:hover:bg-slate-700 dark:hover:text-white lg:inline-flex" href="/#sin-conexion" aria-label="Estudiar sin conexión">
             <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 4v11m0 0 4-4m-4 4-4-4M5 19h14"/></svg>
             <span class="hidden sm:inline">Sin conexión</span>
           </a>
@@ -114,7 +114,7 @@
         <!-- Static hero: it is the first paint (and the LCP screenshot), so it
              must not wait for the scripts. setup.js reuses this node on every
              mount instead of rebuilding it. -->
-        <div id="setup-hero" class="relative overflow-hidden rounded-md bg-gradient-to-br from-brand-950 via-brand-900 to-brand-700 p-6 text-white shadow-lift sm:p-8">
+        <div id="setup-hero" class="relative -mx-4 -mt-8 overflow-hidden rounded-none bg-gradient-to-br from-brand-950 via-brand-900 to-brand-700 p-5 text-white shadow-none sm:-mx-6 sm:p-8 lg:mx-0 lg:mt-0 lg:rounded-md lg:shadow-lift">
           <div class="pointer-events-none absolute -right-20 top-1/2 hidden -translate-y-1/2 text-white opacity-[0.15] sm:block">
             <svg viewBox="0 0 400 200" width="820" height="410" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true" focusable="false">
               <rect x="1.5" y="1.5" width="397" height="197"/>
@@ -134,9 +134,10 @@
                 Se aprueba con el 80% de los puntos
               </p>
             </div>
-            <figure class="shrink-0 lg:w-[440px]">
+            <figure class="hidden shrink-0 lg:block lg:w-[440px]">
               <picture class="block">
-                <source type="image/avif" srcset="./assets/screenshots/results-screen-540.avif 540w, ./assets/screenshots/results-screen-780.avif 780w, ./assets/screenshots/results-screen-1080.avif 1080w" sizes="(min-width: 1024px) 440px, 92vw">
+                <source media="(max-width: 1023px)" srcset="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">
+                <source media="(min-width: 1024px)" type="image/avif" srcset="./assets/screenshots/results-screen-540.avif 540w, ./assets/screenshots/results-screen-780.avif 780w, ./assets/screenshots/results-screen-1080.avif 1080w" sizes="(min-width: 1024px) 440px, 92vw">
                 <img src="./assets/screenshots/results-screen-1080.webp" srcset="./assets/screenshots/results-screen-540.webp 540w, ./assets/screenshots/results-screen-780.webp 780w, ./assets/screenshots/results-screen-1080.webp 1080w" sizes="(min-width: 1024px) 440px, 92vw" alt="Pantalla de resultados de un test: anillo con el porcentaje de puntos, botones para descargar el informe PDF o nuevo test y revisión pregunta a pregunta" width="1080" height="675" decoding="async" fetchpriority="high" class="w-full border border-white/25 shadow-2xl">
               </picture>
             </figure>
@@ -149,11 +150,11 @@
 
     <footer class="mt-4 border-t border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
       <div class="h-px w-full bg-gradient-to-r from-transparent via-brand-500/40 to-transparent"></div>
-      <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-        <div class="grid gap-8 text-center sm:grid-cols-2 sm:text-left lg:grid-cols-5">
+      <div class="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+        <div class="grid gap-6 text-center sm:grid-cols-2 sm:text-left lg:grid-cols-5">
           <div class="lg:col-span-2">
             <a class="inline-flex items-center gap-3" href="/">
-              <img src="assets/logo-handball-white.png" alt="" width="36" height="36" class="h-9 w-9 rounded bg-gradient-to-br from-brand-950 via-brand-900 to-brand-700 p-1.5 shadow-lift">
+              <span class="app-mark h-9 w-9" aria-hidden="true"></span>
               <span class="leading-tight">
                 <span class="block font-display text-sm font-semibold text-ink">Catálogo IHF - Test reglas de juego</span>
                 <span class="block text-xs text-slate-500">Test no oficial · Ed. julio 2025</span>
@@ -164,7 +165,7 @@
           </div>
 
           <div>
-            <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Documentos de la IHF</h2>
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Documentos</h2>
             <ul class="mt-3 space-y-2 text-xs">
               <li><a class="inline-flex min-h-6 items-center text-slate-600 transition hover:text-brand-700 hover:underline hover:underline-offset-4 dark:hover:text-brand-300" href="documents/CATALOGO%20RULE%20Test%202025_Ed.%20Ene-2026_def.pdf" target="_blank" rel="noopener">Catálogo de preguntas IHF (ES)</a></li>
               <li><a class="inline-flex min-h-6 items-center text-slate-600 transition hover:text-brand-700 hover:underline hover:underline-offset-4 dark:hover:text-brand-300" href="documents/IHF%20Catalogue%20of%20Rules%20Questions_Answers_010725_EN_final_4.pdf" target="_blank" rel="noopener">Resolución de preguntas (EN)</a></li>
@@ -184,19 +185,15 @@
           <div>
             <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Proyecto</h2>
             <ul class="mt-3 space-y-2 text-xs">
-              <li><a class="inline-flex min-h-6 items-center text-slate-600 transition hover:text-brand-700 hover:underline hover:underline-offset-4 dark:hover:text-brand-300" href="https://github.com/santimb96" target="_blank" rel="noopener">GitHub de Santi (@santimb96)</a></li>
-              <li><a class="inline-flex min-h-6 items-center text-slate-600 transition hover:text-brand-700 hover:underline hover:underline-offset-4 dark:hover:text-brand-300" href="https://github.com/santimb96/ihf-rule-test" target="_blank" rel="noopener">Repositorio en GitHub</a></li>
+              <li><a class="inline-flex min-h-6 items-center text-slate-600 transition hover:text-brand-700 hover:underline hover:underline-offset-4 dark:hover:text-brand-300" href="https://github.com/santimb96/ihf-rule-test" target="_blank" rel="noopener">Repositorio</a></li>
               <li><a class="inline-flex min-h-6 items-center text-slate-600 transition hover:text-brand-700 hover:underline hover:underline-offset-4 dark:hover:text-brand-300" href="https://github.com/santimb96/ihf-rule-test/issues" target="_blank" rel="noopener">Abrir una issue</a></li>
               <li>
-                <a class="coffee-link inline-flex min-h-6 items-center gap-1.5 text-slate-600 transition hover:text-brand-700 hover:underline hover:underline-offset-4 dark:hover:text-brand-300" href="https://ko-fi.com/smartinezdev" target="_blank" rel="noopener" aria-label="Invítame a un café en Ko-fi">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5 shrink-0" aria-hidden="true" focusable="false"><path d="M4.75 9.5h10.5v5.75a4.25 4.25 0 0 1-4.25 4.25h-2A4.25 4.25 0 0 1 4.75 15.25Z"/><path d="M15.25 11.4h1.5a2.6 2.6 0 0 1 0 5.2h-1.5"/><path class="steam" d="M8.6 6.4V3.2"/><path class="steam" d="M11.4 6.4V3.2"/></svg>
-                  Invítame a un café
-                </a>
+                <a class="inline-flex min-h-6 items-center text-slate-600 transition hover:text-brand-700 hover:underline hover:underline-offset-4 dark:hover:text-brand-300" href="https://ko-fi.com/smartinezdev" target="_blank" rel="noopener" aria-label="Invítame a un café en Ko-fi">Invítame a un café</a>
               </li>
           </div>
         </div>
 
-        <div class="mt-8 flex flex-col items-center gap-2 border-t border-slate-200 pt-5 text-center text-xs text-slate-500 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between sm:text-left">
+        <div class="mt-6 flex flex-col items-center gap-2 border-t border-slate-200 pt-5 text-center text-xs text-slate-500 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between sm:text-left">
           <p>© 2026 Todos los derechos reservados.</p>
           <p>Web creada y diseñada por <a class="font-medium text-slate-600 transition hover:text-brand-700 hover:underline hover:underline-offset-4 dark:hover:text-brand-300" href="https://smartinezdev.com" target="_blank" rel="noopener">Santi Martínez</a> · árbitro territorial de la FBHB (España).</p>
         </div>
@@ -206,15 +203,21 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script>
     (function () {
-      var menu = document.querySelector('[data-content-menu]');
-      if (!menu) return;
+      var menus = function () {
+        return Array.prototype.slice.call(document.querySelectorAll('[data-content-menu]'));
+      };
       document.addEventListener('click', function (event) {
-        if (menu.open && !menu.contains(event.target)) menu.open = false;
+        menus().forEach(function (menu) {
+          if (menu.open && !menu.contains(event.target)) menu.open = false;
+        });
       });
       document.addEventListener('keydown', function (event) {
-        if (event.key !== 'Escape' || !menu.open) return;
-        menu.open = false;
-        menu.querySelector('summary').focus();
+        if (event.key !== 'Escape') return;
+        menus().forEach(function (menu) {
+          if (!menu.open) return;
+          menu.open = false;
+          menu.querySelector('summary').focus();
+        });
       });
     }());
   </script>

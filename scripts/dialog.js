@@ -1,17 +1,17 @@
 import { el, icon, reducedMotion } from './render.js'
 
-// The labelled close control both dialogs use: an icon alone reads as
-// "dismiss?"; the word removes the guess.
+// One close control for every dialog: the same 44px ghost icon button the
+// Contenido modal uses. `label` only names it for assistive technology.
 export const closeButton = (onClick, label) =>
   el(
     'button',
     {
       type: 'button',
-      class:
-        'inline-flex h-9 shrink-0 items-center gap-1.5 rounded border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-600 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-rose-700 dark:hover:bg-rose-950/40 dark:hover:text-rose-200',
+      class: 'dialog-close',
+      'aria-label': label || 'Cerrar',
       on: { click: onClick },
-      kids: [icon('close', 'h-4 w-4 shrink-0'), el('span', { text: label || 'Cerrar' })],
     },
+    icon('close', 'h-4 w-4'),
   )
 
 export const open = ({ id, labelledBy, className = '', overlayClass, children, onClose, initialFocus } = {}) => {
@@ -40,7 +40,7 @@ export const open = ({ id, labelledBy, className = '', overlayClass, children, o
     {
       class:
         overlayClass ||
-        `fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 sm:items-center sm:p-6${reducedMotion() ? '' : ' animate-fade-in'}`,
+        `fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 sm:p-6${reducedMotion() ? '' : ' animate-fade-in'}`,
       on: {
         click: (event) => {
           if (event.target === overlay) close()

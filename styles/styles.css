@@ -136,17 +136,427 @@ html.dark .size-active .text-slate-500 {
   animation: none;
 }
 
+/* The setup fade is opacity-only: a transform here would turn the screen into
+   a containing block and pin the fixed island to the page instead of the
+   viewport when the screen re-enters after a test. */
 #screen-setup.screen-enter {
-  animation: fade-up 0.45s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  animation: screen-fade-in 0.4s ease both;
 }
 
 .screen.hidden {
   display: none;
 }
 
+@keyframes screen-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
 @keyframes fade-up {
   from { opacity: 0; transform: translateY(14px); }
   to { opacity: 1; transform: translateY(0); }
+}
+
+/* Notched phones: viewport-fit=cover lets the hero and the sticky CTA reach
+   the screen edges, so the shell keeps its content inside the safe area. */
+body {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
+header {
+  padding-top: env(safe-area-inset-top);
+}
+
+footer {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* The app mark is the inner handball silhouette, not a badge: the hero blue
+   on light surfaces and the hero badge gold on dark ones. */
+.app-mark {
+  display: block;
+  flex-shrink: 0;
+  background-color: #1e33b8; /* brand-700, the hero blue */
+  -webkit-mask: url('../assets/logo-handball-white.png') center / contain no-repeat;
+  mask: url('../assets/logo-handball-white.png') center / contain no-repeat;
+}
+
+html.dark .app-mark {
+  background-color: #fcd34d; /* accent-300, the hero badge tick */
+}
+
+/* Topic catalogue: a real expand/collapse instead of an instant `hidden`
+   swap, so the folded phone view opens without a jump. */
+.setup-topics-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 0.34s cubic-bezier(0.22, 0.61, 0.36, 1), opacity 0.24s ease;
+}
+
+.setup-topics-panel.open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.setup-topics-panel > .setup-topics-panel__inner {
+  overflow: hidden;
+}
+
+/* The mobile top bar is just the centred mark and the theme switch, so the
+   switch drops its desktop chrome there. */
+@media (max-width: 1023px) {
+  #theme-toggle {
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  #theme-toggle:hover {
+    background: rgba(37, 66, 230, 0.08);
+    color: #2542e6;
+  }
+
+  html.dark #theme-toggle {
+    border: 0 !important;
+    background: transparent !important;
+  }
+
+  html.dark #theme-toggle:hover {
+    background: rgba(96, 134, 255, 0.14) !important;
+    color: #93b0ff;
+  }
+}
+
+/* --- mobile setup shell -------------------------------------------------
+   Below the desktop breakpoint the setup reads as a phone app: the static
+   hero runs edge to edge and meets one white sheet with a straight edge, the
+   numbered sections share that surface, and the actions live in a floating
+   island at the bottom. Desktop keeps the original two-column hero-card
+   stack and summary bar. */
+.setup-sheet {
+  position: relative;
+  display: flow-root;
+  margin-inline: -1rem;
+  background: #fff;
+}
+
+html.dark .setup-sheet {
+  background: #111827;
+}
+
+@media (min-width: 640px) {
+  .setup-sheet {
+    margin-inline: -1.5rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .setup-sheet {
+    margin-inline: 0;
+    background: transparent;
+  }
+
+  html.dark .setup-sheet {
+    background: transparent;
+  }
+}
+
+@media (max-width: 1023px) {
+  .setup-sheet > .setup-card {
+    margin-top: 0;
+    padding: 1.25rem 1rem;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .setup-sheet > .setup-card + .setup-card {
+    border-top: 1px solid #e2e8f0;
+  }
+
+  html.dark .setup-sheet > .setup-card {
+    background: transparent !important;
+  }
+
+  html.dark .setup-sheet > .setup-card + .setup-card {
+    border-top-color: #1f2937;
+  }
+}
+
+@media (min-width: 640px) and (max-width: 1023px) {
+  .setup-sheet > .setup-card {
+    padding: 1.5rem;
+  }
+}
+
+/* The island: one compact floating pill with three actions. It rides the
+   bottom edge while the sheet scrolls behind it. */
+.setup-island {
+  position: fixed;
+  right: 0;
+  bottom: max(0.5rem, env(safe-area-inset-bottom));
+  left: 0;
+  z-index: 30;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  justify-items: center;
+  width: min(100% - 1.5rem, 17rem);
+  margin: 0 auto;
+  padding: 0.25rem;
+  border: 1px solid rgba(226, 232, 240, 0.85);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 16px 40px -16px rgba(15, 23, 42, 0.45);
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+
+/* "Sobre este proyecto" owns the bottom of the page: slide the island away
+   and hand that space back to the footer. */
+.setup-island.is-hidden {
+  opacity: 0;
+  transform: translateY(calc(100% + 1rem));
+  pointer-events: none;
+}
+
+html.dark .setup-island {
+  border-color: rgba(30, 41, 59, 0.9);
+  background: rgba(17, 24, 39, 0.96);
+  box-shadow: 0 16px 40px -16px rgba(0, 0, 0, 0.8);
+}
+
+.setup-island__action {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex-shrink: 0;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #475569;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease, transform 0.16s ease;
+}
+
+.setup-island__action:active {
+  transform: scale(0.94);
+}
+
+html.dark .setup-island__action {
+  color: #cbd5e1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .setup-island__action:hover {
+    background: rgba(37, 66, 230, 0.08);
+    color: #2542e6;
+  }
+
+  html.dark .setup-island__action:hover {
+    background: rgba(96, 134, 255, 0.14);
+    color: #93b0ff;
+  }
+}
+
+.setup-island__details {
+  display: grid;
+  place-items: center;
+}
+
+.setup-island__details[open] > .setup-island__action {
+  background: rgba(37, 66, 230, 0.08);
+  color: #2542e6;
+}
+
+html.dark .setup-island__details[open] > .setup-island__action {
+  background: rgba(96, 134, 255, 0.14);
+  color: #93b0ff;
+}
+
+.setup-island__start {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  border: 0;
+  border-radius: 999px;
+  background-image: linear-gradient(to right, #2542e6, #3b5eff);
+  color: #fff;
+  box-shadow: 0 2px 4px rgba(15, 23, 42, 0.12), 0 10px 22px -10px rgba(30, 64, 175, 0.55);
+  transition: transform 0.16s ease, filter 0.16s ease;
+}
+
+.setup-island__start:hover {
+  filter: brightness(1.08);
+}
+
+.setup-island__start:active {
+  transform: scale(0.94);
+}
+
+.setup-island__start:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.setup-island__scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgba(15, 23, 42, 0.42);
+  backdrop-filter: blur(2px);
+}
+
+html.dark .setup-island__scrim {
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.setup-island__menu {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 50;
+  width: min(20rem, calc(100vw - 2rem));
+  max-height: min(70vh, 32rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.5rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.75rem;
+  background: #fff;
+  box-shadow: 0 24px 60px -20px rgba(15, 23, 42, 0.45);
+  transform: translate(-50%, -50%);
+}
+
+html.dark .setup-island__menu {
+  border-color: #1f2937;
+  background: #111827;
+}
+
+.setup-island__menu-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0 0.75rem 0.5rem;
+}
+
+.dialog-close {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex-shrink: 0;
+  place-items: center;
+  padding: 0.375rem;
+  /* Pull the icon's optical edge out to the container's content edge, so the
+     close mark aligns with the title text instead of sitting ~14px inside. */
+  margin-right: -0.875rem;
+  border: 0;
+  border-radius: 999px;
+  background-color: transparent;
+  background-clip: content-box;
+  color: #64748b;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+/* The 44px hit area stays; the visible hover disc is inset. The header
+   offset centres the icon on the first title line of the dialog. */
+.dialog-header .dialog-close {
+  margin-top: -0.5rem;
+}
+
+.dialog-header--eyebrow .dialog-close {
+  margin-top: 0.5rem;
+}
+
+.dialog-close:hover,
+.dialog-close:active {
+  background-color: #ffe4e6;
+  color: #e11d48;
+}
+
+html.dark .dialog-close {
+  color: #cbd5e1;
+}
+
+html.dark .dialog-close:hover,
+html.dark .dialog-close:active {
+  background-color: rgba(159, 18, 57, 0.35);
+  color: #fda4af;
+}
+
+/* Quiz exit: on phones the X is the first item of the toolbar, so it hugs the
+   content edge like the text below it. The 44px hit area stays; the visible
+   hover disc is inset to 32px, matching the dialog close. */
+@media (max-width: 639px) {
+  .quiz-exit {
+    margin-left: -0.875rem;
+    padding: 0.375rem;
+    background-clip: content-box;
+  }
+}
+
+body.setup-modal-open {
+  overflow: hidden;
+}
+
+.setup-island__menu-link {
+  display: flex;
+  min-height: 2.75rem;
+  align-items: center;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.5rem;
+  color: #334155;
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.setup-island__menu-link:hover {
+  background: #eef4ff;
+  color: #2542e6;
+}
+
+html.dark .setup-island__menu-link {
+  color: #e2e8f0;
+}
+
+html.dark .setup-island__menu-link:hover {
+  background: rgba(30, 58, 138, 0.4);
+  color: #93b0ff;
+}
+
+.setup-island__menu-rule {
+  margin: 0.25rem 0.5rem;
+  border: 0;
+  border-top: 1px solid #e2e8f0;
+}
+
+html.dark .setup-island__menu-rule {
+  border-top-color: #1f2937;
+}
+
+/* The island is fixed over the whole setup page, so the footer needs room to
+   scroll clear of it. Scoped to the setup screen: the study pages share #app
+   but never carry the island. */
+@media (max-width: 1023px) {
+  #app:has(#screen-setup:not(.hidden)):has(.setup-island:not(.is-hidden)) {
+    padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
+  }
+}
+
+@media (min-width: 1024px) {
+  .setup-island {
+    display: none;
+  }
 }
 
 ::selection {

@@ -433,21 +433,21 @@ export const generate = async (report, config) => {
     const innerW = X1 - 8 - innerX
     const pad = 8
     const tone = passed ? STATUS.accepted : STATUS.failed
-    const headline = passed ? '¡Enhorabuena, has aprobado!' : '¡Esta vez no ha sido posible!'
+    const headline = passed ? '¡Enhorabuena, eres apto!' : '¡Esta vez no ha sido posible!'
     const shownScore = Math.max(0, score)
     const wrongPicks = report.wrongPicks || 0
     const sentence =
       score < 0
-        ? `Has sumado 0 de ${totalAnswers} puntos (0%). ${wrongPicks} respuestas falladas de ${totalAnswers} posibles. Necesitabas ${required} puntos para aprobar (${PASS_PERCENT}%).`
+        ? `Has sumado 0 de ${totalAnswers} puntos (0%). ${wrongPicks} respuestas falladas de ${totalAnswers} posibles. Necesitabas ${required} puntos para ser apto (${PASS_PERCENT}%).`
         : passed
           ? `Has sumado ${shownScore} de ${totalAnswers} puntos (${percentage}%), por encima del ${PASS_PERCENT}% exigido.`
-          : `Has sumado ${shownScore} de ${totalAnswers} puntos (${percentage}%). Necesitabas ${required} puntos para aprobar (${PASS_PERCENT}%).`
+          : `Has sumado ${shownScore} de ${totalAnswers} puntos (${percentage}%). Necesitabas ${required} puntos para ser apto (${PASS_PERCENT}%).`
     const details = [
       config.mode === 'exam' ? `Examen · ${EXAM.seconds / 60} minutos` : null,
       config.mode === 'custom' ? `A medida · ${Math.round((config.seconds || 0) / 60)} minutos` : null,
       config.mode === 'custom' && config.hints === false ? 'sin pistas' : null,
       `${total}${total === 1 ? ' pregunta' : ' preguntas'}`,
-      `Mínimo para aprobar: ${required}${required === 1 ? ' punto' : ' puntos'} (${PASS_PERCENT}%)`,
+      `Mínimo para ser apto: ${required}${required === 1 ? ' punto' : ' puntos'} (${PASS_PERCENT}%)`,
       elapsedTime !== undefined ? `Tiempo: ${Math.floor(elapsedTime / 60)}m ${elapsedTime % 60}s` : null,
     ]
       .filter(Boolean)
@@ -489,7 +489,7 @@ export const generate = async (report, config) => {
 
     // Copy column.
     const top = y + pad
-    const pillText = passed ? 'APROBADO' : 'NO APROBADO'
+    const pillText = passed ? 'APTO' : 'NO APTO'
     const pw = pillWidth(pillText, 'bold', TYPE.small.size, DISPLAY, 0.4)
     setFill(tone.accent)
     rrect(innerX, top, pw, pillH, pillH / 2, 'F')

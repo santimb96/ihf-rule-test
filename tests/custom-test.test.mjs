@@ -32,7 +32,7 @@ const modal = () => document.getElementById('custom-test')
 const closeModal = () => {
   const node = modal()
   if (!node) return
-  const close = node.querySelectorAll('button').find((button) => button.textContent.includes('Cerrar'))
+  const close = node.querySelector('.dialog-close')
   close?.click()
 }
 
@@ -256,7 +256,7 @@ test('the setup opens the modal from the third option and restores the previous 
   assert.ok(dialog, 'modal opened from the mode selector')
   assert.equal(custom.getAttribute('aria-checked'), 'true')
 
-  const close = modal().querySelectorAll('button').find((button) => button.textContent.includes('Cerrar'))
+  const close = modal().querySelector('.dialog-close')
   close.click()
   assert.equal(modal(), null)
   assert.equal(screen.querySelector('[data-mode="practice"]').getAttribute('aria-checked'), 'true')

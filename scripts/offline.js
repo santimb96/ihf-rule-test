@@ -80,7 +80,7 @@ export const openOfflineDialog = () => {
     type: 'button',
     'data-action': 'offline-download',
     class:
-      'inline-flex min-h-11 items-center gap-2 rounded bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-500 disabled:cursor-not-allowed disabled:opacity-60',
+      'inline-flex min-h-11 w-full items-center justify-center gap-2 rounded bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-500 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto',
   })
   primary.appendChild(icon('download', 'h-4 w-4'))
   primary.appendChild(primaryLabel)
@@ -88,7 +88,7 @@ export const openOfflineDialog = () => {
   const includeDocs = el('input', { type: 'checkbox', class: 'h-4 w-4 shrink-0 accent-brand-600' })
   const docsLabel = el(
     'label',
-    { class: 'inline-flex min-h-6 cursor-pointer items-center gap-2 text-xs text-slate-600 dark:text-slate-300' },
+    { class: 'inline-flex min-h-6 w-full cursor-pointer items-center gap-2 text-xs text-slate-600 dark:text-slate-300 sm:w-auto' },
     includeDocs,
     el('span', { text: 'Incluir los PDF del reglamento (+3,3 MB)' }),
   )
@@ -99,7 +99,7 @@ export const openOfflineDialog = () => {
   const reload = el('button', {
     type: 'button',
     class:
-      'hidden min-h-11 items-center gap-2 rounded border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-brand-300 hover:text-brand-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200',
+      'hidden min-h-11 w-full items-center justify-center gap-2 rounded border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-brand-300 hover:text-brand-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 sm:w-auto',
   })
   reload.appendChild(icon('refresh', 'h-4 w-4'))
   reload.appendChild(el('span', { text: 'Recargar página' }))
@@ -230,7 +230,7 @@ export const openOfflineDialog = () => {
   const dialog = openDialog({
     id: 'offline-dialog',
     labelledBy: 'offline-title',
-    className: 'w-full max-w-md rounded-md bg-white p-6 shadow-lift dark:bg-slate-900',
+    className: 'w-full max-w-md rounded-md bg-white p-5 shadow-lift dark:bg-slate-900',
     initialFocus: primary,
     onClose: () => {
       if (supported()) navigator.serviceWorker.removeEventListener('controllerchange', onControllerChange)
@@ -241,7 +241,7 @@ export const openOfflineDialog = () => {
     children: [
       el(
         'div',
-        { class: 'flex items-start justify-between gap-4' },
+        { class: 'dialog-header flex items-start justify-between gap-4' },
         el('h2', { id: 'offline-title', class: 'font-display text-xl font-bold text-ink', text: 'Estudiar sin conexión' }),
         closeButton(() => dialog?.close(), 'Cerrar'),
       ),
@@ -251,7 +251,7 @@ export const openOfflineDialog = () => {
       }),
       statusText,
       bar,
-      el('div', { class: 'mt-5 flex flex-wrap items-center gap-3' }, primary, reload, docsLabel),
+      el('div', { class: 'mt-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center' }, primary, reload, docsLabel),
     ],
   })
 

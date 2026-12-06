@@ -1,3 +1,4 @@
+import { closeButton } from '../dialog.js'
 import { el, icon, append, toast } from '../render.js'
 import { topics, poolSize, getMeta } from '../data.js'
 import { PASS_PERCENT, SUPPORTED_LENGTHS } from '../scoring.js'
@@ -8,6 +9,10 @@ import { EXAM, formatClock, remainingSeconds } from '../timer.js'
 
 // Kept across mounts: the hero ships in index.html (see mount()).
 let heroNode = null
+// The setup island hides once the project section scrolls into view; the
+// listener is replaced on every mount because it closes over that mount's
+// island and project card.
+let islandScrollHandler = null
 
 export const mount = (node, options) => {
   const { onStart, resume = null, onResume, onDiscardResume } = options
@@ -26,9 +31,14 @@ export const mount = (node, options) => {
   let poolLabel
   let poolNote
   let startButton
+  let startLabelNode
+  let navStartButton
+  let navStartLabelNode
   let topicSummary
-  let topicGrid
   let topicToggle
+  let topicToggleLabel
+  let topicToggleIcon
+  let topicsPanel
   let topicsCard
   let sizesCard
   // On phones the 19-topic catalogue pushes the CTA three screens down: the
@@ -127,13 +137,15 @@ export const mount = (node, options) => {
         ? 'Necesitas al menos 5 preguntas: selecciona más temas.'
         : exam
           ? `Examen: ${Math.min(EXAM.size, available)} preguntas · ${EXAM.seconds / 60} minutos · sin pistas`
-          : `Aprobado con ≥${PASS_PERCENT}% de los puntos · ${size} preguntas`
+          : `Apto con ≥${PASS_PERCENT}% de los puntos · ${size} preguntas`
     const noteClass = shortPool ? 'text-xs font-medium text-rose-700' : 'text-xs text-slate-500'
     if (poolNote.textContent !== note) poolNote.textContent = note
     if (poolNote.className !== noteClass) poolNote.className = noteClass
     if (startButton.disabled !== shortPool) startButton.disabled = shortPool
-    const startLabel = custom ? 'Configurar test a medida' : exam ? 'Empezar examen' : 'Comenzar test'
-    if (startButton.firstChild.data !== startLabel) startButton.firstChild.data = startLabel
+    const startText = custom ? 'Configurar test a medida' : exam ? 'Empezar examen' : 'Comenzar test'
+    if (startLabelNode.textContent !== startText) startLabelNode.textContent = startText
+    if (navStartLabelNode.textContent !== startText) navStartLabelNode.textContent = startText
+    if (navStartButton.disabled !== shortPool) navStartButton.disabled = shortPool
   }
 
   // A compact segmented control: the three modalities are comparable at a
@@ -260,7 +272,7 @@ export const mount = (node, options) => {
       'section',
       {
         class:
-          'mt-6 rounded-md border border-amber-300 bg-amber-50 p-5 shadow-card dark:border-amber-800 dark:bg-amber-900/20 sm:p-6',
+          'mx-4 mt-6 rounded-md border border-amber-300 bg-amber-50 p-5 shadow-card dark:border-amber-800 dark:bg-amber-900/20 sm:mx-6 sm:p-6 lg:mx-0',
       },
       el(
         'div',
@@ -285,20 +297,20 @@ export const mount = (node, options) => {
         ),
         el(
           'div',
-          { class: 'flex flex-wrap gap-2' },
+          { class: 'flex w-full flex-wrap gap-2 sm:w-auto' },
           el('button', {
             type: 'button',
             'data-action': 'resume-session',
             class:
-              'inline-flex items-center gap-2 rounded bg-amber-600 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-amber-500 active:translate-y-px',
+              'inline-flex flex-1 items-center justify-center gap-2 rounded bg-amber-600 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-amber-500 active:translate-y-px sm:flex-none',
             on: { click: onResume },
-            kids: [icon('right', 'h-4 w-4'), `Reanudar ${resumeKind}`],
+            kids: [icon('right', 'h-4 w-4'), 'Reanudar'],
           }),
           el('button', {
             type: 'button',
             'data-action': 'discard-session',
             class:
-              'rounded border border-amber-300 bg-white px-4 py-2 text-xs font-semibold text-amber-800 transition hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200 dark:hover:bg-amber-900/40',
+              'inline-flex flex-1 items-center justify-center rounded border border-amber-300 bg-white px-4 py-2 text-xs font-semibold text-amber-800 transition hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200 dark:hover:bg-amber-900/40 sm:flex-none',
             on: { click: onDiscardResume },
             text: 'Descartar',
           }),
@@ -328,7 +340,7 @@ export const mount = (node, options) => {
 
   const modeCard = el(
     'section',
-    { class: 'mt-6 rounded-md border border-slate-200/80 bg-white p-5 shadow-card sm:p-6' },
+    { class: 'setup-card mt-6 rounded-md border border-slate-200/80 bg-white p-5 shadow-card sm:p-6' },
     sectionHeader(
       '1',
       'Modalidad',
@@ -351,11 +363,11 @@ export const mount = (node, options) => {
   )
 
   const chipClass = (on) =>
-    `option flex w-full items-center gap-3 rounded border px-3.5 py-3 text-left ${on ? 'border-brand-500 bg-brand-50/80 shadow-card ring-1 ring-brand-500 dark:border-brand-500 dark:bg-brand-900/40' : 'border-slate-200 bg-white hover:border-brand-300 hover:shadow-card dark:border-slate-700 dark:bg-slate-800/60'}`
+    `option flex w-full items-center gap-3 rounded border px-3.5 py-3 text-left ${on ? 'border-brand-300 bg-brand-50/60 dark:border-brand-500 dark:bg-brand-900/30' : 'border-slate-200 bg-white hover:border-brand-300 hover:shadow-card dark:border-slate-700 dark:bg-slate-800/60'}`
 
   // Rule codes read as codes, not as counters, so they ship in the data face.
   const chipBadge = (on) =>
-    `grid h-8 min-w-8 shrink-0 place-items-center rounded border px-1.5 font-mono text-xs font-semibold tabular-nums transition ${on ? 'border-brand-300 bg-brand-50 text-brand-700 dark:border-brand-700 dark:bg-brand-900/60 dark:text-brand-200' : 'border-slate-200 bg-slate-50 text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400'}`
+    `grid h-8 min-w-8 shrink-0 place-items-center rounded border px-1.5 font-mono text-xs font-semibold tabular-nums transition ${on ? 'border-brand-200 bg-brand-50 text-brand-700 dark:border-brand-700 dark:bg-brand-900/60 dark:text-brand-200' : 'border-slate-200 bg-slate-50 text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400'}`
 
   const chipCheck = (on) =>
     `grid h-5 w-5 shrink-0 place-items-center rounded border-2 transition ${on ? 'border-brand-600 bg-brand-600' : 'border-slate-300 bg-transparent dark:border-slate-600'}`
@@ -451,7 +463,7 @@ export const mount = (node, options) => {
 
   topicsCard = el(
     'section',
-    { class: 'mt-6 rounded-md border border-slate-200/80 bg-white p-5 shadow-card sm:p-6' },
+    { class: 'setup-card mt-6 rounded-md border border-slate-200/80 bg-white p-5 shadow-card sm:p-6' },
     el(
       'div',
       { class: 'flex flex-wrap items-center justify-between gap-3' },
@@ -462,11 +474,11 @@ export const mount = (node, options) => {
       ),
       el(
         'div',
-        { class: 'flex flex-wrap items-center gap-2' },
+        { class: 'flex w-full flex-wrap items-center gap-2 sm:w-auto' },
         (allButton = el('button', {
           type: 'button',
           'data-action': 'toggle-all',
-          class: 'rounded border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-600 transition hover:border-brand-400 hover:bg-brand-50 hover:text-brand-700 active:translate-y-px dark:border-slate-700 dark:text-slate-300 dark:hover:border-brand-500 dark:hover:bg-brand-900/40 dark:hover:text-brand-200',
+          class: 'inline-flex min-h-11 flex-1 items-center justify-center rounded border border-slate-200 px-4 text-xs font-semibold text-slate-600 transition hover:border-brand-400 hover:bg-brand-50 hover:text-brand-700 active:translate-y-px dark:border-slate-700 dark:text-slate-300 dark:hover:border-brand-500 dark:hover:bg-brand-900/40 dark:hover:text-brand-200 sm:flex-none',
           on: {
             click: () => {
               if (selected.size === allTopics.length) selected.clear()
@@ -476,38 +488,53 @@ export const mount = (node, options) => {
           },
           text: 'Quitar todos',
         })),
-        (topicToggle = el('button', {
-          type: 'button',
-          'data-action': 'toggle-topics',
-          'aria-expanded': 'false',
-          'aria-controls': 'topic-grid',
-          class: 'rounded border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-600 transition hover:border-brand-400 hover:bg-brand-50 hover:text-brand-700 active:translate-y-px dark:border-slate-700 dark:text-slate-300 dark:hover:border-brand-500 dark:hover:bg-brand-900/40 dark:hover:text-brand-200',
-          on: {
-            click: () => {
-              topicsExpanded = !topicsExpanded
-              syncTopics()
+        (topicToggle = el(
+          'button',
+          {
+            type: 'button',
+            'data-action': 'toggle-topics',
+            'aria-expanded': 'false',
+            'aria-controls': 'topic-grid',
+            class: 'inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded border border-brand-200 bg-brand-50 px-4 text-xs font-semibold text-brand-700 transition hover:border-brand-300 hover:bg-brand-100 active:translate-y-px dark:border-brand-700 dark:bg-brand-900/30 dark:text-brand-200 dark:hover:border-brand-500 dark:hover:bg-brand-900/50 sm:flex-none',
+            on: {
+              click: () => {
+                topicsExpanded = !topicsExpanded
+                syncTopics()
+              },
             },
           },
-          text: 'Ver temas',
-        })),
+          (topicToggleLabel = el('span', { text: 'Ver temas' })),
+          (topicToggleIcon = icon('caret-down', 'h-4 w-4 transition-transform duration-300')),
+        )),
       ),
     ),
-    (topicGrid = el('div', {
-      id: 'topic-grid',
-      class: 'mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3',
-      kids: allTopics.map(buildChip),
-    })),
+    (topicsPanel = el(
+      'div',
+      { class: 'setup-topics-panel' },
+      el(
+        'div',
+        { class: 'setup-topics-panel__inner' },
+        el('div', {
+          id: 'topic-grid',
+          class: 'mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3',
+          kids: allTopics.map(buildChip),
+        }),
+      ),
+    )),
   )
 
   const syncTopics = () => {
-    topicGrid.classList.toggle('hidden', !topicsExpanded)
+    topicsPanel.classList.toggle('open', topicsExpanded)
+    if (topicsExpanded) topicsPanel.removeAttribute('inert')
+    else topicsPanel.setAttribute('inert', '')
     topicToggle.setAttribute('aria-expanded', String(topicsExpanded))
-    topicToggle.textContent = topicsExpanded ? 'Ocultar temas' : 'Ver temas'
+    topicToggleLabel.textContent = topicsExpanded ? 'Ocultar temas' : 'Ver temas'
+    topicToggleIcon.classList.toggle('rotate-180', topicsExpanded)
   }
 
   sizesCard = el(
     'section',
-    { class: 'mt-6 rounded-md border border-slate-200/80 bg-white p-5 shadow-card sm:p-6' },
+    { class: 'setup-card mt-6 rounded-md border border-slate-200/80 bg-white p-5 shadow-card sm:p-6' },
     sectionHeader(
       '3',
       'Preguntas por cuestionario',
@@ -526,6 +553,7 @@ export const mount = (node, options) => {
   poolLabel = el('p', { class: 'text-sm font-semibold text-ink' })
   poolNote = el('p', { class: 'text-xs text-slate-500' })
 
+  startLabelNode = el('span', { text: 'Comenzar test' })
   startButton = el('button', {
     type: 'button',
     'data-action': 'start',
@@ -549,23 +577,88 @@ export const mount = (node, options) => {
         onStart({ topics: Array.from(selected), size, mode: 'practice' })
       },
     },
-    kids: ['Comenzar test', icon('right', 'h-5 w-5 transition-transform group-hover:translate-x-0.5')],
+    kids: [startLabelNode, icon('right', 'h-5 w-5 transition-transform group-hover:translate-x-0.5')],
   })
 
-  // Sticky on phones: `bottom` keeps the CTA in view while the catalogue
-  // scrolls, then it settles into the page flow at its natural position.
+  // The original summary is preserved in the page flow: pool count, pass
+  // requirement and the labelled start CTA. The floating island below is the
+  // phone-wide shortcut nav and shares the same action.
   const summary = el(
     'div',
-    { class: 'sticky bottom-3 z-30 mt-6 flex flex-col gap-4 rounded-md border border-slate-200/80 bg-white/95 p-5 shadow-lift backdrop-blur sm:static sm:flex-row sm:items-center sm:justify-between sm:bg-white dark:border-slate-700 dark:bg-slate-900/95 sm:dark:bg-slate-900' },
+    { class: 'mx-4 mt-6 flex flex-col gap-4 rounded-md border border-slate-200/80 bg-white/95 p-5 shadow-lift backdrop-blur sm:mx-6 sm:flex-row sm:items-center sm:justify-between sm:bg-white dark:border-slate-700 dark:bg-slate-900/95 sm:dark:bg-slate-900 lg:mx-0' },
     el('div', null, poolLabel, poolNote),
     startButton,
+  )
+
+  navStartLabelNode = el('span', { class: 'sr-only', text: 'Comenzar test' })
+  navStartButton = el('button', {
+    type: 'button',
+    'data-action': 'nav-start',
+    class: 'setup-island__start',
+    on: { click: () => startButton.click() },
+    kids: [icon('play', 'h-5 w-5'), navStartLabelNode],
+  })
+
+  const contentDetails = el(
+    'details',
+    {
+      class: 'setup-island__details',
+      'data-content-menu': true,
+      on: {
+        toggle: (event) => {
+          document.body.classList.toggle('setup-modal-open', event.currentTarget.open)
+        },
+      },
+    },
+    el(
+      'summary',
+      { class: 'setup-island__action list-none [&::-webkit-details-marker]:hidden', 'aria-label': 'Contenido' },
+      icon('doc', 'h-5 w-5'),
+    ),
+    el('div', {
+      class: 'setup-island__scrim',
+      on: {
+        click: () => {
+          contentDetails.open = false
+        },
+      },
+    }),
+    el(
+      'nav',
+      { 'aria-label': 'Contenido', class: 'setup-island__menu' },
+      el(
+        'div',
+        { class: 'setup-island__menu-head' },
+        el('p', { class: 'font-display text-xl font-bold text-ink', text: 'Contenido' }),
+        closeButton(() => {
+          contentDetails.open = false
+        }),
+      ),
+      el('a', { href: '/', class: 'setup-island__menu-link', text: 'Inicio' }),
+      el('hr', { class: 'setup-island__menu-rule' }),
+      el('a', { href: '/reglas/', class: 'setup-island__menu-link', text: 'Reglas de Juego' }),
+      el('a', { href: '/aclaraciones/', class: 'setup-island__menu-link', text: 'Aclaraciones' }),
+      el('a', { href: '/temas/', class: 'setup-island__menu-link', text: 'Temas y preguntas' }),
+    ),
+  )
+
+  const island = el(
+    'div',
+    { class: 'setup-island' },
+    contentDetails,
+    navStartButton,
+    el(
+      'a',
+      { href: '/#sin-conexion', 'aria-label': 'Modo sin conexión', class: 'setup-island__action' },
+      icon('cloud-off', 'h-5 w-5'),
+    ),
   )
 
   // Supplementary context, deliberately not another floating card: the page
   // already has two tool panels, so this closes with a rule instead.
   const gitHubCard = el(
     'section',
-    { class: 'mt-8 border-t border-slate-200 pt-6 dark:border-slate-800' },
+    { class: 'mt-6 border-t border-slate-200 pt-6 dark:border-slate-800' },
     el(
       'div',
       { class: 'flex items-center gap-3' },
@@ -607,11 +700,43 @@ export const mount = (node, options) => {
   // The hero stays attached: detaching it (even to append it back in the same
   // batch) makes Chrome drop its paint as an LCP candidate, which would defeat
   // having it in the initial HTML. Only the cards are rebuilt.
+  //
+  // Below the desktop breakpoint the cards share one sheet: the wave at the
+  // bottom of the hero hands off to a single surface instead of a stack of
+  // floating cards. Desktop dissolves the sheet again (see styles.css).
+  const sheet = el('div', { class: 'setup-sheet' })
+  append(sheet, [resumeBanner, modeCard, topicsCard, sizesCard, summary, island])
   if (hero.parentNode !== node) node.insertBefore(hero, node.firstChild)
   Array.from(node.childNodes).forEach((child) => {
     if (child !== hero) node.removeChild(child)
   })
-  append(node, [resumeBanner, modeCard, topicsCard, sizesCard, summary, gitHubCard])
+  append(node, [sheet, gitHubCard])
   sync()
   syncTopics()
+
+  // The island is fixed so it follows the whole setup page. It steps aside
+  // when "Sobre este proyecto" reaches the bottom of the viewport and comes
+  // back on the way up, instead of covering the project/footer copy.
+  const syncIsland = () => {
+    if (typeof gitHubCard.getBoundingClientRect !== 'function') return
+    const islandHeight = island.offsetHeight || 64
+    const hide = gitHubCard.getBoundingClientRect().top <= window.innerHeight - islandHeight - 8
+    island.classList.toggle('is-hidden', hide)
+    if (hide) island.setAttribute('inert', '')
+    else island.removeAttribute('inert')
+  }
+  if (islandScrollHandler) window.removeEventListener('scroll', islandScrollHandler)
+  let islandTick = false
+  islandScrollHandler = () => {
+    if (islandTick) return
+    islandTick = true
+    const run = () => {
+      islandTick = false
+      syncIsland()
+    }
+    if (typeof window.requestAnimationFrame === 'function') window.requestAnimationFrame(run)
+    else run()
+  }
+  window.addEventListener('scroll', islandScrollHandler, { passive: true })
+  syncIsland()
 }

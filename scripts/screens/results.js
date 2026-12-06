@@ -313,7 +313,7 @@ export const mount = (node, options) => {
       class: SECONDARY_CLASS,
       'data-action': 'new',
       on: { click: onNew },
-      kids: [icon('grid', 'h-4 w-4'), 'Nuevo test'],
+      kids: [icon('plus', 'h-4 w-4'), 'Nuevo test'],
     },
   )
 
@@ -326,7 +326,7 @@ export const mount = (node, options) => {
       on: { click: onRetryFailed },
       kids: [
         icon('refresh', 'h-4 w-4'),
-        failedCount === 1 ? 'Repetir la que no acertaste' : `Repetir las ${failedCount} que no acertaste`,
+        'Repetir fallos',
       ],
     })
   }
@@ -348,10 +348,10 @@ export const mount = (node, options) => {
       { class: 'relative flex flex-col items-center gap-6 px-3 lg:flex-row lg:gap-8 lg:pr-0' },
       el(
         'div',
-        { class: 'relative h-36 w-36 shrink-0' },
+        { class: 'relative h-44 w-44 shrink-0' },
         el(
           'svg',
-          { viewBox: '0 0 120 120', class: 'h-36 w-36 -rotate-90' },
+          { viewBox: '0 0 120 120', class: 'h-44 w-44 -rotate-90' },
           el('circle', {
             cx: '60',
             cy: '60',
@@ -373,14 +373,20 @@ export const mount = (node, options) => {
         'div',
         { class: 'min-w-0 flex-1 text-center lg:text-left' },
         el('span', {
-          class: `inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wider ${
-            report.passed ? 'bg-emerald-700 text-white' : 'bg-rose-700 text-white'
+          class: `inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.12em] shadow-sm ring-1 ring-inset ${
+            report.passed ? 'bg-emerald-700 text-white ring-emerald-400/40' : 'bg-rose-700 text-white ring-rose-400/40'
           }`,
-          kids: [icon(report.passed ? 'check' : 'x', 'h-3.5 w-3.5'), report.passed ? 'Aprobado' : 'No aprobado'],
+          kids: [
+            el('span', {
+              class: 'grid h-4 w-4 place-items-center rounded-full bg-white/20',
+              kids: [icon(report.passed ? 'check' : 'x', 'h-3 w-3')],
+            }),
+            report.passed ? 'Apto' : 'No apto',
+          ],
         }),
         el('h1', {
           class: 'mt-3 font-display text-3xl font-bold text-ink text-balance sm:text-4xl',
-          text: report.passed ? '¡Enhorabuena, has aprobado!' : '¡Esta vez no ha sido posible!',
+          text: report.passed ? '¡Enhorabuena, eres apto!' : '¡Esta vez no ha sido posible!',
         }),
         el('p', { class: 'mt-2 text-sm leading-relaxed text-slate-600' }, [
           'Has sumado ',
@@ -390,11 +396,11 @@ export const mount = (node, options) => {
           }),
           ` (${report.percentage}%).`,
           negative ? ` ${wrongPicks} respuestas falladas de ${report.totalAnswers} posibles.` : '',
-          report.passed ? ` Por encima del ${PASS_PERCENT}% exigido.` : ` Necesitabas ${report.required} puntos para aprobar (${PASS_PERCENT}%).`,
+          report.passed ? ` Por encima del ${PASS_PERCENT}% exigido.` : ` Necesitabas ${report.required} puntos para ser apto (${PASS_PERCENT}%).`,
         ]),
         el(
           'div',
-          { class: 'mt-4 flex flex-wrap justify-center gap-2 lg:justify-start' },
+          { class: 'mt-4 grid grid-cols-2 gap-2 text-center sm:flex sm:flex-wrap sm:justify-center lg:justify-start' },
           [
             config.mode === 'exam' ? 'Examen' : null,
             config.mode === 'custom' ? `A medida · ${Math.round((config.seconds || 0) / 60)} min` : null,
@@ -410,7 +416,7 @@ export const mount = (node, options) => {
             .filter(Boolean)
             .map((text) =>
               el('span', {
-                class: 'rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200',
+                class: 'flex items-center justify-center rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-600 last:col-span-2 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200',
                 text,
               }),
             ),

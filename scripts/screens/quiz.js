@@ -21,13 +21,13 @@ const openConfirm = ({ title, message, cancelText, confirmText, danger, onConfir
   const cancelButton = el('button', {
     type: 'button',
     class:
-      'rounded border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800',
+      'inline-flex w-full items-center justify-center rounded border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 sm:w-auto',
     on: { click: () => dialog?.close() },
     text: cancelText || 'Cancelar',
   })
   const confirmButton = el('button', {
     type: 'button',
-    class: `rounded px-4 py-2 text-sm font-semibold text-white transition ${danger ? 'bg-rose-600 hover:bg-rose-500' : 'bg-brand-600 hover:bg-brand-500'}`,
+    class: `inline-flex w-full items-center justify-center rounded px-4 py-2 text-sm font-semibold text-white transition sm:w-auto ${danger ? 'bg-rose-600 hover:bg-rose-500' : 'bg-brand-600 hover:bg-brand-500'}`,
     on: {
       click: () => {
         dialog?.close()
@@ -42,11 +42,11 @@ const openConfirm = ({ title, message, cancelText, confirmText, danger, onConfir
   dialog = openDialog({
     id: 'quiz-confirm',
     labelledBy: 'quiz-confirm-title',
-    className: 'w-full max-w-sm rounded-md bg-white p-6 shadow-lift animate-pop-in dark:bg-slate-900',
+    className: 'w-full max-w-sm rounded-md bg-white p-5 shadow-lift animate-pop-in dark:bg-slate-900',
     children: [
-      el('h3', { id: 'quiz-confirm-title', class: 'font-display text-lg font-semibold text-ink', text: title }),
+      el('h3', { id: 'quiz-confirm-title', class: 'font-display text-xl font-bold text-ink', text: title }),
       el('p', { class: 'mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300', text: message }),
-      el('div', { class: 'mt-5 flex flex-wrap justify-end gap-3' }, [cancelButton, confirmButton]),
+      el('div', { class: 'mt-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:justify-end' }, [cancelButton, confirmButton]),
     ],
     initialFocus: cancelButton,
   })
@@ -401,10 +401,11 @@ export const mount = (node, { quiz, onFinish, onExit, onProgress, mode = 'practi
       el('button', {
         type: 'button',
         class:
-          'inline-flex items-center gap-1.5 rounded border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-600 transition hover:border-rose-300 hover:text-rose-600',
+          'quiz-exit inline-flex h-11 w-11 items-center justify-center rounded-full text-sm font-semibold text-slate-600 transition hover:bg-rose-50 hover:text-rose-600 active:bg-rose-100 active:text-rose-700 dark:text-slate-300 dark:hover:bg-rose-900/30 dark:hover:text-rose-300 sm:h-auto sm:w-auto sm:gap-1.5 sm:rounded sm:px-3 sm:py-2',
         'data-action': 'exit',
+        'aria-label': 'Salir del test',
         on: { click: exit },
-        kids: [icon('close', 'h-4 w-4'), 'Salir'],
+        kids: [icon('close', 'h-4 w-4'), el('span', { class: 'hidden sm:inline', text: 'Salir' })],
       }),
       el('div', { class: 'flex items-center gap-3' }, timerLabel, counter, timerStatus),
       answeredLabel,

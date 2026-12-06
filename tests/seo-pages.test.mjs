@@ -416,7 +416,7 @@ test('the header offers a Contenido menu with the three sections', () => {
     assert.ok(nav.includes(`href="${href}"`), `${href} lives inside the menu`)
   }
 
-  assert.ok(html.includes("document.querySelector('[data-content-menu]')"), 'dismissal script ships')
+  assert.ok(html.includes("querySelectorAll('[data-content-menu]')"), 'dismissal script ships')
 })
 
 test('user-facing copy uses Castilian Spanish, not Rioplatense', () => {
