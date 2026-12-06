@@ -270,10 +270,7 @@ export const mount = (node, options) => {
   const resumeBanner = resume
     ? el(
       'section',
-      {
-        class:
-          'mx-4 mt-6 rounded-md border border-amber-300 bg-amber-50 p-5 shadow-card dark:border-amber-800 dark:bg-amber-900/20 sm:mx-6 sm:p-6 lg:mx-0',
-      },
+      { class: 'setup-notice' },
       el(
         'div',
         { class: 'flex flex-wrap items-start justify-between gap-4' },
@@ -376,7 +373,7 @@ export const mount = (node, options) => {
     const checkIcon = icon('check', 'h-3.5 w-3.5 text-white')
     checkIcon.style.opacity = '0'
     const check = el('span', { class: chipCheck(false), kids: [checkIcon] })
-    const badge = el('span', { class: chipBadge(false), text: topic.id === 'SAR' ? 'ZC' : topic.id })
+    const badge = el('span', { class: chipBadge(false), text: topic.id })
     const count = poolSize([topic.id])
     const button = el(
       'button',
@@ -448,10 +445,14 @@ export const mount = (node, options) => {
   // dataset-derived figure is synced here.
   if (!heroNode) {
     heroNode = document.getElementById('setup-hero')
-    const countNode = heroNode?.querySelector('[data-question-count]')
-    if (countNode && countNode.textContent !== String(getMeta().questionCount)) {
-      countNode.textContent = String(getMeta().questionCount)
-    }
+    const questionCount = String(getMeta().questionCount)
+    const topicCount = String(allTopics.length)
+    heroNode?.querySelectorAll('[data-question-count]').forEach((node) => {
+      if (node.textContent !== questionCount) node.textContent = questionCount
+    })
+    heroNode?.querySelectorAll('[data-topic-count]').forEach((node) => {
+      if (node.textContent !== topicCount) node.textContent = topicCount
+    })
   }
   if (!heroNode) {
     heroNode = el('h1', {
@@ -585,7 +586,7 @@ export const mount = (node, options) => {
   // phone-wide shortcut nav and shares the same action.
   const summary = el(
     'div',
-    { class: 'mx-4 mt-6 flex flex-col gap-4 rounded-md border border-slate-200/80 bg-white/95 p-5 shadow-lift backdrop-blur sm:mx-6 sm:flex-row sm:items-center sm:justify-between sm:bg-white dark:border-slate-700 dark:bg-slate-900/95 sm:dark:bg-slate-900 lg:mx-0' },
+    { class: 'setup-summary mx-4 mt-6 mb-5 flex flex-col gap-4 rounded-md border border-slate-200/80 bg-white/95 p-5 shadow-lift backdrop-blur sm:mx-6 sm:flex-row sm:items-center sm:justify-between sm:bg-white dark:border-slate-700 dark:bg-slate-900/95 sm:dark:bg-slate-900 lg:mx-0 lg:mb-0' },
     el('div', null, poolLabel, poolNote),
     startButton,
   )
@@ -658,43 +659,70 @@ export const mount = (node, options) => {
   // already has two tool panels, so this closes with a rule instead.
   const gitHubCard = el(
     'section',
-    { class: 'mt-6 border-t border-slate-200 pt-6 dark:border-slate-800' },
+    { class: 'setup-project relative overflow-hidden bg-gradient-to-br from-brand-950 via-brand-900 to-brand-700 text-white' },
+    el('div', { class: 'hero-glow pointer-events-none absolute inset-0', 'aria-hidden': 'true' }),
     el(
       'div',
-      { class: 'flex items-center gap-3' },
-      icon('github', 'h-6 w-6 shrink-0 text-slate-500'),
-      el('h2', { class: 'font-display text-lg font-semibold text-ink', text: 'Sobre este proyecto' }),
+      { class: 'pointer-events-none absolute -right-16 top-1/2 hidden -translate-y-1/2 text-white opacity-[0.12] sm:block' },
+      el(
+        'svg',
+        { viewBox: '0 0 400 200', width: '620', height: '310', fill: 'none', stroke: 'currentColor', 'stroke-width': '3', 'aria-hidden': 'true', focusable: 'false' },
+        el('rect', { x: '1.5', y: '1.5', width: '397', height: '197' }),
+        el('line', { x1: '200', y1: '1.5', x2: '200', y2: '198.5' }),
+        el('path', { d: 'M1.5 25 A60 60 0 0 1 60 85 L60 115 A60 60 0 0 1 1.5 175' }),
+        el('path', { d: 'M398.5 25 A60 60 0 0 0 340 85 L340 115 A60 60 0 0 0 398.5 175' }),
+        el('line', { x1: '1.5', y1: '85', x2: '1.5', y2: '115', 'stroke-width': '9' }),
+        el('line', { x1: '398.5', y1: '85', x2: '398.5', y2: '115', 'stroke-width': '9' }),
+      ),
     ),
-    el('p', {
-      class: 'mt-3 max-w-lg text-sm leading-relaxed text-slate-500',
-      text: 'Herramienta de estudio independiente, sin vinculación con la IHF, la RFEBM ni ninguna otra institución. Los datos expuestos son de dominio público.',
-    }),
     el(
       'div',
-      { class: 'mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-semibold' },
-      el('a', {
-        href: 'https://github.com/santimb96/ihf-rule-test',
-        target: '_blank',
-        rel: 'noopener',
-        class: 'inline-flex min-h-6 items-center gap-1.5 text-brand-700 underline-offset-4 transition hover:underline dark:text-brand-300',
-        kids: [icon('github', 'h-4 w-4'), 'Ver el proyecto en GitHub'],
-      }),
-      el('a', {
-        href: 'https://github.com/santimb96/ihf-rule-test/issues',
-        target: '_blank',
-        rel: 'noopener',
-        class: 'inline-flex min-h-6 items-center gap-1.5 text-slate-600 underline-offset-4 transition hover:text-brand-700 hover:underline dark:text-slate-300 dark:hover:text-brand-300',
-        kids: [icon('issue', 'h-4 w-4 shrink-0'), 'Abrir una issue'],
-      }),
+      { class: 'relative px-4 py-8 sm:px-6 sm:py-10 lg:px-6 lg:py-12' },
+      el(
+        'div',
+        { class: 'lg:grid lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-center lg:gap-12' },
+        el(
+          'div',
+          null,
+          el(
+            'div',
+            { class: 'flex items-center gap-3' },
+            icon('github', 'h-6 w-6 shrink-0 text-white/80'),
+            el('h2', { class: 'font-display text-xl font-bold text-white', text: 'Sobre este proyecto' }),
+          ),
+          el('p', {
+            class: 'mt-3 max-w-lg text-sm leading-relaxed text-brand-100/90',
+            text: 'Herramienta de estudio independiente, sin vinculación con la IHF, la RFEBM ni ninguna otra institución. Los datos expuestos son de dominio público.',
+          }),
+        ),
+        el(
+          'div',
+          { class: 'mt-6 flex flex-col items-start gap-3 text-sm font-semibold lg:mt-0' },
+          el('a', {
+            href: 'https://github.com/santimb96/ihf-rule-test',
+            target: '_blank',
+            rel: 'noopener',
+            class: 'inline-flex min-h-6 items-center gap-1.5 text-white underline-offset-4 transition hover:text-accent-300 hover:underline',
+            kids: [icon('github', 'h-4 w-4'), 'Ver el proyecto en GitHub'],
+          }),
+          el('a', {
+            href: 'https://github.com/santimb96/ihf-rule-test/issues',
+            target: '_blank',
+            rel: 'noopener',
+            class: 'inline-flex min-h-6 items-center gap-1.5 text-brand-100 underline-offset-4 transition hover:text-white hover:underline',
+            kids: [icon('issue', 'h-4 w-4 shrink-0'), 'Abrir una issue'],
+          }),
+          el('a', {
+            href: 'https://ko-fi.com/smartinezdev',
+            target: '_blank',
+            rel: 'noopener',
+            'aria-label': 'Invítame a un café en Ko-fi',
+            class: 'donate-btn donate-btn--lg coffee-link',
+            kids: [icon('coffee', 'donate-btn__icon'), 'Invítame a un café'],
+          }),
+        ),
+      ),
     ),
-    el('a', {
-      href: 'https://ko-fi.com/smartinezdev',
-      target: '_blank',
-      rel: 'noopener',
-      'aria-label': 'Invítame a un café en Ko-fi',
-      class: 'donate-btn donate-btn--lg coffee-link mt-5',
-      kids: [icon('coffee', 'donate-btn__icon'), 'Invítame a un café'],
-    }),
   )
 
   // The hero stays attached: detaching it (even to append it back in the same
@@ -705,12 +733,12 @@ export const mount = (node, options) => {
   // bottom of the hero hands off to a single surface instead of a stack of
   // floating cards. Desktop dissolves the sheet again (see styles.css).
   const sheet = el('div', { class: 'setup-sheet' })
-  append(sheet, [resumeBanner, modeCard, topicsCard, sizesCard, summary, island])
+  append(sheet, [resumeBanner, modeCard, topicsCard, sizesCard, summary, gitHubCard, island])
   if (hero.parentNode !== node) node.insertBefore(hero, node.firstChild)
   Array.from(node.childNodes).forEach((child) => {
     if (child !== hero) node.removeChild(child)
   })
-  append(node, [sheet, gitHubCard])
+  append(node, [sheet])
   sync()
   syncTopics()
 

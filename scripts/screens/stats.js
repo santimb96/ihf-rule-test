@@ -370,7 +370,7 @@ export const open = ({ onCleared } = {}) => {
     { class: 'dialog-header dialog-header--eyebrow sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-slate-200/80 bg-white/95 px-5 py-3 backdrop-blur dark:border-slate-700 dark:bg-slate-900/95 sm:px-6' },
     el(
       'div',
-      { class: 'flex min-w-0 items-start gap-3' },
+      { class: 'flex min-w-0 items-center gap-3' },
       el('span', {
         class: 'grid h-10 w-10 shrink-0 place-items-center rounded-md bg-brand-50 text-brand-700 dark:bg-brand-900/50 dark:text-brand-200',
         kids: [icon('chart', 'h-5 w-5')],

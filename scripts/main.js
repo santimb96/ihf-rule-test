@@ -1,6 +1,6 @@
 import { load, pool, questions } from './data.js'
 import { createQuiz } from './quiz.js'
-import { el, icon, showScreen, toast } from './render.js'
+import { showScreen, toast } from './render.js'
 import { mount as mountSetup } from './screens/setup.js'
 import * as Stats from './stats.js'
 import { EXAM, remainingSeconds } from './timer.js'
@@ -41,49 +41,18 @@ const screenNode = (id) => document.getElementById(id)
 // The progress entry point lives in the header: it is global to the three
 // screens and only exists once this browser holds at least one attempt.
 const openStats = () => {
+  if (!Stats.all().length) {
+    toast('Todavía no hay estadísticas. Completa un test para verlas.')
+    return
+  }
   loadChunk('stats')
-    .then(({ open }) => {
-      open({
-        onCleared: () => {
-          renderHeaderStatsButton()
-        },
-      })
-    })
+    .then(({ open }) => open())
     .catch(() => {
       toast('No se pudieron cargar las estadísticas. Vuelve a intentarlo.')
     })
 }
 
-const renderHeaderStatsButton = () => {
-  const host = document.getElementById('header-actions')
-  if (!host) return
-
-  const existing = document.getElementById('stats-toggle')
-  if (!Stats.all().length) {
-    if (existing && existing.parentNode) existing.parentNode.removeChild(existing)
-    return
-  }
-  if (existing) return
-
-  const button = el(
-    'button',
-    {
-      type: 'button',
-      id: 'stats-toggle',
-      'data-action': 'stats',
-      'aria-label': 'Mis estadísticas',
-      class:
-        'inline-flex h-11 items-center justify-center gap-2 rounded border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-600 shadow-sm transition hover:border-brand-300 hover:bg-slate-50 hover:text-brand-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-slate-600 dark:hover:bg-slate-700 dark:hover:text-white',
-      on: { click: openStats },
-      kids: [icon('chart', 'h-5 w-5 shrink-0'), el('span', { class: 'hidden sm:inline', text: 'Estadísticas' })],
-    },
-  )
-
-  host.appendChild(button)
-}
-
 const showSetup = () => {
-  renderHeaderStatsButton()
   showScreen('screen-setup')
   // An exam in progress survives a reload; the setup offers to resume it.
   const resume = ExamSession.load()
@@ -273,7 +242,6 @@ const recordAttempt = (report, mode) => {
 }
 
 const showResults = () => {
-  renderHeaderStatsButton()
   loadChunk('results')
     .then(({ mount: mountResults }) => {
       showScreen('screen-results')
@@ -340,6 +308,7 @@ const interceptPdfLinks = () => {
 const boot = () => {
   openOffline()
   showSetup()
+  openStatsFromHash()
   interceptPdfLinks()
 
   const toggle = document.getElementById('theme-toggle')
@@ -376,6 +345,17 @@ function openOffline () {
     .catch(() => {})
 }
 window.addEventListener('hashchange', openOffline)
+
+// The stats link is plain markup in the shared header, so it also exists on the
+// generated study pages. There it navigates back to the app with #estadisticas;
+// here the app turns that hash into the stats dialog.
+const STATS_HASH = '#estadisticas'
+function openStatsFromHash () {
+  if ((window.location?.hash || '') !== STATS_HASH) return
+  if (window.history?.replaceState) window.history.replaceState(null, '', window.location.pathname + window.location.search)
+  openStats()
+}
+window.addEventListener('hashchange', openStatsFromHash)
 
 // The catalogue is static and small: a service worker keeps it usable in a
 // gym or a changing room with no signal. Navigation stays network-first, so a

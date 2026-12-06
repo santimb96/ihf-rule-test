@@ -157,6 +157,24 @@ html.dark .size-active .text-slate-500 {
   to { opacity: 1; transform: translateY(0); }
 }
 
+/* Soft light behind the hero copy: depth without a coloured box-shadow glow. */
+.hero-glow {
+  background: radial-gradient(130% 120% at 15% 0%, rgba(96, 134, 255, 0.32), transparent 55%);
+}
+
+/* Header "Contenido" dropdown: native <details> swaps instantly, so the panel
+   fades and drops in from its top-right corner. Re-runs on every open because
+   the panel is display:none while the details is closed. */
+@keyframes menu-in {
+  from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+details[data-content-menu][open] > .content-menu {
+  animation: menu-in 0.16s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  transform-origin: top right;
+}
+
 /* Notched phones: viewport-fit=cover lets the hero and the sticky CTA reach
    the screen edges, so the shell keeps its content inside the safe area. */
 body {
@@ -229,12 +247,12 @@ html.dark .app-mark {
   }
 }
 
-/* --- mobile setup shell -------------------------------------------------
-   Below the desktop breakpoint the setup reads as a phone app: the static
-   hero runs edge to edge and meets one white sheet with a straight edge, the
-   numbered sections share that surface, and the actions live in a floating
-   island at the bottom. Desktop keeps the original two-column hero-card
-   stack and summary bar. */
+/* --- setup shell --------------------------------------------------------
+   The hero hands off to one white sheet: the numbered sections share that
+   single surface and are separated by rules, not by independent cards. On
+   phones the sheet is edge to edge; on desktop it spans the content column.
+   The actions live in a floating island on phones and as the sheet footer on
+   desktop. */
 .setup-sheet {
   position: relative;
   display: flow-root;
@@ -246,20 +264,96 @@ html.dark .setup-sheet {
   background: #111827;
 }
 
+/* The setup reads as one tall white surface: drop the page's bottom padding
+   and the footer's gap so the sheet runs all the way to the footer. */
+#app:has(#screen-setup:not(.hidden)) main {
+  padding-bottom: 0;
+}
+
+#app:has(#screen-setup:not(.hidden)) footer {
+  margin-top: 0;
+}
+
 @media (min-width: 640px) {
   .setup-sheet {
     margin-inline: -1.5rem;
   }
 }
 
+/* Contextual notice (resume prompt) rides the same sheet: full width, flat,
+   a light amber wash and one rule below, never a floating card. */
+.setup-sheet > .setup-notice {
+  margin: 0;
+  padding: 1.25rem 1rem;
+  border: 0;
+  border-bottom: 1px solid #fcd34d;
+  border-radius: 0;
+  background: #fffbeb;
+  box-shadow: none;
+}
+
+html.dark .setup-sheet > .setup-notice {
+  border-bottom-color: #78350f;
+  background: rgba(120, 53, 15, 0.16);
+}
+
+@media (min-width: 640px) {
+  .setup-sheet > .setup-notice {
+    padding: 1.5rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .setup-sheet > .setup-notice {
+    padding: 1.75rem 1.5rem;
+  }
+}
+
 @media (min-width: 1024px) {
   .setup-sheet {
     margin-inline: 0;
-    background: transparent;
+    border-top: 1px solid #e2e8f0;
+    background: #fff;
   }
 
   html.dark .setup-sheet {
+    border-top-color: #1f2937;
+    background: #111827;
+  }
+
+  .setup-sheet > .setup-card {
+    margin-top: 0;
+    padding: 1.75rem 1.5rem;
+    border: 0;
+    border-radius: 0;
     background: transparent;
+    box-shadow: none;
+  }
+
+  .setup-sheet > .setup-card + .setup-card,
+  .setup-sheet > .setup-summary + .setup-card {
+    border-top: 1px solid #e2e8f0;
+  }
+
+  html.dark .setup-sheet > .setup-card + .setup-card,
+  html.dark .setup-sheet > .setup-summary + .setup-card {
+    border-top-color: #1f2937;
+  }
+
+  .setup-sheet > .setup-summary {
+    margin-top: 0;
+    padding: 1.75rem 1.5rem;
+    border: 0;
+    border-top: 1px solid #e2e8f0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  html.dark .setup-sheet > .setup-summary {
+    border-top-color: #1f2937;
   }
 }
 
@@ -273,7 +367,8 @@ html.dark .setup-sheet {
     box-shadow: none;
   }
 
-  .setup-sheet > .setup-card + .setup-card {
+  .setup-sheet > .setup-card + .setup-card,
+  .setup-sheet > .setup-summary + .setup-card {
     border-top: 1px solid #e2e8f0;
   }
 
@@ -281,7 +376,8 @@ html.dark .setup-sheet {
     background: transparent !important;
   }
 
-  html.dark .setup-sheet > .setup-card + .setup-card {
+  html.dark .setup-sheet > .setup-card + .setup-card,
+  html.dark .setup-sheet > .setup-summary + .setup-card {
     border-top-color: #1f2937;
   }
 }
@@ -439,6 +535,21 @@ html.dark .setup-island__menu {
   background: #111827;
 }
 
+/* The phone content menu opens from the island button: the scrim fades while
+   the centred panel scales up a touch instead of popping into place. */
+@keyframes island-menu-in {
+  from { opacity: 0; transform: translate(-50%, -50%) scale(0.96); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+
+.setup-island__details[open] > .setup-island__menu {
+  animation: island-menu-in 0.18s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+.setup-island__details[open] > .setup-island__scrim {
+  animation: screen-fade-in 0.16s ease both;
+}
+
 .setup-island__menu-head {
   display: flex;
   align-items: center;
@@ -503,6 +614,16 @@ html.dark .dialog-close:active {
   }
 }
 
+/* Stats header: the chart tile, the title block and the close share one
+   vertical centre instead of the tile hanging from the eyebrow line. */
+#stats-dialog .dialog-header {
+  align-items: center;
+}
+
+#stats-dialog .dialog-header .dialog-close {
+  margin-top: 0;
+}
+
 body.setup-modal-open {
   overflow: hidden;
 }
@@ -547,13 +668,13 @@ html.dark .setup-island__menu-rule {
 /* The island is fixed over the whole setup page, so the footer needs room to
    scroll clear of it. Scoped to the setup screen: the study pages share #app
    but never carry the island. */
-@media (max-width: 1023px) {
+@media (max-width: 767px) {
   #app:has(#screen-setup:not(.hidden)):has(.setup-island:not(.is-hidden)) {
     padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
   }
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 768px) {
   .setup-island {
     display: none;
   }

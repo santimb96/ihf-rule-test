@@ -392,10 +392,20 @@ const courtArt = `<div class="pointer-events-none absolute -right-20 top-1/2 hid
 // Study heroes carry their single most useful fact in it.
 const heroPillCheck = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m5 13 4 4L19 7"/></svg>'
 
-const pageHeader = ({ title, meta, pill, links }) => `      <header class="relative mt-5 overflow-hidden rounded-md bg-gradient-to-br from-brand-950 via-brand-900 to-brand-700 p-6 text-white shadow-lift sm:p-8">
+const heroGlow = '<div class="hero-glow pointer-events-none absolute inset-0" aria-hidden="true"></div>'
+
+// Tint the phrase that ties the study page back to the app hero's gold accent.
+const accentTitle = (title, accent) => {
+  const safe = escapeHtml(title)
+  const needle = accent ? escapeHtml(accent) : ''
+  return needle && safe.includes(needle) ? safe.replace(needle, `<span class="text-accent-300">${needle}</span>`) : safe
+}
+
+const pageHeader = ({ title, meta, pill, links, accent }) => `      <header class="relative mt-5 overflow-hidden rounded-md bg-gradient-to-br from-brand-950 via-brand-900 to-brand-700 p-6 text-white shadow-lift sm:p-8">
+        ${heroGlow}
         ${courtArt}
         <div class="relative max-w-3xl">
-          <h1 class="font-display text-3xl font-bold leading-tight text-balance sm:text-4xl">${escapeHtml(title)}</h1>
+          <h1 class="font-display text-4xl font-bold leading-[1.05] text-balance sm:text-5xl">${accentTitle(title, accent)}</h1>
           ${meta ? `<p class="mt-4 max-w-xl text-sm leading-relaxed text-brand-100/90 sm:text-base">${meta}</p>` : ''}
           ${pill ? `<p class="mt-6 inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3.5 py-1.5 text-xs font-medium text-white/90 sm:text-sm">
             <span class="h-3.5 w-3.5 shrink-0 text-accent-300">${heroPillCheck}</span>
@@ -1250,6 +1260,7 @@ export const buildPages = ({ data, rules, site, shell }) => {
         body: `${breadcrumb([{ href: '/', label: 'Inicio' }, { href: '/temas/', label: 'Temas' }])}
 ${pageHeader({
     title: 'Temas del catálogo IHF',
+    accent: 'Temas',
     meta: `${data.questions.length} preguntas del catálogo oficial IHF (ed. julio 2025), repartidas en ${data.topics.length} bloques temáticos, con la respuesta correcta y las directrices que la justifican.`,
     pill: 'Una o varias respuestas correctas por pregunta',
     links: [testAction],
@@ -1363,6 +1374,7 @@ ${questions.map((question) => questionItem(question, rules)).join('\n')}
         body: `${breadcrumb([{ href: '/', label: 'Inicio' }, { href: '/reglas/', label: 'Reglas' }])}
 ${pageHeader({
     title: 'Reglas de Juego IHF',
+    accent: 'Reglas de Juego',
     meta: `${escapeHtml(rules.meta.source)}. ${Object.keys(rules.paragraphs).length} párrafos en ${ruleChapters.length} reglas, con las directrices y aclaraciones oficiales.`,
     pill: 'Texto oficial párrafo a párrafo, con sus directrices',
     links: [
@@ -1538,6 +1550,7 @@ ${aside({
         body: `${breadcrumb(crumb)}
 ${pageHeader({
     title: 'Aclaraciones a las Reglas de Juego IHF',
+    accent: 'Aclaraciones',
     meta: `${escapeHtml(rules.meta.source)} · ${official} aclaraciones oficiales`,
     pill: 'Interpretación oficial de las Reglas de Juego',
     links: [

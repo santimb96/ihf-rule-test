@@ -507,7 +507,7 @@ export const open = ({ onStart, onClose } = {}) => {
             class: blockToggleClass(false),
             on: { click: () => setExpanded(entry, !entry.expanded) },
           },
-          el('span', { class: blockBadgeClass, text: topic.id === 'SAR' ? 'ZC' : topic.id }),
+          el('span', { class: blockBadgeClass, text: topic.id }),
           el(
             'span',
             { class: 'min-w-0 flex-1' },
