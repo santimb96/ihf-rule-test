@@ -110,6 +110,60 @@ test('rule pages carry the official paragraphs verbatim', () => {
   }
 })
 
+const descriptionOf = (page) => page.html.match(/<meta name="description" content="([^"]+)">/)?.[1] || ''
+
+test('counts agree with their noun', () => {
+  for (const page of built.pages) {
+    assert.doesNotMatch(page.html, /\b1 (párrafos|directrices)\b/, `${page.route}: singular count`)
+  }
+})
+
+test('topic descriptions carry the rules their questions cite', () => {
+  const tails = new Set()
+  for (const topic of data.topics) {
+    const route = `/temas/${slugify(`${topic.id} ${topic.label}`)}/`
+    const page = built.pages.find((candidate) => candidate.route === route)
+    const description = descriptionOf(page)
+    assert.ok(description.startsWith(`${topic.label}:`), `${route}: label first`)
+
+    const questions = data.questions.filter((question) => question.topic === topic.id)
+    assert.ok(description.includes(`${questions.length} preguntas`), `${route}: count`)
+
+    const chapters = [
+      ...new Set(
+        questions
+          .map((question) => String(question.rules || '').match(/^(\d+)(?:[.:]|$)/)?.[1])
+          .filter(Boolean),
+      ),
+    ]
+    if (chapters.length && chapters.length <= 4) {
+      for (const chapter of chapters) {
+        assert.ok(new RegExp(`\\b${chapter}\\b`).test(description), `${route}: cites rule ${chapter}`)
+      }
+    } else if (chapters.length > 4) {
+      assert.ok(description.includes(`${chapters.length} reglas distintas`), `${route}: cites the rule tally`)
+    }
+    tails.add(description.slice(topic.label.length))
+  }
+  assert.equal(tails.size, data.topics.length, 'every topic meta says something of its own')
+})
+
+test('rule descriptions name their paragraph span and agree in number', () => {
+  for (const chapter of [7, 18]) {
+    const page = built.pages.find((candidate) => candidate.route === `/reglas/${chapter}/`)
+    const keys = Object.keys(rules.paragraphs).filter((key) => Number(key.split(':')[0]) === chapter)
+    const description = descriptionOf(page)
+    assert.ok(
+      description.includes(`Regla ${chapter}: ${keys.length} párrafos (${keys[0]}–${keys.at(-1)})`),
+      `reglas/${chapter}: ${description}`,
+    )
+  }
+  assert.ok(
+    descriptionOf(built.pages.find((candidate) => candidate.route === '/reglas/7/')).includes('1 directriz.'),
+    'a single guideline stays singular',
+  )
+})
+
 test('the rule index names what each paragraph is about', () => {
   for (const chapter of [8, 4]) {
     const page = built.pages.find((candidate) => candidate.route === `/reglas/${chapter}/`)
@@ -400,6 +454,19 @@ test('apartados glued inside a paragraph are split like the PDF', () => {
     !/<p[^>]*>[^<]*\bB2\. [A-ZÁÉÍÓÚÑÜ]/.test(page.html),
     'no apartado marker survives inside a paragraph',
   )
+})
+
+test('the home description sells the site and the notice lives in one place', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8')
+  const description = html.match(/<meta name="description" content="([^"]+)">/)?.[1] || ''
+  assert.ok(description.length >= 80 && description.length <= 160, `description is ${description.length} chars`)
+  assert.match(description, /\d{3} preguntas/, 'it names the size of the catalogue')
+  assert.ok(!/vinculaci[oó]n/i.test(description), 'the legal notice does not open the search snippet')
+
+  // One visible line in the footer and one machine-readable field for schema.
+  // The header used to repeat it too, which is the sentence that read as filler.
+  assert.equal((html.match(/vinculación con la IHF/g) || []).length, 2, 'notice count')
+  assert.ok(!html.includes('sin vinculación con IHF/RFEBM'), 'the header badge does not repeat it')
 })
 
 test('the header offers a Contenido menu with the three sections', () => {

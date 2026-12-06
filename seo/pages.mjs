@@ -45,6 +45,16 @@ const clip = (value, max) => {
   return `${(boundary > 0 ? cut.slice(0, boundary) : cut).trimEnd()}…`
 }
 
+// Spanish agreement for the generated pages. "1 directrices" or "1 párrafos"
+// is the kind of slip that makes a whole template read like a machine wrote
+// it, and it ships in meta descriptions, so the count and the noun travel
+// together here instead of being concatenated at each call site.
+const plural = (count, singular, pluralForm) => `${count} ${count === 1 ? singular : pluralForm}`
+
+// "1", "2 y 3", "1, 2 y 3" — a citation list that still reads inside a meta tag.
+const listEs = (items) =>
+  items.length <= 1 ? String(items[0] ?? '') : `${items.slice(0, -1).join(', ')} y ${items.at(-1)}`
+
 // The official clarification titles ship in caps ("EJECUCIÓN DEL GOLPE FRANCO
 // … (2:4-6)") and read as a gray wall in a 15rem column. The article keeps them
 // verbatim; the index lowercases them for scanning, keeps the acronyms, and
@@ -1231,14 +1241,18 @@ export const buildPages = ({ data, rules, site, shell }) => {
     route: `/temas/${slugify(`${topic.id} ${topic.label}`)}/`,
     label: topic.label,
     topic,
-    meta: `${counts[topic.id] || 0} preguntas`,
+    meta: plural(counts[topic.id] || 0, 'pregunta', 'preguntas'),
   }))
 
   const chapterEntries = ruleChapters.map((chapter) => ({
     route: `/reglas/${chapter}/`,
     label: `Regla ${chapter}`,
     chapter,
-    meta: `${Object.keys(rules.paragraphs).filter((key) => Number(key.split(':')[0]) === chapter).length} párrafos`,
+    meta: plural(
+      Object.keys(rules.paragraphs).filter((key) => Number(key.split(':')[0]) === chapter).length,
+      'párrafo',
+      'párrafos',
+    ),
   }))
 
   const testAction = `<a class="${primaryClass}" href="/">Prepara tu test de reglas de juego</a>`
@@ -1247,7 +1261,7 @@ export const buildPages = ({ data, rules, site, shell }) => {
   {
     const canonical = new URL('/temas/', site).href
     const title = 'Temas del catálogo IHF · Test de reglas'
-    const description = `${data.topics.length} bloques temáticos del catálogo oficial IHF (ed. julio 2025) con sus preguntas, respuestas correctas y directrices.`
+    const description = `${plural(data.topics.length, 'bloque temático', 'bloques temáticos')} del catálogo oficial IHF (ed. julio 2025) con sus preguntas, respuestas correctas y directrices.`
     pages.push({
       route: '/temas/',
       lastmod: today,
@@ -1261,7 +1275,7 @@ export const buildPages = ({ data, rules, site, shell }) => {
 ${pageHeader({
     title: 'Temas del catálogo IHF',
     accent: 'Temas',
-    meta: `${data.questions.length} preguntas del catálogo oficial IHF (ed. julio 2025), repartidas en ${data.topics.length} bloques temáticos, con la respuesta correcta y las directrices que la justifican.`,
+    meta: `${plural(data.questions.length, 'pregunta', 'preguntas')} del catálogo oficial IHF (ed. julio 2025), repartidas en ${plural(data.topics.length, 'bloque temático', 'bloques temáticos')}, con la respuesta correcta y las directrices que la justifican.`,
     pill: 'Una o varias respuestas correctas por pregunta',
     links: [testAction],
   })}
@@ -1289,10 +1303,28 @@ ${topicEntries
     const count = questions.length
     const canonical = new URL(entry.route, site).href
     const title = `${clip(topic.label, 44)} · Catálogo IHF`
-    const description = clip(
-      `${topic.label}: ${count} preguntas del catálogo oficial IHF (ed. julio 2025) con la respuesta correcta y las directrices que la justifican.`,
-      158,
-    )
+    // These 19 pages used to share one sentence and differ only by their label,
+    // which is exactly the near-duplicate the search engine rewrites for you.
+    // The rules a topic's answers actually cite are the one fact that belongs
+    // to this topic alone, so the description is built from them.
+    const citedChapters = [
+      ...new Set(
+        questions
+          .map((question) => String(question.rules || '').match(/^(\d+)(?:[.:]|$)/)?.[1])
+          .filter(Boolean),
+      ),
+    ].sort((a, b) => Number(a) - Number(b))
+    const citedPhrase =
+      citedChapters.length === 0
+        ? 'las aclaraciones oficiales'
+        : citedChapters.length <= 4
+          ? `${citedChapters.length === 1 ? 'la regla' : 'las reglas'} ${listEs(citedChapters)}`
+          : `${citedChapters.length} reglas distintas`
+    const lead = `${topic.label}: ${plural(count, 'pregunta', 'preguntas')} del catálogo oficial IHF que citan ${citedPhrase}.`
+    const tail = ' Respuesta correcta y directrices.'
+    // A long topic name would clip the sentence mid-tail. The data sentence is
+    // the part that has to survive, so the tail only rides along when it fits.
+    const description = lead.length + tail.length <= 158 ? `${lead}${tail}` : clip(lead, 158)
     const pdf = pdfUrl(topic.rulesPage)
     const crumb = [
       { href: '/', label: 'Inicio' },
@@ -1329,8 +1361,11 @@ ${topicEntries
         body: `${breadcrumb(crumb)}
 ${pageHeader({
     title: topic.label,
-    meta: `${count} preguntas del catálogo oficial IHF (ed. julio 2025), con la respuesta correcta y las directrices que la justifican.`,
-    pill: `${count} preguntas con respuesta correcta y directrices`,
+    meta: `${plural(count, 'pregunta', 'preguntas')} del catálogo oficial IHF (ed. julio 2025), con la respuesta correcta y las directrices que la justifican.`,
+    pill:
+      count === 1
+        ? '1 pregunta con respuesta correcta y directrices'
+        : `${count} preguntas con respuesta correcta y directrices`,
     links,
   })}
 ${searchPanel({
@@ -1344,7 +1379,7 @@ ${searchPanel({
       <section class="mt-10" aria-labelledby="preguntas">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <h2 id="preguntas" class="${sectionTitle}">Preguntas</h2>
-          <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium tabular-nums text-slate-600 dark:bg-slate-800 dark:text-slate-300">${count} preguntas</span>
+          <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium tabular-nums text-slate-600 dark:bg-slate-800 dark:text-slate-300">${plural(count, 'pregunta', 'preguntas')}</span>
         </div>
         ${count >= 12 ? questionIndex(questions) : ''}
         <ol class="mt-4 space-y-3">
@@ -1361,7 +1396,7 @@ ${questions.map((question) => questionItem(question, rules)).join('\n')}
   {
     const canonical = new URL('/reglas/', site).href
     const title = 'Reglas de Juego IHF · Texto por regla'
-    const description = `Reglas de Juego IHF - Septiembre 2025 párrafo a párrafo: ${Object.keys(rules.paragraphs).length} párrafos en ${ruleChapters.length} reglas, con sus directrices.`
+    const description = `Reglas de Juego IHF - Septiembre 2025 párrafo a párrafo: ${plural(Object.keys(rules.paragraphs).length, 'párrafo', 'párrafos')} en ${plural(ruleChapters.length, 'regla', 'reglas')}, con sus directrices.`
     pages.push({
       route: '/reglas/',
       lastmod: rules.meta.generated,
@@ -1375,7 +1410,7 @@ ${questions.map((question) => questionItem(question, rules)).join('\n')}
 ${pageHeader({
     title: 'Reglas de Juego IHF',
     accent: 'Reglas de Juego',
-    meta: `${escapeHtml(rules.meta.source)}. ${Object.keys(rules.paragraphs).length} párrafos en ${ruleChapters.length} reglas, con las directrices y aclaraciones oficiales.`,
+    meta: `${escapeHtml(rules.meta.source)}. ${plural(Object.keys(rules.paragraphs).length, 'párrafo', 'párrafos')} en ${plural(ruleChapters.length, 'regla', 'reglas')}, con las directrices y aclaraciones oficiales.`,
     pill: 'Texto oficial párrafo a párrafo, con sus directrices',
     links: [
       testAction,
@@ -1411,8 +1446,14 @@ ${chapterEntries
     const relatedTopic = data.topics.find((topic) => topic.id === String(chapter))
     const canonical = new URL(entry.route, site).href
     const title = `Regla ${chapter} · Reglas de Juego IHF`
+    const paragraphKeys = paragraphs.map(({ key }) => key)
+    // The chapter number, its paragraph span and the true counts already tell
+    // these 18 pages apart, so the description names them instead of repeating
+    // one formula on every rule.
     const description = clip(
-      `${rules.meta.source}. Regla ${chapter}: ${paragraphs.length} párrafos${guidelines.length ? ` y ${guidelines.length} directrices` : ''}.`,
+      `${rules.meta.source}. Regla ${chapter}: ${plural(paragraphs.length, 'párrafo', 'párrafos')}${
+        paragraphKeys.length ? ` (${paragraphKeys[0]}–${paragraphKeys.at(-1)})` : ''
+      }${guidelines.length ? ` y ${plural(guidelines.length, 'directriz', 'directrices')}` : ''}.`,
       158,
     )
     const crumb = [
@@ -1439,7 +1480,7 @@ ${chapterEntries
       <section class="mt-10" aria-labelledby="directrices">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <h2 id="directrices" class="${sectionTitle}">Directrices</h2>
-          <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium tabular-nums text-slate-600 dark:bg-slate-800 dark:text-slate-300">${guidelines.length} directrices</span>
+          <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium tabular-nums text-slate-600 dark:bg-slate-800 dark:text-slate-300">${plural(guidelines.length, 'directriz', 'directrices')}</span>
         </div>
         <div class="mt-4 space-y-3">
 ${guidelines.map((block) => guideline(block, rules)).join('\n')}
@@ -1471,8 +1512,15 @@ ${guidelines.map((block) => guideline(block, rules)).join('\n')}
         body: `${breadcrumb(crumb)}
 ${pageHeader({
     title: `Regla ${chapter}`,
-    meta: `${escapeHtml(rules.meta.source)} · ${paragraphs.length} párrafos${guidelines.length ? ` · ${guidelines.length} directrices` : ''}`,
-    pill: guidelines.length ? `${guidelines.length} directrices oficiales incluidas` : 'Texto oficial párrafo a párrafo',
+    meta: `${escapeHtml(rules.meta.source)} · ${plural(paragraphs.length, 'párrafo', 'párrafos')}${
+      guidelines.length ? ` · ${plural(guidelines.length, 'directriz', 'directrices')}` : ''
+    }`,
+    pill:
+      guidelines.length === 0
+        ? 'Texto oficial párrafo a párrafo'
+        : guidelines.length === 1
+          ? '1 directriz oficial incluida'
+          : `${guidelines.length} directrices oficiales incluidas`,
     links,
   })}
 ${searchPanel({
@@ -1519,7 +1567,7 @@ ${aside({
     })
     const title = 'Aclaraciones a las Reglas de Juego IHF'
     const description = clip(
-      `${rules.meta.source}: ${official} aclaraciones oficiales sobre la interpretación de las reglas.`,
+      `${rules.meta.source}: ${plural(official, 'aclaración oficial', 'aclaraciones oficiales')} sobre la interpretación de las reglas.`,
       158,
     )
     const crumb = [
@@ -1551,7 +1599,7 @@ ${aside({
 ${pageHeader({
     title: 'Aclaraciones a las Reglas de Juego IHF',
     accent: 'Aclaraciones',
-    meta: `${escapeHtml(rules.meta.source)} · ${official} aclaraciones oficiales`,
+    meta: `${escapeHtml(rules.meta.source)} · ${plural(official, 'aclaración oficial', 'aclaraciones oficiales')}`,
     pill: 'Interpretación oficial de las Reglas de Juego',
     links: [
       testAction,
