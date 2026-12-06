@@ -54,7 +54,7 @@ test('routes are unique, directory-style and slugged', () => {
   const routes = built.pages.map((page) => page.route)
   assert.equal(new Set(routes).size, routes.length)
   for (const route of routes) {
-    assert.match(route, /^\/(temas|reglas|aclaraciones)\/([a-z0-9-]+\/)?$/, route)
+    assert.match(route, /^\/(temas|reglas|aclaraciones|terminos|cookies|privacidad)\/([a-z0-9-]+\/)?$/, route)
   }
 })
 
@@ -467,6 +467,51 @@ test('the home description sells the site and the notice lives in one place', ()
   // The header used to repeat it too, which is the sentence that read as filler.
   assert.equal((html.match(/vinculación con la IHF/g) || []).length, 2, 'notice count')
   assert.ok(!html.includes('sin vinculación con IHF/RFEBM'), 'the header badge does not repeat it')
+})
+
+test('the legal pages exist and the footer links to them', () => {
+  const routes = ['/privacidad/', '/terminos/', '/cookies/']
+  for (const route of routes) {
+    const page = built.pages.find((candidate) => candidate.route === route)
+    assert.ok(page, `${route} is generated`)
+    assert.match(page.html, /<h1[^>]*>/, `${route}: heading`)
+    assert.ok(descriptionOf(page).length <= 160, `${route}: description`)
+  }
+
+  const home = readFileSync(new URL('../index.html', import.meta.url), 'utf8')
+  assert.match(
+    home,
+    /<p class="footer-copy[^>]*>Privacidad: tus datos se quedan en tu navegador\. <a[^>]+href="\/privacidad\/"/,
+    'the footer keeps the one-line summary and links to the policy',
+  )
+  const columnStart = home.indexOf('>Proyecto</h2>')
+  assert.ok(columnStart > 0, 'the footer keeps a Proyecto column')
+  const column = home.slice(columnStart, home.indexOf('</div>', columnStart))
+  for (const route of routes) {
+    const hits = column.split(`href="${route}"`).length - 1
+    assert.equal(hits, 1, `${route} lives once, inside the Proyecto column`)
+  }
+})
+
+test('the privacy page names the controller and the rights', () => {
+  const privacy = built.pages.find((candidate) => candidate.route === '/privacidad/')
+  assert.match(privacy.html, /Responsable y alcance/)
+  assert.match(privacy.html, /Santi Martínez/)
+  assert.match(privacy.html, /Agencia Española de Protección de Datos/)
+  assert.ok(privacy.html.includes('href="/cookies/"'), 'it links to the cookie notice')
+  assert.ok(privacy.html.includes('href="/terminos/"'), 'it links to the terms')
+  assert.ok(!privacy.html.includes('undefined'), 'no template placeholder leaked')
+})
+
+test('the cookie notice matches what the site does', () => {
+  const cookies = built.pages.find((candidate) => candidate.route === '/cookies/')
+  assert.match(cookies.html, /no instala cookies propias ni de terceros/)
+  assert.match(cookies.html, /almacenamiento local del navegador/)
+  assert.match(cookies.html, /Netlify/)
+
+  const terms = built.pages.find((candidate) => candidate.route === '/terminos/')
+  assert.match(terms.html, /no sustituye la formación/)
+  assert.match(terms.html, /legislación española/)
 })
 
 test('the header offers a Contenido menu with the three sections', () => {

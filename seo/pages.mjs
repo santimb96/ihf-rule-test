@@ -1224,6 +1224,266 @@ ${pageHeader({
   })
 }
 
+// --- legal pages ---------------------------------------------------------
+
+// The footer links to these two pages, so they are real URLs with the same
+// chrome as the study pages: same measure, same breakpoints, dark mode
+// included. There is no cookie table because the site sets no cookies.
+const LEGAL_UPDATED = '6 de diciembre de 2026'
+const LEGAL_UPDATED_ISO = '2026-12-06'
+
+const legalSection = ({ id, title, paragraphs = [], items = [] }) => `      <section aria-labelledby="${id}">
+        <h2 id="${id}" class="${sectionTitle}">${escapeHtml(title)}</h2>
+${paragraphs.map((paragraph) => `        <p class="mt-3 ${bodyText}">${paragraph}</p>`).join('\n')}
+${items.length ? `        <ul class="mt-3 ${bodyText} list-disc space-y-2 pl-5">
+${items.map((item) => `          <li>${item}</li>`).join('\n')}
+        </ul>` : ''}
+      </section>`
+
+const legalLink = (href, label, external = false) =>
+  `<a class="${inlineLinkClass}" href="${escapeAttribute(href)}"${external ? ' target="_blank" rel="noopener"' : ''}>${escapeHtml(label)}</a>`
+
+const legalPage = ({ site, shell, route, title, heading, description, intro, sections }) => {
+  const canonical = new URL(route, site).href
+  const crumb = [{ href: '/', label: 'Inicio' }, { href: route, label: heading }]
+  return {
+    route,
+    lastmod: LEGAL_UPDATED_ISO,
+    html: layout({
+      title,
+      description,
+      canonical,
+      shell,
+      jsonLd: [
+        breadcrumbData(site, crumb),
+        {
+          '@context': 'https://schema.org',
+          '@type': 'WebPage',
+          name: title,
+          description,
+          url: canonical,
+          inLanguage: 'es',
+          isPartOf: { '@type': 'WebSite', name: SITE_NAME, url: new URL('/', site).href },
+        },
+      ],
+      body: `${breadcrumb(crumb)}
+${pageHeader({
+    title: heading,
+    meta: intro,
+    pill: `Última revisión: ${LEGAL_UPDATED}`,
+    links: [],
+  })}
+      <div class="mt-8 space-y-8">
+${sections.map(legalSection).join('\n')}
+      </div>`,
+    }),
+  }
+}
+
+const buildLegalPages = ({ site, shell }) => {
+  const repo = 'https://github.com/santimb96/ihf-rule-test/issues'
+
+  return [
+    legalPage({
+      site,
+      shell,
+      route: '/privacidad/',
+      title: 'Privacidad · Catálogo IHF',
+      heading: 'Privacidad',
+      description:
+        'Qué datos trata Catálogo IHF, con qué base legal, cuánto tiempo los conserva y cómo ejercer tus derechos de protección de datos.',
+      intro: 'Qué datos se tratan, con qué base y cómo ejercer tus derechos.',
+      sections: [
+        {
+          id: 'responsable-y-alcance',
+          title: 'Responsable y alcance',
+          paragraphs: [
+            `Catálogo IHF es un proyecto personal de estudio creado y mantenido por Santi Martínez. Para cualquier cuestión sobre datos personales puedes abrir una issue en el ${legalLink(repo, 'repositorio del proyecto', true)}.`,
+            'El sitio no tiene registro, formularios de contacto, boletines ni áreas privadas: no existe ningún canal por el que envíes datos personales al proyecto.',
+          ],
+        },
+        {
+          id: 'que-datos-se-tratan',
+          title: 'Qué datos se tratan',
+          paragraphs: ['El sitio no recibe ni almacena datos personales en servidores propios. Conviene distinguir tres tratamientos:'],
+          items: [
+            'Tu progreso, tus estadísticas y tus preferencias se guardan en el almacenamiento local de tu navegador. No viajan a ningún servidor y desaparecen cuando borras los datos del sitio.',
+            'El alojamiento registra datos técnicos de la conexión, como la dirección IP, el agente de usuario y la fecha, en sus logs de acceso.',
+            'Si abres un enlace externo, el servicio de destino trata tus datos según sus propias políticas.',
+          ],
+        },
+        {
+          id: 'para-que-y-con-que-base-legal',
+          title: 'Para qué y con qué base legal',
+          paragraphs: [
+            'El almacenamiento local es técnico y necesario para prestarte el servicio que pides, recordar tus tests y tus preferencias, así que se ampara en la ejecución de ese servicio y no requiere consentimiento.',
+            'Los registros del alojamiento se tratan por interés legítimo en mantener el sitio disponible y protegido frente a abusos.',
+            'No hay perfilado, publicidad, cesión comercial ni decisiones automatizadas.',
+          ],
+        },
+        {
+          id: 'cuanto-tiempo',
+          title: 'Cuánto tiempo',
+          paragraphs: [
+            'Lo que está en tu navegador se conserva hasta que lo borras; el histórico guarda los 200 intentos más recientes. Los logs del alojamiento se conservan según la política de Netlify.',
+          ],
+        },
+        {
+          id: 'destinatarios-y-transferencias',
+          title: 'Destinatarios y transferencias',
+          paragraphs: [
+            `El único proveedor que interviene es Netlify, que aloja y sirve el sitio. Netlify puede tratar datos fuera del Espacio Económico Europeo, y su ${legalLink('https://www.netlify.com/privacy/', 'política de privacidad', true)} describe las garantías que aplica a esas transferencias.`,
+            'No se ceden datos a terceros con fines comerciales ni se venden.',
+          ],
+        },
+        {
+          id: 'tus-derechos',
+          title: 'Tus derechos',
+          paragraphs: [
+            `Puedes ejercer los derechos de acceso, rectificación, supresión, oposición, limitación del tratamiento y portabilidad. Lo que está en tu navegador lo controlas tú: al borrar los datos del sitio desaparece. Para los registros técnicos del alojamiento puedes escribir a través del ${legalLink(repo, 'repositorio del proyecto', true)}, y se trasladará la petición a Netlify. También puedes reclamar ante la ${legalLink('https://www.aepd.es', 'Agencia Española de Protección de Datos', true)}.`,
+          ],
+        },
+        {
+          id: 'cookies-y-terminos',
+          title: 'Cookies y condiciones',
+          paragraphs: [
+            `Este sitio no usa cookies; el detalle técnico de lo que se guarda en tu navegador está en el ${legalLink('/cookies/', 'aviso de cookies y datos')}, y las reglas de uso en los ${legalLink('/terminos/', 'términos de uso')}.`,
+          ],
+        },
+        {
+          id: 'cambios',
+          title: 'Cambios',
+          paragraphs: [
+            'Si cambia lo que se trata o cómo se trata, esta página lo reflejará y se actualizará la fecha de revisión que figura al principio.',
+          ],
+        },
+      ],
+    }),
+    legalPage({
+      site,
+      shell,
+      route: '/terminos/',
+      title: 'Términos de uso · Catálogo IHF',
+      heading: 'Términos de uso',
+      description:
+        'Condiciones de uso de Catálogo IHF: herramienta gratuita de estudio, contenido de la IHF, uso personal y sin garantía de resultados.',
+      intro: 'Las condiciones de uso de este sitio de estudio independiente.',
+      sections: [
+        {
+          id: 'que-es-este-sitio',
+          title: 'Qué es este sitio',
+          paragraphs: [
+            'Catálogo IHF es una herramienta gratuita de estudio para preparar los catálogos de preguntas de las Reglas de Juego de la IHF. Puedes usarla sin registro y sin instalar nada: los tests, el reglamento y las estadísticas funcionan en tu navegador.',
+            'No es un servicio oficial de la IHF ni de ninguna federación, y no sustituye la formación, los cursos ni la interpretación oficial del reglamento.',
+          ],
+        },
+        {
+          id: 'contenido-de-la-ihf',
+          title: 'Contenido de la IHF',
+          paragraphs: [
+            'Las preguntas, las Reglas de Juego y las aclaraciones son de la IHF y se reproducen aquí con fines de estudio e información. Las marcas y los nombres pertenecen a sus titulares, y este sitio no reclama ningún derecho sobre ellos.',
+            'El uso previsto es personal y de estudio. No se autoriza la reventa del contenido, su publicación como material propio ni su extracción masiva.',
+          ],
+        },
+        {
+          id: 'uso-aceptable',
+          title: 'Uso aceptable',
+          paragraphs: [
+            'Puedes usar el sitio para estudiar y compartir sus enlaces. No puedes intentar interrumpirlo, alterarlo, acceder a partes que no están publicadas, automatizar descargas masivas ni presentarlo como formación oficial.',
+          ],
+        },
+        {
+          id: 'exactitud-y-garantias',
+          title: 'Exactitud y garantías',
+          paragraphs: [
+            'El texto de las preguntas y del reglamento se copia de los documentos publicados por la IHF. La transcripción puede contener errores o quedar desfasada cuando la IHF publique una edición nueva, y en caso de duda prevalece el documento oficial.',
+            'El sitio se ofrece tal cual, sin garantía de disponibilidad, de resultados en un examen ni de ausencia de errores.',
+          ],
+        },
+        {
+          id: 'enlaces-externos',
+          title: 'Enlaces externos',
+          paragraphs: [
+            'El sitio enlaza a GitHub, Ko-fi, Netlify y smartinezdev.com. Esos servicios tienen sus propias condiciones y políticas, y no se responde por su contenido.',
+          ],
+        },
+        {
+          id: 'cambios',
+          title: 'Cambios',
+          paragraphs: [
+            'El sitio, el catálogo y estos términos pueden cambiar. La fecha de la última revisión aparece al principio de la página, y seguir usando el sitio después de un cambio supone aceptar la versión vigente.',
+          ],
+        },
+        {
+          id: 'legislacion-y-contacto',
+          title: 'Legislación y contacto',
+          paragraphs: [
+            `Estos términos se rigen por la legislación española. Para cualquier duda puedes abrir una issue en el ${legalLink(repo, 'repositorio del proyecto', true)}. Nada de lo anterior limita los derechos que la ley reconozca a las personas consumidoras.`,
+          ],
+        },
+      ],
+    }),
+    legalPage({
+      site,
+      shell,
+      route: '/cookies/',
+      title: 'Cookies y datos · Catálogo IHF',
+      heading: 'Cookies y datos',
+      description:
+        'Catálogo IHF no usa cookies ni analítica. Esto es lo que se guarda en tu navegador, lo que registra el alojamiento y cómo ejercer tus derechos.',
+      intro: 'Qué se guarda en tu navegador y qué registra el alojamiento.',
+      sections: [
+        {
+          id: 'no-usamos-cookies',
+          title: 'No usamos cookies',
+          paragraphs: [
+            'Este sitio no instala cookies propias ni de terceros. No hay analítica, píxeles de seguimiento ni publicidad, así que no verás un banner de cookies.',
+          ],
+        },
+        {
+          id: 'lo-que-se-guarda-en-tu-navegador',
+          title: 'Lo que se guarda en tu navegador',
+          paragraphs: [
+            'El progreso, las estadísticas y las preferencias (como el tema o la última modalidad) se guardan en el almacenamiento local del navegador. No son cookies, no viajan al servidor y no los puede leer nadie más que este sitio en tu propio navegador.',
+            'Ese almacenamiento es técnico y necesario para recordar tus tests, por lo que no requiere consentimiento. Puedes borrarlo desde el diálogo de estadísticas, con el borrado en dos pasos, o desde los ajustes de tu navegador.',
+            'Si descargas el catálogo para usarlo sin conexión, el navegador guarda además los archivos del sitio en su caché, y puedes eliminarlos borrando los datos del sitio.',
+          ],
+        },
+        {
+          id: 'que-registra-el-alojamiento',
+          title: 'Qué registra el alojamiento',
+          paragraphs: [
+            `El sitio se aloja en Netlify. Como cualquier servidor, registra datos técnicos de la conexión (dirección IP, agente de usuario, cabeceras y fecha) en sus logs de acceso para servir el sitio y protegerlo de abusos. Puedes consultar cómo lo trata en la ${legalLink('https://www.netlify.com/privacy/', 'política de privacidad de Netlify', true)}.`,
+            'Este sitio no recibe ni conserva copia de esos registros.',
+          ],
+        },
+        {
+          id: 'enlaces-externos',
+          title: 'Enlaces externos',
+          paragraphs: [
+            'Los PDF del reglamento se sirven desde este mismo dominio. Al abrir Ko-fi, GitHub o smartinezdev.com sales del sitio y se aplican sus propias políticas de cookies y privacidad.',
+          ],
+        },
+        {
+          id: 'tus-derechos',
+          title: 'Tus derechos',
+          paragraphs: [
+            'El Reglamento General de Protección de Datos te reconoce los derechos de acceso, rectificación, supresión, oposición, limitación del tratamiento y portabilidad. Lo que está en tu navegador lo controlas tú: al borrar los datos del sitio desaparece.',
+            `Para los registros técnicos del alojamiento puedes escribir a través del ${legalLink(repo, 'repositorio del proyecto', true)}, y se trasladará la petición a Netlify. También puedes reclamar ante la ${legalLink('https://www.aepd.es', 'Agencia Española de Protección de Datos', true)}.`,
+          ],
+        },
+        {
+          id: 'cambios',
+          title: 'Cambios',
+          paragraphs: [
+            'Si el sitio incorpora en el futuro cookies o analítica, esta página lo explicará antes de activarlas y pedirá el consentimiento que corresponda. La fecha de la última revisión aparece al principio.',
+          ],
+        },
+      ],
+    }),
+  ]
+}
+
 // --- pages ---------------------------------------------------------------
 
 export const buildPages = ({ data, rules, site, shell }) => {
@@ -1632,6 +1892,8 @@ ${aside({
       }),
     })
   }
+
+  pages.push(...buildLegalPages({ site, shell }))
 
   const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">

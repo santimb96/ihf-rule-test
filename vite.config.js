@@ -144,7 +144,7 @@ const seoPagesDev = () => {
           return
         }
 
-        if (!/^\/(temas|reglas|aclaraciones)(\/|$)/.test(pathname)) return next()
+        if (!/^\/(temas|reglas|aclaraciones|terminos|cookies|privacidad)(\/|$)/.test(pathname)) return next()
 
         // Directory-style URLs: /reglas/12 redirects to /reglas/12/ so relative
         // URLs inside the page cannot resolve against the wrong directory.
