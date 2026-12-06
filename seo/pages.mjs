@@ -873,7 +873,7 @@ const renderStatement = (text, rules) =>
       const items = block.items
         .map(
           (item) => `                <li class="grid grid-cols-[1.25rem_minmax(0,1fr)] gap-x-2 sm:grid-cols-[1.5rem_minmax(0,1fr)]">
-                  <span class="font-mono text-xs font-semibold tabular-nums leading-7 text-slate-400 dark:text-slate-500">${escapeHtml(item.marker)}</span>
+                  <span class="font-mono text-xs font-semibold tabular-nums leading-7 text-slate-500 dark:text-slate-400">${escapeHtml(item.marker)}</span>
                   <span class="text-pretty text-[15px] leading-7 text-slate-700 dark:text-slate-300 sm:text-base sm:leading-7">${linkifyReferences(item.text, rules)}</span>
                 </li>`,
         )

@@ -3,12 +3,19 @@
    The legacy format hint is rejected by some browsers, and a rewritten URL is
    one more thing that can go stale between dev and build. These two faces live
    in /public/fonts with a stable, versioned URL and the standard `woff2`
-   format, so dev, preview and preprod load exactly the same file. */
+   format, so dev, preview and preprod load exactly the same file.
+
+   `font-display: optional` and not `swap`: the two faces are preloaded, so a fast
+   connection paints them on the first visit anyway. On a slow one, `swap` would
+   repaint the whole page when they finally arrive, and Lighthouse measured that
+   as a 0.08 layout shift on the long rule and clarification pages. `optional`
+   lets the browser keep the system face for that visit instead of moving the
+   text the reader is already on. */
 @font-face {
   font-family: 'Inter';
   font-style: normal;
   font-weight: 100 900;
-  font-display: swap;
+  font-display: optional;
   src: url('/fonts/inter-latin-var.woff2') format('woff2');
 }
 
@@ -16,6 +23,6 @@
   font-family: 'Google Sans Flex';
   font-style: normal;
   font-weight: 100 900;
-  font-display: swap;
+  font-display: optional;
   src: url('/fonts/google-sans-flex-latin-var.woff2') format('woff2');
 }
