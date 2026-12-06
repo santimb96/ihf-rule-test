@@ -1243,12 +1243,12 @@ ${items.map((item) => `          <li>${item}</li>`).join('\n')}
 const legalLink = (href, label, external = false) =>
   `<a class="${inlineLinkClass}" href="${escapeAttribute(href)}"${external ? ' target="_blank" rel="noopener"' : ''}>${escapeHtml(label)}</a>`
 
-const legalPage = ({ site, shell, route, title, heading, description, intro, sections }) => {
+const legalPage = ({ site, shell, lastmod, route, title, heading, description, intro, sections }) => {
   const canonical = new URL(route, site).href
   const crumb = [{ href: '/', label: 'Inicio' }, { href: route, label: heading }]
   return {
     route,
-    lastmod: LEGAL_UPDATED_ISO,
+    lastmod,
     html: layout({
       title,
       description,
@@ -1280,13 +1280,17 @@ ${sections.map(legalSection).join('\n')}
   }
 }
 
-const buildLegalPages = ({ site, shell }) => {
+const buildLegalPages = ({ site, shell, lastmod }) => {
   const repo = 'https://github.com/santimb96/ihf-rule-test/issues'
+  // Git gives the real date; the hand constant is the fallback for a build with
+  // no history to read.
+  const pageLastmod = lastmod || LEGAL_UPDATED_ISO
 
   return [
     legalPage({
       site,
       shell,
+      lastmod: pageLastmod,
       route: '/privacidad/',
       title: 'Privacidad · Catálogo IHF',
       heading: 'Privacidad',
@@ -1362,6 +1366,7 @@ const buildLegalPages = ({ site, shell }) => {
     legalPage({
       site,
       shell,
+      lastmod: pageLastmod,
       route: '/terminos/',
       title: 'Términos de uso · Catálogo IHF',
       heading: 'Términos de uso',
@@ -1426,6 +1431,7 @@ const buildLegalPages = ({ site, shell }) => {
     legalPage({
       site,
       shell,
+      lastmod: pageLastmod,
       route: '/cookies/',
       title: 'Cookies y datos · Catálogo IHF',
       heading: 'Cookies y datos',
@@ -1486,12 +1492,20 @@ const buildLegalPages = ({ site, shell }) => {
 
 // --- pages ---------------------------------------------------------------
 
-export const buildPages = ({ data, rules, site, shell }) => {
+export const buildPages = ({ data, rules, site, shell, lastmod }) => {
   const counts = countByTopic(data.questions)
   configureCatalogue({ meta: data.meta, topics: data.topics, counts })
 
   const pages = []
-  const today = data.meta.generated
+  // The caller dates the sitemap from git; the dataset date is the fallback so a
+  // build without history behaves exactly as before.
+  const updated = {
+    home: lastmod?.home || data.meta.generated,
+    topics: lastmod?.topics || data.meta.generated,
+    rules: lastmod?.rules || rules.meta.generated,
+    clarifications: lastmod?.clarifications || rules.meta.generated,
+    legal: lastmod?.legal || null,
+  }
   const ruleChapters = [...new Set(Object.keys(rules.paragraphs).map((key) => Number(key.split(':')[0])))].sort(
     (a, b) => a - b,
   )
@@ -1524,7 +1538,7 @@ export const buildPages = ({ data, rules, site, shell }) => {
     const description = `${plural(data.topics.length, 'bloque temático', 'bloques temáticos')} del catálogo oficial IHF (ed. julio 2025) con sus preguntas, respuestas correctas y directrices.`
     pages.push({
       route: '/temas/',
-      lastmod: today,
+      lastmod: updated.topics,
       html: layout({
         title,
         description,
@@ -1598,7 +1612,10 @@ ${topicEntries
 
     pages.push({
       route: entry.route,
-      lastmod: today,
+      lastmod: updated.topics,
+      // The page title clips a long topic so it fits the SERP; the index keeps
+      // the whole name.
+      label: topic.label,
       html: layout({
         title,
         description,
@@ -1659,7 +1676,7 @@ ${questions.map((question) => questionItem(question, rules)).join('\n')}
     const description = `Reglas de Juego IHF - Septiembre 2025 párrafo a párrafo: ${plural(Object.keys(rules.paragraphs).length, 'párrafo', 'párrafos')} en ${plural(ruleChapters.length, 'regla', 'reglas')}, con sus directrices.`
     pages.push({
       route: '/reglas/',
-      lastmod: rules.meta.generated,
+      lastmod: updated.rules,
       html: layout({
         title,
         description,
@@ -1750,7 +1767,8 @@ ${guidelines.map((block) => guideline(block, rules)).join('\n')}
 
     pages.push({
       route: entry.route,
-      lastmod: rules.meta.generated,
+      lastmod: updated.rules,
+      label: entry.label,
       html: layout({
         title,
         description,
@@ -1837,7 +1855,7 @@ ${aside({
     ]
     pages.push({
       route,
-      lastmod: rules.meta.generated,
+      lastmod: updated.clarifications,
       html: layout({
         title,
         description,
@@ -1893,13 +1911,13 @@ ${aside({
     })
   }
 
-  pages.push(...buildLegalPages({ site, shell }))
+  pages.push(...buildLegalPages({ site, shell, lastmod: updated.legal }))
 
   const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>${home}</loc>
-    <lastmod>${today}</lastmod>
+    <lastmod>${updated.home}</lastmod>
   </url>
 ${pages
     .map(

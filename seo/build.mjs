@@ -13,6 +13,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { buildPages, buildNotFound, buildSearchIndex } from './pages.mjs'
 import { buildManifest } from './offline.mjs'
+import { buildLlmsTxt, buildSecurityTxt } from './discovery.mjs'
+import { pageLastmods } from './lastmod.mjs'
 
 const root = process.cwd()
 const dist = path.join(root, 'dist')
@@ -72,6 +74,7 @@ const { pages, sitemap } = buildPages({
   rules,
   site,
   shell: { head, header, footer, ogImage },
+  lastmod: pageLastmods({ cwd: root, data, rules }),
 })
 
 for (const page of pages) {
@@ -125,6 +128,17 @@ const manifest = buildManifest({
 })
 fs.writeFileSync(path.join(dist, 'sw-manifest.json'), JSON.stringify(manifest))
 
+// Machine-only files land last: they are for crawlers, so they stay out of the
+// offline download whose manifest was just measured.
+fs.writeFileSync(path.join(dist, 'llms.txt'), buildLlmsTxt({ site, home: { route: '/', html: indexHtml }, pages }))
+
+const securityTxt = buildSecurityTxt({ site })
+fs.mkdirSync(path.join(dist, '.well-known'), { recursive: true })
+fs.writeFileSync(path.join(dist, '.well-known', 'security.txt'), securityTxt)
+// RFC 9116 keeps the root copy for legacy consumers, and it survives a deploy
+// that drops dot-directories on the way to the host.
+fs.writeFileSync(path.join(dist, 'security.txt'), securityTxt)
+
 console.log(
-  `seo: ${pages.length} pages written, ${urls} URLs in sitemap.xml, ${Object.values(search).flat().length} search entries, ${manifest.urls.length} offline URLs`,
+  `seo: ${pages.length} pages written, ${urls} URLs in sitemap.xml, ${Object.values(search).flat().length} search entries, ${manifest.urls.length} offline URLs, llms.txt + security.txt`,
 )

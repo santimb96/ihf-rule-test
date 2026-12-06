@@ -1,4 +1,49 @@
+# Crawl policy for catalogoihf.netlify.app
+#
+# The site exists to be read: it publishes the IHF rules and the question
+# catalogue, so search engines and the answer engines built on them are welcome.
+# The AI groups below say that on purpose. Without them every AI crawler inherits
+# the wildcard group, and a future line added there would silently change what
+# those crawlers may fetch. robots.txt is the only crawl control the vendors
+# document; /llms.txt is an index for tools, not a rule.
+#
+# /search/ is the one path left out: it holds JSON indexes, never a page.
+
 User-agent: *
+Allow: /
+Disallow: /search/
+
+# OpenAI: OAI-SearchBot and ChatGPT-User put pages into answers, GPTBot trains
+# the models. All three are allowed.
+User-agent: GPTBot
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /search/
+
+# Anthropic
+User-agent: ClaudeBot
+User-agent: Claude-SearchBot
+User-agent: Claude-User
+Allow: /
+Disallow: /search/
+
+# Perplexity
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+Allow: /
+Disallow: /search/
+
+# Google-Extended and Applebot-Extended are not crawlers: they are the tokens that
+# decide whether already-crawled content trains the models.
+User-agent: Google-Extended
+User-agent: Applebot-Extended
+Allow: /
+Disallow: /search/
+
+# Common Crawl feeds many training sets. Meta runs its own index.
+User-agent: CCBot
+User-agent: Meta-ExternalAgent
 Allow: /
 Disallow: /search/
 
