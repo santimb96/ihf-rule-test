@@ -23,7 +23,7 @@ export const open = (options) => {
 
   const page = pageOf(url)
   const file = decodeFileName(url)
-  const isRules = /reglas de juego|rules of game/i.test(file)
+  const isRules = /reglamento|reglas de juego|rules of game/i.test(file)
   const heading = (page || isRules) ? 'Reglas de Juego' : title || file.replace(/\.pdf$/i, '')
   const subtitle = file + (page ? ` · página ${page}` : '')
 

@@ -73,7 +73,7 @@ const expectSharedSurface = (data, label) => {
 
 test('el cierre del visor PDF comparte la línea de centros con el título y con "Abrir en pestaña"', async ({ page }) => {
   await page.goto('/')
-  await page.locator('a[href*="Reglas%20de%20Juego"]').first().click()
+  await page.locator('footer a[href$=".pdf"]').first().click()
   await expect(page.locator('#pdf-dialog')).toBeVisible()
 
   const data = await readHeader(page, {
@@ -95,7 +95,7 @@ test('el cierre del visor PDF comparte la línea de centros con el título y con
 
 test('el cierre del visor PDF deja el disco y el anillo dentro del padding', async ({ page }) => {
   await page.goto('/')
-  await page.locator('a[href*="Reglas%20de%20Juego"]').first().click()
+  await page.locator('footer a[href$=".pdf"]').first().click()
   await expect(page.locator('#pdf-dialog')).toBeVisible()
 
   const data = await readHeader(page, {

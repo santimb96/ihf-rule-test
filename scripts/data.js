@@ -1,4 +1,4 @@
-const RULES_PDF = 'documents/Reglas de Juego (Septiembre 2025) Web.pdf'
+const RULES_PDF = 'documents/reglamento.pdf'
 
 // Chapter starts for references that are not plain rule paragraphs.
 const SPECIAL_PAGES = [
