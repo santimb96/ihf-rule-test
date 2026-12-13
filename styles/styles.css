@@ -1113,6 +1113,44 @@ body[data-exam='on'] footer a[href^='documents/'] {
   min-height: 0;
 }
 
+/* Reading size: the official prose scales through a variable set on <html>, so
+   the typeface, the 62/70ch measure and the layout rhythm stay untouched. `md`
+   is the shipped size; `sm`/`lg` come from the hero control and persist in
+   localStorage. Rem values keep the browser's own font-size setting honest. */
+.study-page {
+  --study-reading-size: 0.9375rem;
+  --study-reading-leading: 1.75;
+}
+
+@media (min-width: 40rem) {
+  .study-page {
+    --study-reading-size: 1rem;
+  }
+}
+
+html.study-page[data-reading='sm'] {
+  --study-reading-size: 0.875rem;
+}
+
+html.study-page[data-reading='lg'] {
+  --study-reading-size: 1.0625rem;
+}
+
+@media (min-width: 40rem) {
+  html.study-page[data-reading='sm'] {
+    --study-reading-size: 0.9375rem;
+  }
+
+  html.study-page[data-reading='lg'] {
+    --study-reading-size: 1.125rem;
+  }
+}
+
+.study-page .study-prose {
+  font-size: var(--study-reading-size);
+  line-height: var(--study-reading-leading);
+}
+
 /* Anchor targets land below the sticky browser chrome instead of underneath
    it, and long pages jump smoothly between a rule and its clarifications. */
 .study-page [id] {

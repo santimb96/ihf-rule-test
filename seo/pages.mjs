@@ -82,7 +82,9 @@ const indexTitle = (title) => {
 // reference alone ("8:1") cannot, so the entry borrows the paragraph's own
 // opening words: the colon-led heading plus the first item ("Está permitido:
 // utilizar la mano abierta…"), or its first clause when there is no heading.
-const paragraphExcerpt = (text, reference, max = 52) => {
+// It is a scanning cue, not a second copy: one short clause tells 7:1 from 7:2,
+// and every extra word competes with the official text sitting next to it.
+const paragraphExcerpt = (text, reference, max = 34) => {
   const raw = String(text)
   const body = raw.startsWith(reference) ? raw.slice(reference.length) : raw
   const collapsed = body.replace(/\s+/g, ' ').trim()
@@ -109,6 +111,10 @@ const THEME_BOOTSTRAP = `    if (localStorage.getItem('theme') === 'dark') {
       document.documentElement.classList.remove('dark');
     } else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
       document.documentElement.classList.add('dark');
+    }
+    var readingSize = localStorage.getItem('study-text-size');
+    if (readingSize === 'sm' || readingSize === 'lg') {
+      document.documentElement.setAttribute('data-reading', readingSize);
     }`
 
 const THEME_TOGGLE = `    (function () {
@@ -119,6 +125,32 @@ const THEME_TOGGLE = `    (function () {
         localStorage.setItem('theme', dark ? 'dark' : 'light');
         button.setAttribute('aria-pressed', dark ? 'true' : 'false');
         button.setAttribute('aria-label', dark ? 'Activar tema claro' : 'Activar tema oscuro');
+      });
+    }());`
+
+// The reading control only exists on the pages that carry official prose. It
+// writes one attribute on <html>; the size change is pure CSS, so the page never
+// reflows from JavaScript.
+const READING_TOGGLE = `    (function () {
+      var root = document.documentElement;
+      var control = document.querySelector('[data-reading-control]');
+      if (!control) return;
+      var buttons = Array.prototype.slice.call(control.querySelectorAll('[data-reading-set]'));
+      var apply = function (size) {
+        if (size !== 'sm' && size !== 'lg') size = 'md';
+        if (size === 'md') root.removeAttribute('data-reading');
+        else root.setAttribute('data-reading', size);
+        buttons.forEach(function (button) {
+          button.setAttribute('aria-pressed', button.getAttribute('data-reading-set') === size ? 'true' : 'false');
+        });
+      };
+      apply(localStorage.getItem('study-text-size') || 'md');
+      buttons.forEach(function (button) {
+        button.addEventListener('click', function () {
+          var size = button.getAttribute('data-reading-set');
+          apply(size);
+          localStorage.setItem('study-text-size', size);
+        });
       });
     }());`
 
@@ -345,8 +377,10 @@ const secondaryClass = `inline-flex items-center justify-center gap-2 rounded bo
 const inlineLinkClass =
   'rounded font-medium text-brand-700 underline decoration-brand-300 decoration-1 underline-offset-2 transition hover:text-brand-600 hover:decoration-brand-500 dark:text-brand-300 dark:decoration-brand-700 dark:hover:text-brand-200'
 
+// `study-prose` is the hook the reading-size control scales; the utilities stay
+// as the fallback for engines without the custom property.
 const bodyText =
-  'max-w-[62ch] text-pretty text-[15px] leading-7 text-slate-700 dark:text-slate-300 sm:text-base sm:leading-7'
+  'max-w-[62ch] text-pretty text-[15px] leading-7 text-slate-700 dark:text-slate-300 sm:text-base sm:leading-7 study-prose'
 
 const mutedText = 'text-[13px] leading-6 text-slate-500 dark:text-slate-400'
 
@@ -363,6 +397,11 @@ const chevronLeft = (className = 'h-4 w-4') =>
 
 const checkIcon = (className = 'h-3.5 w-3.5') =>
   svg('<path fill-rule="evenodd" d="M16.7 5.3a1 1 0 0 1 0 1.4l-7.5 7.5a1 1 0 0 1-1.4 0l-3.5-3.5a1 1 0 1 1 1.4-1.4l2.8 2.79 6.8-6.8a1 1 0 0 1 1.4 0Z" clip-rule="evenodd"/>', className)
+
+// Marks a link that leaves the page, so a short "Página 25" label still says
+// "opens the rulebook PDF in a new tab" without spelling it out every time.
+const externalIcon = (className = 'h-3 w-3') =>
+  svg('<path fill-rule="evenodd" d="M5.22 14.78a.75.75 0 0 0 1.06 0l7.22-7.22v5.69a.75.75 0 0 0 1.5 0v-7.5a.75.75 0 0 0-.75-.75h-7.5a.75.75 0 0 0 0 1.5h5.69l-7.22 7.22a.75.75 0 0 0 0 1.06Z" clip-rule="evenodd"/>', className)
 
 // --- page chrome ---------------------------------------------------------
 
@@ -404,6 +443,21 @@ const heroPillCheck = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor
 
 const heroGlow = '<div class="hero-glow pointer-events-none absolute inset-0" aria-hidden="true"></div>'
 
+// Reading-size control: three states (`sm`/`md`/`lg`) that scale the official
+// prose through CSS variables. The typeface and the column measure stay as they
+// are; the choice persists in localStorage next to the theme.
+const readingButton = (value, label, text) =>
+  `<button type="button" data-reading-set="${value}" aria-pressed="${value === 'md' ? 'true' : 'false'}" aria-label="${escapeAttribute(label)}" class="inline-flex h-11 min-w-11 items-center justify-center rounded-full px-2 text-sm font-semibold text-white/80 transition hover:bg-white/10 aria-pressed:bg-white aria-pressed:text-brand-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">${text}</button>`
+
+const readingControl = `<div class="mt-6 flex flex-wrap items-center gap-3">
+            <span id="reading-size-label" class="text-xs font-medium text-brand-100/90">Tamaño del texto</span>
+            <div role="group" aria-labelledby="reading-size-label" data-reading-control class="inline-flex items-center gap-0.5 rounded-full border border-white/25 bg-white/10 p-0.5">
+              ${readingButton('sm', 'Texto más pequeño', 'A−')}
+              ${readingButton('md', 'Texto normal', 'A')}
+              ${readingButton('lg', 'Texto más grande', 'A+')}
+            </div>
+          </div>`
+
 // Tint the phrase that ties the study page back to the app hero's gold accent.
 const accentTitle = (title, accent) => {
   const safe = escapeHtml(title)
@@ -411,7 +465,7 @@ const accentTitle = (title, accent) => {
   return needle && safe.includes(needle) ? safe.replace(needle, `<span class="text-accent-300">${needle}</span>`) : safe
 }
 
-const pageHeader = ({ title, meta, pill, links, accent }) => `      <header class="relative mt-5 overflow-hidden rounded-md bg-gradient-to-br from-brand-950 via-brand-900 to-brand-700 p-6 text-white shadow-lift sm:p-8">
+const pageHeader = ({ title, meta, pill, links, accent, reading = false }) => `      <header class="relative mt-5 overflow-hidden rounded-md bg-gradient-to-br from-brand-950 via-brand-900 to-brand-700 p-6 text-white shadow-lift sm:p-8">
         ${heroGlow}
         ${courtArt}
         <div class="relative max-w-3xl">
@@ -421,6 +475,7 @@ const pageHeader = ({ title, meta, pill, links, accent }) => `      <header clas
             <span class="h-3.5 w-3.5 shrink-0 text-accent-300">${heroPillCheck}</span>
             ${escapeHtml(pill)}
           </p>` : ''}
+          ${reading ? readingControl : ''}
         </div>
       </header>
       ${links.length ? `<div class="mt-5">${actions(links)}</div>` : ''}`
@@ -596,9 +651,12 @@ const linkifyReferences = (text, rules) => {
   return output + escapeHtml(text.slice(last))
 }
 
+// One source link per block, short enough not to read as a sentence between two
+// clauses. The full meaning ("PDF, nueva pestaña") moves to the accessible name,
+// and the icon tells sighted readers what the label cannot.
 const pageLink = (page, className = mutedText) =>
   page
-    ? `\n          <a class="mt-3 inline-flex items-center gap-1.5 rounded underline decoration-slate-300 decoration-1 underline-offset-4 transition hover:text-brand-700 hover:decoration-brand-400 dark:decoration-slate-600 dark:hover:text-brand-300 ${className} ${focusRing}" href="${escapeAttribute(pdfUrl(page))}" target="_blank" rel="noopener">Página ${escapeHtml(page)} de las Reglas de Juego</a>`
+    ? `\n          <a class="inline-flex min-h-6 items-center gap-1 rounded underline decoration-slate-300 decoration-1 underline-offset-4 transition hover:text-brand-700 hover:decoration-brand-400 dark:decoration-slate-600 dark:hover:text-brand-300 ${className} ${focusRing}" href="${escapeAttribute(pdfUrl(page))}" target="_blank" rel="noopener" aria-label="Página ${escapeHtml(String(page))} de las Reglas de Juego (PDF, se abre en una pestaña nueva)">Página ${escapeHtml(String(page))}${externalIcon()}</a>`
     : ''
 
 // Official paragraphs often inline an enumeration ("…cuando: a. …; b. …"). Read
@@ -874,7 +932,7 @@ const renderStatement = (text, rules) =>
         .map(
           (item) => `                <li class="grid grid-cols-[1.25rem_minmax(0,1fr)] gap-x-2 sm:grid-cols-[1.5rem_minmax(0,1fr)]">
                   <span class="font-mono text-xs font-semibold tabular-nums leading-7 text-slate-500 dark:text-slate-400">${escapeHtml(item.marker)}</span>
-                  <span class="text-pretty text-[15px] leading-7 text-slate-700 dark:text-slate-300 sm:text-base sm:leading-7">${linkifyReferences(item.text, rules)}</span>
+                  <span class="study-prose text-pretty text-[15px] leading-7 text-slate-700 dark:text-slate-300 sm:text-base sm:leading-7">${linkifyReferences(item.text, rules)}</span>
                 </li>`,
         )
         .join('\n')
@@ -889,7 +947,7 @@ ${items}
 const indexPill = (href, label) => `<li><a class="inline-flex h-9 min-w-[36px] items-center justify-center rounded bg-slate-100 px-2 text-xs font-bold tabular-nums text-slate-600 transition hover:bg-brand-100 hover:text-brand-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-brand-900/40 dark:hover:text-brand-200 ${focusRing}" href="${escapeAttribute(href)}">${escapeHtml(label)}</a></li>`
 
 const questionIndex = (questions) => `<details class="group mt-4 rounded-md border border-slate-200 bg-white px-4 py-3 shadow-card dark:border-slate-800">
-          <summary class="flex min-h-6 cursor-pointer list-none items-center gap-2 rounded text-sm font-semibold text-slate-700 dark:text-slate-200 ${focusRing} [&::-webkit-details-marker]:hidden">
+          <summary class="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded text-sm font-semibold text-slate-700 dark:text-slate-200 ${focusRing} [&::-webkit-details-marker]:hidden">
             <span>Índice de preguntas</span>
             <span class="text-slate-400 transition group-open:rotate-90 dark:text-slate-500">${chevronRight()}</span>
           </summary>
@@ -909,7 +967,7 @@ const searchPanel = ({ id, label, hint, index, placeholder, filter = '' }) => ` 
       </section>`
 
 const backToTop = `<p class="mt-8">
-          <a class="inline-flex min-h-6 items-center gap-2 rounded text-[13px] text-slate-500 transition hover:text-brand-700 dark:text-slate-400 dark:hover:text-brand-300 ${focusRing}" href="#main">${chevronLeft('h-3.5 w-3.5 rotate-90')} Volver arriba</a>
+          <a class="inline-flex min-h-11 items-center gap-2 rounded text-[13px] text-slate-500 transition hover:text-brand-700 dark:text-slate-400 dark:hover:text-brand-300 ${focusRing}" href="#main">${chevronLeft('h-3.5 w-3.5 rotate-90')} Volver arriba</a>
         </p>`
 
 const mobileIndex = ({ label, items }) => {
@@ -923,7 +981,7 @@ const mobileIndex = ({ label, items }) => {
   }
 
   return `<details class="group mb-8 rounded-md border border-slate-200 bg-white px-4 py-3 shadow-card dark:border-slate-800 lg:hidden">
-          <summary class="flex min-h-6 cursor-pointer list-none items-center justify-between gap-3 rounded text-sm font-semibold text-slate-700 dark:text-slate-200 ${focusRing} [&::-webkit-details-marker]:hidden">
+          <summary class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded text-sm font-semibold text-slate-700 dark:text-slate-200 ${focusRing} [&::-webkit-details-marker]:hidden">
             ${escapeHtml(label)}
             <span class="text-slate-400 transition group-open:rotate-90 dark:text-slate-500">${chevronRight()}</span>
           </summary>
@@ -1004,18 +1062,24 @@ const ruleParagraph = (key, block, rules) => {
   const { reference, body } = splitReference(key, block.text)
   const id = slugify(key)
   return `          <article id="${id}" class="rounded-md border border-slate-200 bg-white p-4 shadow-card dark:border-slate-800 sm:p-5">
-            <h2 class="font-display text-sm font-semibold tabular-nums leading-7">
-              <a class="inline-flex min-h-6 items-center rounded bg-brand-600 px-1.5 py-0.5 font-mono text-xs font-bold text-white transition hover:bg-brand-500 ${focusRing}" href="#${id}">${escapeHtml(reference)}</a>
-            </h2>
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <h2 class="font-display text-sm font-semibold tabular-nums leading-7">
+                <a class="inline-flex min-h-6 items-center rounded bg-brand-600 px-1.5 py-0.5 font-mono text-xs font-bold text-white transition hover:bg-brand-500 ${focusRing}" href="#${id}" aria-label="Párrafo ${escapeAttribute(reference)}">${escapeHtml(reference)}</a>
+              </h2>
+              ${pageLink(block.page)}
+            </div>
             <div class="mt-3 min-w-0">
-${renderStatement(body, rules)}${pageLink(block.page)}
+${renderStatement(body, rules)}
             </div>
           </article>`
 }
 
 const guideline = (block, rules) => `          <article class="rounded-md border border-slate-200 bg-white p-4 shadow-card dark:border-slate-800 sm:p-5">
-            <h3 class="max-w-[62ch] text-pretty font-display text-sm font-semibold leading-6 text-ink dark:text-slate-100">${escapeHtml(block.title)}</h3>
-            <div class="mt-3">${renderStatement(block.text, rules)}</div>${pageLink(block.page)}
+            <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+              <h3 class="max-w-[62ch] text-pretty font-display text-sm font-semibold leading-6 text-ink dark:text-slate-100">${escapeHtml(block.title)}</h3>
+              ${pageLink(block.page)}
+            </div>
+            <div class="mt-3">${renderStatement(block.text, rules)}</div>
           </article>`
 
 const clarification = (entry, rules) => {
@@ -1027,9 +1091,15 @@ const clarification = (entry, rules) => {
         <span class="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-xs font-semibold tabular-nums text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400">${escapeHtml(entry.key)}</span>
         ${escapeHtml(block.title)}
       </h2>`
+  // The source link rides with the heading, not after the prose: same placement
+  // as a rule paragraph, so the official text is the last thing the article says.
+  const header =
+    heading || block.page
+      ? `<div class="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">${heading}${pageLink(block.page)}</div>`
+      : ''
   return `          <article class="rounded-md border border-slate-200 bg-white p-4 shadow-card dark:border-slate-800 sm:p-5">
-            ${heading}
-            <div class="${fragment ? '' : 'mt-3'}">${renderStatement(body, rules)}</div>${pageLink(block.page)}
+            ${header}
+            <div class="${header ? 'mt-3' : ''}">${renderStatement(body, rules)}</div>
           </article>`
 }
 
@@ -1184,6 +1254,9 @@ ${shell.footer}
   </div>
   <script>
 ${THEME_TOGGLE}
+  </script>
+  <script>
+${READING_TOGGLE}
   </script>
   <script>
 ${HEADER_MENU}
@@ -1790,6 +1863,7 @@ ${guidelines.map((block) => guideline(block, rules)).join('\n')}
         body: `${breadcrumb(crumb)}
 ${pageHeader({
     title: `Regla ${chapter}`,
+    reading: true,
     meta: `${escapeHtml(rules.meta.source)} · ${plural(paragraphs.length, 'párrafo', 'párrafos')}${
       guidelines.length ? ` · ${plural(guidelines.length, 'directriz', 'directrices')}` : ''
     }`,
@@ -1877,6 +1951,7 @@ ${aside({
 ${pageHeader({
     title: 'Aclaraciones a las Reglas de Juego IHF',
     accent: 'Aclaraciones',
+    reading: true,
     meta: `${escapeHtml(rules.meta.source)} · ${plural(official, 'aclaración oficial', 'aclaraciones oficiales')}`,
     pill: 'Interpretación oficial de las Reglas de Juego',
     links: [
