@@ -1,5 +1,6 @@
 import { chips, rulesUrl } from './data.js'
 import { el, icon } from './render.js'
+import { setPanelOpen } from './collapse.js'
 
 const chipNode = (chip) => {
   const className =
@@ -82,7 +83,7 @@ export const create = (question, options) => {
       on: {
         click: () => {
           open = !open
-          panel.classList.toggle('open', open)
+          setPanelOpen(panel, open)
           button.setAttribute('aria-expanded', String(open))
           label.textContent = open ? 'Ocultar pista' : 'Ver pista'
           if (open) {

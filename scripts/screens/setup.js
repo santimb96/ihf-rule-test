@@ -1,5 +1,6 @@
 import { closeButton } from '../dialog.js'
 import { el, icon, append, toast } from '../render.js'
+import { setPanelOpen } from '../collapse.js'
 import { topics, poolSize, getMeta } from '../data.js'
 import { PASS_PERCENT, SUPPORTED_LENGTHS } from '../scoring.js'
 import { EXAM, formatClock, remainingSeconds } from '../timer.js'
@@ -525,7 +526,7 @@ export const mount = (node, options) => {
   )
 
   const syncTopics = () => {
-    topicsPanel.classList.toggle('open', topicsExpanded)
+    setPanelOpen(topicsPanel, topicsExpanded)
     if (topicsExpanded) topicsPanel.removeAttribute('inert')
     else topicsPanel.setAttribute('inert', '')
     topicToggle.setAttribute('aria-expanded', String(topicsExpanded))

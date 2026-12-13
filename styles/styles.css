@@ -788,6 +788,16 @@ footer p {
   overflow: hidden;
 }
 
+/* Both collapsible panels hand their open track back to the content once the
+   slide finishes (`scripts/collapse.js` adds `.settled`). Without this, the
+   `1fr` track keeps the height it resolved when the animation started: a
+   webfont swap, a re-wrap, a zoom or a text-spacing override grows the inner
+   box and `overflow: hidden` cuts the last line in half. */
+.hint-panel.open.settled,
+.setup-topics-panel.open.settled {
+  grid-template-rows: auto;
+}
+
 /* --- options ------------------------------------------------------------ */
 
 .option {
