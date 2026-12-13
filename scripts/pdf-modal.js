@@ -38,7 +38,7 @@ export const open = (options) => {
     rel: 'noopener',
     'aria-label': 'Abrir el PDF en una pestaña nueva',
     class:
-      'inline-flex h-9 shrink-0 items-center gap-1.5 rounded border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:border-brand-300 hover:bg-slate-50 hover:text-brand-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-slate-600 dark:hover:text-white',
+      'inline-flex h-11 min-w-11 shrink-0 items-center gap-1.5 rounded border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:border-brand-300 hover:bg-slate-50 hover:text-brand-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-slate-600 dark:hover:text-white',
     kids: [icon('doc', 'h-4 w-4 shrink-0'), el('span', { class: 'hidden sm:inline', text: 'Abrir en pestaña' })],
   })
 

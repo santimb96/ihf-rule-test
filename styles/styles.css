@@ -564,10 +564,11 @@ html.dark .setup-island__menu {
   height: 2.75rem;
   flex-shrink: 0;
   place-items: center;
-  padding: 0.375rem;
-  /* Pull the icon's optical edge out to the container's content edge, so the
-     close mark aligns with the title text instead of sitting ~14px inside. */
-  margin-right: -0.875rem;
+  /* The 44px hit area is the target; the painted disc is the 36px content box.
+     A 4px pull keeps the mark near the content edge without letting the hover
+     disc or the focus ring cross the header's right padding. */
+  padding: 0.25rem;
+  margin-right: -0.25rem;
   border: 0;
   border-radius: 999px;
   background-color: transparent;
@@ -583,8 +584,15 @@ html.dark .setup-island__menu {
   margin-top: -0.5rem;
 }
 
+/* Eyebrow headers stack an eyebrow, the title and a subtitle: their centre is
+   the title line's centre, so the title block, the header actions and the
+   close share one centre line instead of drifting a few pixels apart. */
+.dialog-header--eyebrow {
+  align-items: center;
+}
+
 .dialog-header--eyebrow .dialog-close {
-  margin-top: 0.5rem;
+  margin-top: 0;
 }
 
 .dialog-close:hover,
@@ -612,16 +620,6 @@ html.dark .dialog-close:active {
     padding: 0.375rem;
     background-clip: content-box;
   }
-}
-
-/* Stats header: the chart tile, the title block and the close share one
-   vertical centre instead of the tile hanging from the eyebrow line. */
-#stats-dialog .dialog-header {
-  align-items: center;
-}
-
-#stats-dialog .dialog-header .dialog-close {
-  margin-top: 0;
 }
 
 body.setup-modal-open {

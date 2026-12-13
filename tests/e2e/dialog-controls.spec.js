@@ -15,8 +15,11 @@ test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
 })
 
-const readHeader = (page, { dialog, container, anchor }) =>
-  page.evaluate(
+const readHeader = async (page, { dialog, container, anchor }) => {
+  // Two frames after insertion: the pop-in animation may still be at its start
+  // transform when the dialog becomes visible, and that scales every box.
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+  return page.evaluate(
     ({ dialog, container, anchor }) => {
       const rect = (node) => {
         const r = node.getBoundingClientRect()
@@ -50,6 +53,7 @@ const readHeader = (page, { dialog, container, anchor }) =>
     },
     { dialog, container, anchor },
   )
+}
 
 const expectSharedSurface = (data, label) => {
   expect(data.missing, `${label}: no se encontró el cierre`).toBeFalsy()
@@ -77,7 +81,6 @@ test('el cierre del visor PDF comparte la línea de centros con el título y con
     container: '#pdf-dialog .dialog-header',
     anchor: '#pdf-title',
   })
-  await page.locator('#pdf-dialog .dialog-header a').waitFor()
 
   const button = await page.evaluate(() => {
     const r = document.querySelector('#pdf-dialog .dialog-header a').getBoundingClientRect()
