@@ -14,9 +14,12 @@
   [headers.values]
     x-content-type-options = "nosniff"
     referrer-policy = "strict-origin-when-cross-origin"
-    x-frame-options = "DENY"
+    # The in-app PDF viewer frames the official PDFs, which live on this same
+    # origin. 'none' and DENY blocked that frame and left the dialog blank, so
+    # third parties stay excluded while this origin may frame its own files.
+    x-frame-options = "SAMEORIGIN"
     permissions-policy = "geolocation=(), microphone=(), camera=()"
     # The catalogue pages and the app ship inline scripts by design (theme
     # bootstrap, header menu, TOC spy), so 'unsafe-inline' stays until those
     # move to hashed files; everything else is locked to the own origin.
-    content-security-policy = "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+    content-security-policy = "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'"

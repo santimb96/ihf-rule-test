@@ -36,7 +36,35 @@ test('netlify sends the baseline security headers', () => {
   for (const header of ['content-security-policy', 'x-content-type-options', 'referrer-policy', 'x-frame-options']) {
     assert.ok(toml.includes(header), `netlify.toml declares ${header}`)
   }
-  assert.match(toml, /frame-ancestors 'none'/)
+  // The in-app PDF viewer loads the official PDFs in an iframe of this same
+  // origin. 'none' and DENY blocked that frame and left the dialog blank, so
+  // the guard stays on but allows this origin only.
+  assert.match(toml, /frame-ancestors 'self'/)
+  assert.doesNotMatch(toml, /frame-ancestors 'none'/)
+  assert.match(toml, /x-frame-options = "SAMEORIGIN"/)
+  assert.doesNotMatch(toml, /x-frame-options = "DENY"/)
+})
+
+test('the frame guard lives in the /* block and stays same-origin only', () => {
+  const toml = read('netlify.toml')
+  const blocks = toml.split('[[headers]]').slice(1)
+  const global = blocks.find((block) => block.includes('for = "/*"'))
+  assert.ok(global, 'netlify.toml keeps the /* header block')
+  assert.match(global, /frame-ancestors 'self'/)
+  assert.match(global, /x-frame-options = "SAMEORIGIN"/)
+
+  // A second block could widen the policy for the documents without touching
+  // the global one, so every frame directive in the file must stay 'self'.
+  const directives = toml.match(/frame-ancestors [^;"\n]*/g) ?? []
+  assert.deepEqual(directives, ["frame-ancestors 'self'"])
+})
+
+test('the framed PDFs are served from this origin', () => {
+  // 'self' only works while the documents stay same-origin: a CDN or a second
+  // host here would break the modal again.
+  assert.match(read('scripts/data.js'), /RULES_PDF = 'documents\/[^']+\.pdf'/)
+  assert.doesNotMatch(read('scripts/data.js'), /RULES_PDF = 'https?:\/\//)
+  assert.match(read('scripts/pdf-modal.js'), /el\('iframe', \{\s*src: url/)
 })
 
 test('the service worker ships and is registered in production only', () => {
