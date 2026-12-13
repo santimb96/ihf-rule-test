@@ -8,6 +8,16 @@
   [headers.values]
     cache-control = "public, max-age=31536000, immutable"
 
+# The home page points AI tools at the discovery files it actually serves.
+# RFC 8288 Link: sitemap.xml is the crawl index, llms.txt the AI-readable
+# summary. Both are generated into dist/ by `pnpm build`; advertising a path
+# the build does not write would break the promise, so hardening.test.mjs
+# checks every target against seo/build.mjs.
+[[headers]]
+  for = "/"
+  [headers.values]
+    Link = '</sitemap.xml>; rel="sitemap", </llms.txt>; rel="describedby"; type="text/plain"'
+
 # The HTML is regenerated on every deploy, so it always revalidates.
 [[headers]]
   for = "/*"

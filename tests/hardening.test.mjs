@@ -31,6 +31,28 @@ test('netlify caches fingerprinted assets immutably', () => {
   assert.match(toml, /max-age=31536000, immutable/)
 })
 
+test('the home page advertises the discovery files it publishes', () => {
+  const toml = read('netlify.toml')
+  const blocks = toml.split('[[headers]]').slice(1)
+  const home = blocks.find((block) => /for = "\/"/.test(block))
+  assert.ok(home, 'netlify.toml declares a header block for the home page')
+  assert.match(
+    home,
+    /Link = '<\/sitemap\.xml>; rel="sitemap", <\/llms\.txt>; rel="describedby"; type="text\/plain"'/,
+    'the home page points tools at its machine-readable files',
+  )
+
+  // The Link header must never advertise a path the build does not write.
+  // Only writeFileSync targets count: a bare string literal could be an error
+  // message and would satisfy a substring check.
+  const written = new Set(
+    [...read('seo/build.mjs').matchAll(/writeFileSync\(\s*path\.join\(\s*dist\s*,\s*'([^']+)'/g)].map(([, file]) => file),
+  )
+  for (const [, file] of home.matchAll(/<\/([^>]+)>/g)) {
+    assert.ok(written.has(file), `seo/build.mjs writes dist/${file}`)
+  }
+})
+
 test('netlify sends the baseline security headers', () => {
   const toml = read('netlify.toml')
   for (const header of ['content-security-policy', 'x-content-type-options', 'referrer-policy', 'x-frame-options']) {
