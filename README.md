@@ -4,7 +4,7 @@
   <img src="assets/promo/presentacion-horizontal.jpg" width="100%" alt="Banner de Catálogo IHF: «Prepara tu test de reglas de juego», con la pantalla de resultados de un test aprobado en escritorio y un test en curso en el móvil">
 </p>
 
-El sitio está en marcha en <https://catalogoihf.netlify.app/>.
+El sitio está en marcha en <https://reglasbalonmano.com/>.
 
 Catálogo IHF es un sitio de estudio para preparar los catálogos oficiales de
 preguntas de las Reglas de Juego de la IHF. Eliges los temas y la duración del
@@ -136,7 +136,7 @@ la RFEBM (Real Federación Española de Balonmano) ni ninguna otra institución.
 
 ## Enlaces
 
-- Sitio: <https://catalogoihf.netlify.app/>
+- Sitio: <https://reglasbalonmano.com/>
 - Código y avisos: <https://github.com/santimb96/ihf-rule-test>
 - Autor: <https://smartinezdev.com>
 - Invítame a un café: <https://ko-fi.com/smartinezdev>

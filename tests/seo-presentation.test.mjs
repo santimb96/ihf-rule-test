@@ -17,7 +17,7 @@ const readDataset = (file, key) => {
 
 const data = readDataset('data/questions.js', 'IHF_DATA')
 const rules = readDataset('data/rules.js', 'IHF_RULES')
-const site = 'https://catalogoihf.netlify.app'
+const site = 'https://reglasbalonmano.com'
 
 const shell = {
   head: '  <link rel="stylesheet" href="/assets/test.css">',

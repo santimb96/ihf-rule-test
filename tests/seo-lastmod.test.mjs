@@ -23,7 +23,7 @@ const readDataset = (file, key) => {
 
 const data = readDataset('data/questions.js', 'IHF_DATA')
 const rules = readDataset('data/rules.js', 'IHF_RULES')
-const site = 'https://catalogoihf.netlify.app'
+const site = 'https://reglasbalonmano.com'
 
 const shell = {
   head: '  <link rel="stylesheet" href="/assets/test.css">',
@@ -95,7 +95,7 @@ test('buildPages accepts the dates and writes them to the sitemap', () => {
   assert.equal(lastmodOf('/reglas/1/'), '2026-12-03')
   assert.equal(lastmodOf('/aclaraciones/'), '2026-12-02')
   assert.equal(lastmodOf('/privacidad/'), '2026-12-01')
-  assert.match(built.sitemap, /<loc>https:\/\/catalogoihf\.netlify\.app\/<\/loc>\s*<lastmod>2026-12-06<\/lastmod>/)
+  assert.match(built.sitemap, /<loc>https:\/\/reglasbalonmano\.com\/<\/loc>\s*<lastmod>2026-12-06<\/lastmod>/)
 })
 
 test('buildPages keeps its dataset dates when nobody passes overrides', () => {

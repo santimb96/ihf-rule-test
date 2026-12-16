@@ -1,4 +1,4 @@
-# Crawl policy for catalogoihf.netlify.app
+# Crawl policy for reglasbalonmano.com
 #
 # The site exists to be read: it publishes the IHF rules and the question
 # catalogue, so search engines and the answer engines built on them are welcome.
@@ -47,4 +47,4 @@ User-agent: Meta-ExternalAgent
 Allow: /
 Disallow: /search/
 
-Sitemap: https://catalogoihf.netlify.app/sitemap.xml
+Sitemap: https://reglasbalonmano.com/sitemap.xml

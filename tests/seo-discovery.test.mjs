@@ -18,7 +18,7 @@ const readDataset = (file, key) => {
 
 const data = readDataset('data/questions.js', 'IHF_DATA')
 const rules = readDataset('data/rules.js', 'IHF_RULES')
-const site = 'https://catalogoihf.netlify.app'
+const site = 'https://reglasbalonmano.com'
 
 const shell = {
   head: '  <link rel="stylesheet" href="/assets/test.css">',
@@ -80,7 +80,7 @@ test('llms.txt links every page once, from the top of the site', () => {
   }
 
   for (const [, title, url, description] of links) {
-    assert.match(url, /^https:\/\/catalogoihf\.netlify\.app\//, `${url}: absolute`)
+    assert.match(url, /^https:\/\/reglasbalonmano\.com\//, `${url}: absolute`)
     assert.ok(title.length > 0, `${url}: has a title`)
     assert.ok(description.length > 20 && description.length <= 160, `${url}: has a description`)
     assert.ok(!title.includes('undefined'), `${url}: clean title`)
@@ -128,7 +128,7 @@ test('security.txt follows RFC 9116 and never ships an expired Expires', () => {
   )
 
   assert.match(text, /^Preferred-Languages: es, en$/m)
-  assert.match(text, /^Canonical: https:\/\/catalogoihf\.netlify\.app\/\.well-known\/security\.txt$/m)
+  assert.match(text, /^Canonical: https:\/\/reglasbalonmano\.com\/\.well-known\/security\.txt$/m)
   assert.equal((text.match(/^Contact: /gm) || []).length, 1, 'one contact, not a block')
   assert.ok(!text.includes('undefined'))
 })
@@ -167,7 +167,7 @@ const robotsGroups = () =>
 test('robots.txt keeps the crawl policy that already works', () => {
   assert.match(robots, /^User-agent: \*$/m)
   assert.match(robots, /^Disallow: \/search\/$/m)
-  assert.match(robots, /^Sitemap: https:\/\/catalogoihf\.netlify\.app\/sitemap\.xml$/m)
+  assert.match(robots, /^Sitemap: https:\/\/reglasbalonmano\.com\/sitemap\.xml$/m)
   assert.ok(!/^Disallow: \/$/m.test(robots), 'the site is never closed to crawlers')
 })
 

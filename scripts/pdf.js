@@ -855,7 +855,7 @@ export const generate = async (report, config) => {
         color: C.slate,
         align: 'right',
       })
-      txt('catalogoihf.netlify.app', X1, FOOT_Y + 8.4, {
+      txt('reglasbalonmano.com', X1, FOOT_Y + 8.4, {
         size: TYPE.caption.size,
         color: C.muted,
         align: 'right',

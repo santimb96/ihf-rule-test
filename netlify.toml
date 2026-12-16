@@ -2,6 +2,14 @@
   command = "pnpm build"
   publish = "dist"
 
+# The old Netlify subdomain stays reachable for links already shared, but every
+# path moves to the custom domain so search engines consolidate on one origin.
+[[redirects]]
+  from = "https://catalogoihf.netlify.app/*"
+  to = "https://reglasbalonmano.com/:splat"
+  status = 301
+  force = true
+
 # Fingerprinted assets can be cached for a year: a new build renames them.
 [[headers]]
   for = "/assets/*"
