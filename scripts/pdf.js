@@ -369,18 +369,18 @@ export const generate = async (report, config) => {
         color: C.amber,
         charSpace: 1.2,
       })
-      display('Catálogo IHF - Test reglas de juego', X0 + 21, 23, {
+      display('Reglas de balonmano', X0 + 21, 23, {
         size: TYPE.title.size,
         color: C.white,
         charSpace: 0.2,
       })
-      txt('Test no oficial · Sin vinculación con la IHF ni la RFEBM', X0 + 21, 30.5, {
+      txt('Tests de reglas de juego - Ed. julio 2025 · Sin vinculación con la IHF ni la RFEBM', X0 + 21, 30.5, {
         size: TYPE.small.size,
         color: C.brand200,
       })
     } else {
-      display('Catálogo IHF - Test reglas de juego', X0, 11, { size: TYPE.h2.size, color: C.white })
-      txt('Test no oficial · Informe de resultados', X1, 11, {
+      display('Reglas de balonmano', X0, 11, { size: TYPE.h2.size, color: C.white })
+      txt('Tests de reglas de juego - Ed. julio 2025 · Informe de resultados', X1, 11, {
         size: TYPE.caption.size,
         color: C.brand200,
         align: 'right',
@@ -840,12 +840,12 @@ export const generate = async (report, config) => {
       doc.setLineWidth(0.3)
       doc.line(X0 + 16, FOOT_Y, X1, FOOT_Y)
       txt(
-        'Catálogo IHF - Test reglas de juego · Catálogo de preguntas IHF (ES) + Resolución de preguntas (EN), jul 2025',
+        'Reglas de balonmano · Catálogo de preguntas IHF (ES) + Resolución de preguntas (EN), ed. julio 2025',
         X0,
         FOOT_Y + 4.4,
         { size: TYPE.caption.size, color: C.muted },
       )
-      txt('Test no oficial · Sin vinculación con la IHF, la RFEBM ni otras instituciones.', X0, FOOT_Y + 8.4, {
+      txt('Tests de reglas de juego - Ed. julio 2025 · Sin vinculación con la IHF, la RFEBM ni otras instituciones.', X0, FOOT_Y + 8.4, {
         size: TYPE.caption.size,
         color: C.muted,
       })

@@ -1,12 +1,12 @@
-# Catálogo IHF · Test de reglas de juego
+# Reglas de balonmano · Tests de reglas de juego
 
 <p align="center">
-  <img src="assets/promo/presentacion-horizontal.jpg" width="100%" alt="Banner de Catálogo IHF: «Prepara tu test de reglas de juego», con la pantalla de resultados de un test aprobado en escritorio y un test en curso en el móvil">
+  <img src="assets/promo/presentacion-horizontal.jpg" width="100%" alt="Banner de Reglas de balonmano: «Prepara tu test de reglas de juego», con la pantalla de resultados de un test aprobado en escritorio y un test en curso en el móvil">
 </p>
 
 El sitio está en marcha en <https://reglasbalonmano.com/>.
 
-Catálogo IHF es un sitio de estudio para preparar los catálogos oficiales de
+Reglas de balonmano es un sitio de estudio para preparar los catálogos oficiales de
 preguntas de las Reglas de Juego de la IHF. Eliges los temas y la duración del
 test, respondes, consultas en cada pregunta la directriz del reglamento en la que
 se basa esa respuesta, ves si apruebas con un 80 % o más y descargas un informe

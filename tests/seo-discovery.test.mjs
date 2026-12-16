@@ -22,7 +22,7 @@ const site = 'https://reglasbalonmano.com'
 
 const shell = {
   head: '  <link rel="stylesheet" href="/assets/test.css">',
-  header: '<header><a href="/">Catálogo IHF</a></header>',
+  header: '<header><a href="/">Reglas de balonmano</a></header>',
   footer: '<footer>Proyecto independiente</footer>',
   ogImage: `${site}/assets/og-image.png`,
 }
@@ -35,7 +35,7 @@ const linksOf = (text) => [...text.matchAll(/^- \[([^\]]+)\]\(([^)]+)\): (.+)$/g
 test('llms.txt opens with a title, a summary and no markup', () => {
   const text = buildLlmsTxt({ site, home, pages: built.pages })
 
-  assert.match(text, /^# Catálogo IHF/)
+  assert.match(text, /^# Reglas de balonmano/)
   assert.match(text, /\n> \S/, 'a blockquote summary follows the title')
   assert.ok(!/<[a-z][^>]*>/i.test(text), 'llms.txt is prose, never HTML')
   assert.ok(!text.includes('undefined'), 'no template placeholder leaked')

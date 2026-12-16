@@ -21,7 +21,7 @@ const site = 'https://reglasbalonmano.com'
 
 const shell = {
   head: '  <link rel="stylesheet" href="/assets/test.css">',
-  header: '<header><a href="/">Catálogo IHF</a></header>',
+  header: '<header><a href="/">Reglas de balonmano</a></header>',
   footer: '<footer>Proyecto independiente</footer>',
   ogImage: `${site}/assets/og-image.png`,
 }

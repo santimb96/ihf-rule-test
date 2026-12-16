@@ -18,7 +18,7 @@
 
 import { chips, configureCatalogue, rulesUrl } from '../scripts/data.js'
 
-const SITE_NAME = 'Catálogo IHF · Test no oficial'
+const SITE_NAME = 'Reglas de balonmano'
 
 const escapeHtml = (value) =>
   String(value)
@@ -1288,7 +1288,7 @@ ${pageHeader({
       </div>`
 
   return layout({
-    title: 'Página no encontrada · Catálogo IHF',
+    title: 'Página no encontrada · Reglas de balonmano',
     description: 'La página que buscas no existe. Vuelve al catálogo de preguntas de las Reglas de Juego IHF.',
     canonical,
     robots: 'noindex, follow',
@@ -1365,17 +1365,17 @@ const buildLegalPages = ({ site, shell, lastmod }) => {
       shell,
       lastmod: pageLastmod,
       route: '/privacidad/',
-      title: 'Privacidad · Catálogo IHF',
+      title: 'Privacidad · Reglas de balonmano',
       heading: 'Privacidad',
       description:
-        'Qué datos trata Catálogo IHF, con qué base legal, cuánto tiempo los conserva y cómo ejercer tus derechos de protección de datos.',
+        'Qué datos trata Reglas de balonmano, con qué base legal, cuánto tiempo los conserva y cómo ejercer tus derechos de protección de datos.',
       intro: 'Qué datos se tratan, con qué base y cómo ejercer tus derechos.',
       sections: [
         {
           id: 'responsable-y-alcance',
           title: 'Responsable y alcance',
           paragraphs: [
-            `Catálogo IHF es un proyecto personal de estudio creado y mantenido por Santi Martínez. Para cualquier cuestión sobre datos personales puedes abrir una issue en el ${legalLink(repo, 'repositorio del proyecto', true)}.`,
+            `Reglas de balonmano es un proyecto personal de estudio creado y mantenido por Santi Martínez. Para cualquier cuestión sobre datos personales puedes abrir una issue en el ${legalLink(repo, 'repositorio del proyecto', true)}.`,
             'El sitio no tiene registro, formularios de contacto, boletines ni áreas privadas: no existe ningún canal por el que envíes datos personales al proyecto.',
           ],
         },
@@ -1441,17 +1441,17 @@ const buildLegalPages = ({ site, shell, lastmod }) => {
       shell,
       lastmod: pageLastmod,
       route: '/terminos/',
-      title: 'Términos de uso · Catálogo IHF',
+      title: 'Términos de uso · Reglas de balonmano',
       heading: 'Términos de uso',
       description:
-        'Condiciones de uso de Catálogo IHF: herramienta gratuita de estudio, contenido de la IHF, uso personal y sin garantía de resultados.',
+        'Condiciones de uso de Reglas de balonmano: herramienta gratuita de estudio, contenido de la IHF, uso personal y sin garantía de resultados.',
       intro: 'Las condiciones de uso de este sitio de estudio independiente.',
       sections: [
         {
           id: 'que-es-este-sitio',
           title: 'Qué es este sitio',
           paragraphs: [
-            'Catálogo IHF es una herramienta gratuita de estudio para preparar los catálogos de preguntas de las Reglas de Juego de la IHF. Puedes usarla sin registro y sin instalar nada: los tests, el reglamento y las estadísticas funcionan en tu navegador.',
+            'Reglas de balonmano es una herramienta gratuita de estudio para preparar los catálogos de preguntas de las Reglas de Juego de la IHF. Puedes usarla sin registro y sin instalar nada: los tests, el reglamento y las estadísticas funcionan en tu navegador.',
             'No es un servicio oficial de la IHF ni de ninguna federación, y no sustituye la formación, los cursos ni la interpretación oficial del reglamento.',
           ],
         },
@@ -1506,10 +1506,10 @@ const buildLegalPages = ({ site, shell, lastmod }) => {
       shell,
       lastmod: pageLastmod,
       route: '/cookies/',
-      title: 'Cookies y datos · Catálogo IHF',
+      title: 'Cookies y datos · Reglas de balonmano',
       heading: 'Cookies y datos',
       description:
-        'Catálogo IHF no usa cookies ni analítica. Esto es lo que se guarda en tu navegador, lo que registra el alojamiento y cómo ejercer tus derechos.',
+        'Reglas de balonmano no usa cookies ni analítica. Esto es lo que se guarda en tu navegador, lo que registra el alojamiento y cómo ejercer tus derechos.',
       intro: 'Qué se guarda en tu navegador y qué registra el alojamiento.',
       sections: [
         {
@@ -1607,7 +1607,7 @@ export const buildPages = ({ data, rules, site, shell, lastmod }) => {
   // --- topic hub --------------------------------------------------------
   {
     const canonical = new URL('/temas/', site).href
-    const title = 'Temas del catálogo IHF · Test de reglas'
+    const title = 'Temas y preguntas · Reglas de balonmano'
     const description = `${plural(data.topics.length, 'bloque temático', 'bloques temáticos')} del catálogo oficial IHF (ed. julio 2025) con sus preguntas, respuestas correctas y directrices.`
     pages.push({
       route: '/temas/',
@@ -1620,7 +1620,7 @@ export const buildPages = ({ data, rules, site, shell, lastmod }) => {
         jsonLd: [breadcrumbData(site, [{ href: '/', label: 'Inicio' }, { href: '/temas/', label: 'Temas' }])],
         body: `${breadcrumb([{ href: '/', label: 'Inicio' }, { href: '/temas/', label: 'Temas' }])}
 ${pageHeader({
-    title: 'Temas del catálogo IHF',
+    title: 'Temas y preguntas',
     accent: 'Temas',
     meta: `${plural(data.questions.length, 'pregunta', 'preguntas')} del catálogo oficial IHF (ed. julio 2025), repartidas en ${plural(data.topics.length, 'bloque temático', 'bloques temáticos')}, con la respuesta correcta y las directrices que la justifican.`,
     pill: 'Una o varias respuestas correctas por pregunta',
@@ -1649,7 +1649,7 @@ ${topicEntries
     const questions = data.questions.filter((question) => question.topic === topic.id)
     const count = questions.length
     const canonical = new URL(entry.route, site).href
-    const title = `${clip(topic.label, 44)} · Catálogo IHF`
+    const title = `${clip(topic.label, 38)} · Reglas de balonmano`
     // These 19 pages used to share one sentence and differ only by their label,
     // which is exactly the near-duplicate the search engine rewrites for you.
     // The rules a topic's answers actually cite are the one fact that belongs
