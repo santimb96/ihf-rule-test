@@ -25,6 +25,33 @@ test('annotation tags are dropped from every real question', () => {
   }
 })
 
+test('numeric labels use the home screen display face', () => {
+  const css = read('styles/styles.css')
+  assert.match(css, /\.tabular-nums\s*\{[^}]*font-family:\s*'Google Sans Flex'/)
+  for (const file of ['scripts/custom-test.js', 'scripts/screens/setup.js', 'scripts/hint.js']) {
+    assert.ok(!read(file).includes('font-mono'), `${file}: no monospace numeric labels`)
+  }
+})
+
+test('old topic URLs redirect permanently to /temas/preguntas/', () => {
+  const toml = read('netlify.toml')
+  assert.match(
+    toml,
+    /from = "\/temas\/:slug"[\s\S]*?to = "\/temas\/preguntas\/:slug\/"[\s\S]*?status = 301/,
+    'Netlify redirects the old topic path with a 301',
+  )
+  const vercel = JSON.parse(read('vercel.json'))
+  assert.ok(
+    vercel.redirects.some(
+      (rule) =>
+        rule.source === '/temas/:slug' &&
+        rule.destination === '/temas/preguntas/:slug/' &&
+        rule.permanent === true,
+    ),
+    'Vercel redirects the old topic path with a 301',
+  )
+})
+
 test('netlify caches fingerprinted assets immutably', () => {
   const toml = read('netlify.toml')
   assert.match(toml, /for = "\/assets\/\*"/)

@@ -365,7 +365,7 @@ export const mount = (node, options) => {
 
   // Rule codes read as codes, not as counters, so they ship in the data face.
   const chipBadge = (on) =>
-    `grid h-8 min-w-8 shrink-0 place-items-center rounded border px-1.5 font-mono text-xs font-semibold tabular-nums transition ${on ? 'border-brand-200 bg-brand-50 text-brand-700 dark:border-brand-700 dark:bg-brand-900/60 dark:text-brand-200' : 'border-slate-200 bg-slate-50 text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400'}`
+    `grid h-8 min-w-8 shrink-0 place-items-center rounded border px-1.5 font-display text-xs font-semibold tabular-nums transition ${on ? 'border-brand-200 bg-brand-50 text-brand-700 dark:border-brand-700 dark:bg-brand-900/60 dark:text-brand-200' : 'border-slate-200 bg-slate-50 text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400'}`
 
   const chipCheck = (on) =>
     `grid h-5 w-5 shrink-0 place-items-center rounded border-2 transition ${on ? 'border-brand-600 bg-brand-600' : 'border-slate-300 bg-transparent dark:border-slate-600'}`

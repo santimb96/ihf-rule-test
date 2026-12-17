@@ -54,7 +54,11 @@ test('routes are unique, directory-style and slugged', () => {
   const routes = built.pages.map((page) => page.route)
   assert.equal(new Set(routes).size, routes.length)
   for (const route of routes) {
-    assert.match(route, /^\/(temas|reglas|aclaraciones|terminos|cookies|privacidad)\/([a-z0-9-]+\/)?$/, route)
+    const valid =
+      route === '/temas/' ||
+      /^\/temas\/preguntas\/[a-z0-9-]+\/$/.test(route) ||
+      /^\/(reglas|aclaraciones|temas|terminos|cookies|privacidad)\/([a-z0-9-]+\/)?$/.test(route)
+    assert.ok(valid, route)
   }
 })
 
@@ -78,7 +82,7 @@ test('every page has one h1, a unique canonical and bounded metadata', () => {
 
 test('topic pages carry the catalogue questions verbatim', () => {
   for (const topic of data.topics) {
-    const route = `/temas/${slugify(`${topic.id} ${topic.label}`)}/`
+    const route = `/temas/preguntas/${slugify(`${topic.id} ${topic.label}`)}/`
     const page = built.pages.find((candidate) => candidate.route === route)
     assert.ok(page, route)
 
@@ -96,6 +100,55 @@ test('topic pages carry the catalogue questions verbatim', () => {
       page.html.includes(`>${first.answer.join(', ')}</dd>`),
       `${route}: answer`,
     )
+  }
+})
+
+test('topic pages head with their rule number and title', () => {
+  const chapters = new Set(
+    Object.keys(rules.paragraphs).map((key) => Number(key.split(':')[0])),
+  )
+  for (const topic of data.topics) {
+    const route = `/temas/preguntas/${slugify(`${topic.id} ${topic.label}`)}/`
+    const page = built.pages.find((candidate) => candidate.route === route)
+    const chapter = Number(topic.id)
+    const expected = chapters.has(chapter) ? `Regla ${topic.id}: ${topic.label}` : topic.label
+    const heading = page.html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/)?.[1] || ''
+    assert.ok(textOf(heading).includes(expected), `${route}: h1 should read "${expected}"`)
+    const title = page.html.match(/<title>([^<]+)<\/title>/)?.[1] || ''
+    assert.ok(
+      title.startsWith(chapters.has(chapter) ? `Regla ${topic.id}:` : topic.label),
+      `${route}: title "${title}" should lead with the rule`,
+    )
+  }
+})
+
+test('topic pages live under /temas/preguntas/ and link nowhere else', () => {
+  const topicPages = built.pages.filter((page) => page.route.startsWith('/temas/') && page.route !== '/temas/')
+  assert.ok(topicPages.length >= data.topics.length)
+  for (const page of topicPages) {
+    assert.match(page.route, /^\/temas\/preguntas\/[a-z0-9-]+\/$/)
+    assert.ok(
+      page.html.includes(`<link rel="canonical" href="${site}${page.route}">`),
+      `${page.route}: canonical follows the new path`,
+    )
+    assert.ok(built.sitemap.includes(`<loc>${site}${page.route}</loc>`), `${page.route}: sitemap`)
+  }
+
+  const topic = data.topics.find((entry) => entry.id === '5')
+  const slug = slugify(`${topic.id} ${topic.label}`)
+  const route = `/temas/preguntas/${slug}/`
+  assert.ok(!built.pages.some((page) => page.route === `/temas/${slug}/`), 'old route is gone')
+  assert.ok(!built.sitemap.includes(`${site}/temas/${slug}/`), 'sitemap drops the old route')
+
+  const hub = built.pages.find((page) => page.route === '/temas/')
+  assert.ok(hub.html.includes(`href="${route}"`), 'hub links to the new path')
+  assert.ok(!hub.html.includes(`href="/temas/${slug}/"`), 'hub drops the old path')
+  const rule = built.pages.find((page) => page.route === '/reglas/5/')
+  assert.ok(rule.html.includes(`href="${route}"`), 'rule page links to the new path')
+
+  const search = buildSearchIndex({ data, rules })
+  for (const entry of search.preguntas) {
+    assert.match(entry.href, /^\/temas\/preguntas\/[a-z0-9-]+\/#pregunta-/, entry.href)
   }
 })
 
@@ -121,7 +174,7 @@ test('counts agree with their noun', () => {
 test('topic descriptions carry the rules their questions cite', () => {
   const tails = new Set()
   for (const topic of data.topics) {
-    const route = `/temas/${slugify(`${topic.id} ${topic.label}`)}/`
+    const route = `/temas/preguntas/${slugify(`${topic.id} ${topic.label}`)}/`
     const page = built.pages.find((candidate) => candidate.route === route)
     const description = descriptionOf(page)
     assert.ok(description.startsWith(`${topic.label}:`), `${route}: label first`)
@@ -322,7 +375,7 @@ test('the clarifications index leads with the reference and is scannable', () =>
   assert.ok(aside.includes('Aclaraciones · 8'), 'the index states its scope')
   assert.match(
     aside,
-    /class="block font-mono[^"]*">2:4-6<\/span>/,
+    /class="block font-display[^"]*">2:4-6<\/span>/,
     'the official reference moves to its own slot',
   )
   assert.ok(
@@ -376,11 +429,29 @@ test('each section hub ships a search panel for its own index', () => {
     assert.ok(page.html.includes('querySelector(\'[data-search]\')'), `${route}: script`)
   }
 
-  for (const route of ['/reglas/8/', '/temas/1-el-terreno-de-juego/']) {
+  for (const route of ['/reglas/8/', '/temas/preguntas/1-el-terreno-de-juego/']) {
     const page = built.pages.find((candidate) => candidate.route === route)
     assert.ok(page, route)
     assert.ok(page.html.includes('data-filter='), `${route}: scoped to its own items`)
   }
+})
+
+test('every study search ships a clear control', () => {
+  let panels = 0
+  for (const page of built.pages) {
+    const count = (page.html.match(/<section data-search/g) || []).length
+    if (!count) continue
+    panels += count
+    assert.equal(
+      (page.html.match(/data-search-clear/g) || []).length >= 1,
+      true,
+      `${page.route}: clear button`,
+    )
+    assert.match(page.html, /data-search-clear[^>]*aria-label="Borrar búsqueda"/)
+    assert.match(page.html, /class="search-input[^"]*"/)
+    assert.match(page.html, /clear\.hidden = !input\.value/, 'the clear control follows the input value')
+  }
+  assert.ok(panels >= 5, 'hubs and detail pages all carry the search panel')
 })
 
 test('detail pages scope the search to their own section', () => {
@@ -389,9 +460,9 @@ test('detail pages scope the search to their own section', () => {
   assert.ok(chapter.html.includes('data-filter="/reglas/8/"'))
   assert.ok(chapter.html.includes('Buscar en la regla 8'))
 
-  const topic = built.pages.find((candidate) => candidate.route === '/temas/1-el-terreno-de-juego/')
+  const topic = built.pages.find((candidate) => candidate.route === '/temas/preguntas/1-el-terreno-de-juego/')
   assert.ok(topic.html.includes('data-index="/search/preguntas.json"'))
-  assert.ok(topic.html.includes('data-filter="/temas/1-el-terreno-de-juego/"'))
+  assert.ok(topic.html.includes('data-filter="/temas/preguntas/1-el-terreno-de-juego/"'))
   assert.ok(topic.html.includes('Buscar en este tema'))
 })
 

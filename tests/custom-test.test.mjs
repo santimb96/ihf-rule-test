@@ -174,6 +174,25 @@ test('the search filters visible questions and selects or clears its results', a
   closeModal()
 })
 
+test('the search clear button erases the query and restores the list', async () => {
+  const { dialog } = await openModal()
+  const input = dialog.querySelector('[data-action="search"]')
+  const clear = dialog.querySelector('[data-action="clear-search"]')
+  assert.ok(clear, 'the search ships a clear control')
+  assert.equal(clear.hidden, true)
+
+  input.value = 'portero'
+  input.dispatch('input')
+  assert.equal(clear.hidden, false)
+  assert.ok(dialog.querySelectorAll('[data-question-id]:not(.hidden)').length > 0)
+
+  clear.click()
+  assert.equal(input.value, '')
+  assert.equal(clear.hidden, true)
+  assert.equal(dialog.querySelectorAll('[data-question-id].hidden').length, 0)
+  closeModal()
+})
+
 test('searching reveals the result actions only while there is a query', async () => {
   const { dialog } = await openModal()
   const input = dialog.querySelector('[data-action="search"]')

@@ -10,6 +10,20 @@
   status = 301
   force = true
 
+# Topic pages moved under /temas/preguntas/. The old indexed URLs answer with a
+# permanent redirect so search engines transfer them to the new paths.
+[[redirects]]
+  from = "/temas/:slug"
+  to = "/temas/preguntas/:slug/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/temas/:slug/"
+  to = "/temas/preguntas/:slug/"
+  status = 301
+  force = true
+
 # Fingerprinted assets can be cached for a year: a new build renames them.
 [[headers]]
   for = "/assets/*"

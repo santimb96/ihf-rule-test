@@ -44,7 +44,17 @@ const luminance = (hex) => {
 const contrastOnWhite = (hex) => (1.05) / (luminance(hex) + 0.05)
 
 const markerOf = (html) =>
-  html.match(/<span class="font-mono text-xs font-semibold tabular-nums leading-7 ([^"]+)">[^<]*<\/span>/)
+  html.match(/<span class="font-display text-xs font-semibold tabular-nums leading-7 ([^"]+)">[^<]*<\/span>/)
+
+test('generated study pages keep every numeric label in the display face', () => {
+  for (const page of built.pages) {
+    assert.ok(!page.html.includes('font-mono'), `${page.route}: no monospace labels remain`)
+  }
+  const topic = built.pages.find((candidate) => candidate.route === '/temas/preguntas/5-el-portero/')
+  assert.match(topic.html, /class="font-display text-xs font-semibold tabular-nums text-slate-500[^"]*">5\.1<\/span>/)
+  const hub = built.pages.find((candidate) => candidate.route === '/reglas/')
+  assert.match(hub.html, /class="grid h-8 min-w-8[^"]*font-display[^"]*">01<\/span>/)
+})
 
 test('the paragraph reference is readable on white', () => {
   const page = built.pages.find((candidate) => candidate.route === '/reglas/7/')
@@ -89,22 +99,138 @@ test('the fonts never swap after first paint', () => {
 // the measure (the CSS hook lives in styles/styles.css).
 
 test('the reading-size control ships only where the official prose lives', () => {
-  for (const route of ['/reglas/7/', '/aclaraciones/']) {
+  for (const route of ['/reglas/7/', '/aclaraciones/', '/temas/preguntas/5-el-portero/']) {
     const page = built.pages.find((candidate) => candidate.route === route)
     assert.ok(page, route)
+    assert.match(page.html, /class="reading-island" data-reading-island/)
     assert.match(page.html, /aria-labelledby="reading-size-label"[^>]*data-reading-control/)
     assert.match(page.html, /data-reading-set="sm" aria-pressed="false"/)
     assert.match(page.html, /data-reading-set="md" aria-pressed="true"/)
     assert.match(page.html, /data-reading-set="lg" aria-pressed="false"/)
     assert.match(page.html, />Tamaño del texto<\/span>/)
+    assert.match(page.html, /reading-island__button--sm/)
+    assert.match(page.html, /reading-island__button--md/)
+    assert.match(page.html, /reading-island__button--lg/)
+    assert.ok(!page.html.includes('Pequeño'), `${route}: no word labels in the island`)
+    assert.ok(!page.html.includes('>Grande<'), `${route}: no word labels in the island`)
+
+    const hero = page.html.match(/<header[^>]*bg-gradient-to-br[\s\S]*?<\/header>/)?.[0] || ''
+    assert.ok(hero, `${route}: hero`)
+    assert.ok(!hero.includes('data-reading-control'), `${route}: the control left the hero`)
   }
 
   for (const page of built.pages) {
-    const isProse = /^\/reglas\/\d+\/$/.test(page.route) || page.route === '/aclaraciones/'
+    const isProse =
+      /^\/reglas\/\d+\/$/.test(page.route) ||
+      /^\/temas\/preguntas\/[^/]+\/$/.test(page.route) ||
+      page.route === '/aclaraciones/'
     if (isProse) continue
     assert.ok(
       !page.html.includes('>Tamaño del texto</span>'),
       `${page.route}: no official prose to scale`,
+    )
+  }
+})
+
+test('rule cards and rule pages name the rule topic', () => {
+  const plain = (html) => html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()
+  const hub = built.pages.find((candidate) => candidate.route === '/reglas/')
+
+  for (const topic of data.topics.filter((candidate) => /^\d+$/.test(candidate.id))) {
+    const chapter = Number(topic.id)
+    const hasParagraphs = Object.keys(rules.paragraphs).some(
+      (key) => Number(key.split(':')[0]) === chapter,
+    )
+    if (!hasParagraphs) continue
+    const title = `Regla ${chapter}: ${topic.label}`
+
+    const card = hub.html.match(
+      new RegExp(`<a[^>]+href="/reglas/${chapter}/"[^>]*>([\\s\\S]*?)</a>`),
+    )
+    assert.ok(card, `hub card for regla ${chapter}`)
+    assert.ok(
+      plain(card[1]).includes(title),
+      `/reglas/ card ${chapter} should read "${title}"`,
+    )
+
+    const page = built.pages.find((candidate) => candidate.route === `/reglas/${chapter}/`)
+    const heading = page.html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/)?.[1]
+    assert.ok(heading, `reglas/${chapter}: h1`)
+    assert.ok(
+      plain(heading).includes(title),
+      `reglas/${chapter} heading should read "${title}"`,
+    )
+  }
+})
+
+test('every study header drops the gold accent and the check pill', () => {
+  for (const page of built.pages) {
+    assert.ok(!page.html.includes('text-accent-300'), `${page.route}: gold accent`)
+    assert.ok(!page.html.includes('m5 13 4 4L19 7'), `${page.route}: check pill icon`)
+    const hero = page.html.match(/<header[^>]*bg-gradient-to-br[\s\S]*?<\/header>/)?.[0]
+    if (!hero) continue
+    assert.ok(!hero.includes('rounded-full border border-white/25'), `${page.route}: header pill`)
+    assert.ok(!hero.includes('Texto oficial párrafo a párrafo'), `${page.route}: official-text pill`)
+  }
+})
+
+test('question cards keep a visible answer column without dead space', () => {
+  const page = built.pages.find((candidate) => candidate.route === '/temas/preguntas/5-el-portero/')
+  const question = data.questions.find((candidate) => candidate.topic === '5')
+  const start = page.html.indexOf(`id="pregunta-${slugify(question.id)}"`)
+  assert.ok(start > -1, 'question anchor')
+  const end = page.html.indexOf('</article>', start)
+  const card = page.html.slice(start, end)
+
+  assert.match(card, /md:grid-cols-\[minmax\(0,1fr\)_12rem\]/, 'answer column on desktop')
+  assert.ok(card.includes('question-prompt'), 'question statement uses the scalable prompt hook')
+  assert.ok(card.includes('question-option'), 'options use the scalable option hook')
+  assert.ok(!card.includes('md:border-l'), 'no divider bar beside the answer')
+  assert.ok(!card.includes('bg-slate-50/60'), 'options are not boxed rows')
+  assert.match(card, /<dt[^>]*>Respuesta correcta<\/dt>/)
+  assert.match(
+    card,
+    new RegExp(`<dd[^>]*text-2xl[^>]*>${question.answer.join(', ')}</dd>`),
+    'the answer letter is large enough to read at a glance',
+  )
+
+  const firstRef = question.rules.split(',')[0].trim()
+  assert.match(
+    card,
+    new RegExp(`<a[^>]+aria-label="Regla ${firstRef}"[^>]*>${firstRef}</a>`),
+    'rule references stay inline links with their full accessible name',
+  )
+  assert.ok(!card.includes('rounded border border-slate-200 bg-slate-50'), 'no chip boxes')
+})
+
+test('topic pages add the official PDF button that opens the shared viewer', () => {
+  const page = built.pages.find((candidate) => candidate.route === '/temas/preguntas/5-el-portero/')
+  assert.match(
+    page.html,
+    /<a[^>]+href="\/documents\/reglamento\.pdf#page=20"[^>]*data-pdf-viewer[^>]*>Abrir PDF oficial<\/a>/,
+  )
+  assert.ok(page.html.includes('aria-haspopup="dialog"'))
+  assert.match(page.html, /id = 'pdf-dialog'|id="pdf-dialog"/, 'the shared viewer is available')
+  assert.match(page.html, /createElement\('iframe'\)/, 'the viewer renders the PDF itself')
+})
+
+test('the desktop index sits to the left of the prose', () => {
+  for (const [route, cols] of [
+    ['/reglas/7/', '14rem'],
+    ['/aclaraciones/', '15rem'],
+  ]) {
+    const page = built.pages.find((candidate) => candidate.route === route)
+    assert.ok(page, route)
+    assert.match(
+      page.html,
+      new RegExp(
+        `lg:grid-cols-\\[${cols}_minmax\\(0,1fr\\)\\] lg:gap-16">\\s*<aside class="hidden lg:block">`,
+      ),
+      `${route}: the aside opens the grid on the left`,
+    )
+    assert.ok(
+      !page.html.includes(`lg:grid-cols-[minmax(0,1fr)_${cols}]`),
+      `${route}: the right-hand index is gone`,
     )
   }
 })
@@ -116,6 +242,8 @@ test('the reading size scales prose through a CSS hook, not a new typeface', () 
   const css = readFileSync(new URL('../styles/styles.css', import.meta.url), 'utf8')
   assert.match(css, /\.study-page \.study-prose\s*\{[^}]*font-size:\s*var\(--study-reading-size\)/)
   assert.match(css, /html\.study-page\[data-reading='lg'\]\s*\{[^}]*--study-reading-size/)
+  assert.match(css, /\.study-page \.question-prompt\s*\{[^}]*calc\(var\(--study-reading-size\)/)
+  assert.match(css, /\.study-page \.question-option\s*\{[^}]*font-size:\s*var\(--study-reading-size\)/)
   assert.ok(!/study-prose[^}]*font-family/.test(css), 'the reading size never swaps the face')
 })
 

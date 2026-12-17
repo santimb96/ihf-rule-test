@@ -19,7 +19,7 @@ test('descarga el catálogo y después estudia sin conexión', async ({ page, co
 
   await context.setOffline(true)
 
-  await page.goto('/temas/17-los-arbitros/')
+  await page.goto('/temas/preguntas/17-los-arbitros/')
   await expect(page.locator('h1')).toContainText('árbitros')
 
   await page.goto('/reglas/13/')

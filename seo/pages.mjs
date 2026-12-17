@@ -152,6 +152,22 @@ const READING_TOGGLE = `    (function () {
           localStorage.setItem('study-text-size', size);
         });
       });
+      var island = document.querySelector('[data-reading-island]');
+      if (!island) return;
+      var syncIsland = function () {
+        island.classList.toggle('is-visible', window.scrollY > 120);
+      };
+      var frame = 0;
+      var schedule = function () {
+        if (frame) return;
+        frame = window.requestAnimationFrame(function () {
+          frame = 0;
+          syncIsland();
+        });
+      };
+      window.addEventListener('scroll', schedule, { passive: true });
+      window.addEventListener('resize', schedule);
+      syncIsland();
     }());`
 
 // The header's "Contenido" disclosure is a native <details>; this only adds the
@@ -225,16 +241,143 @@ const TOC_SPY = `    (function () {
       update();
     }());`
 
+// The PDF viewer borrowed from the app: same dialog shell, header, iframe and
+// keyboard/focus handling, available without loading the SPA bundle. Only links
+// marked with data-pdf-viewer use it; modified clicks keep the browser default.
+const PDF_MODAL = `    (function () {
+      var closeIcon = '<span class="h-4 w-4"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg></span>';
+      var docIcon = '<span class="h-4 w-4 shrink-0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Zm0 0v5h5M9 13h6M9 17h4"/></svg></span>';
+      function openPdf(url, title) {
+        if (!url || document.getElementById('pdf-dialog')) return;
+        var parts = url.split('#');
+        var pageMatch = (parts[1] || '').match(/page=(\\d+)/i);
+        var page = pageMatch ? Number(pageMatch[1]) : null;
+        var file = (parts[0].split('?')[0].split('/').pop() || '');
+        try { file = decodeURIComponent(file); } catch (error) {}
+        var isRules = /reglamento|reglas de juego|rules of game/i.test(file);
+        var heading = (page || isRules) ? 'Reglas de Juego' : (title || file.replace(/\\.pdf$/i, ''));
+        var subtitle = file + (page ? ' · página ' + page : '');
+        var previousFocus = document.activeElement;
+        var previousOverflow = document.body.style.overflow;
+        var app = document.getElementById('app');
+        var appHidden = app ? app.getAttribute('aria-hidden') : null;
+        var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        var overlay = document.createElement('div');
+        overlay.className = 'fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 sm:p-6' + (reduced ? '' : ' animate-fade-in');
+        var dialog = document.createElement('div');
+        dialog.id = 'pdf-dialog';
+        dialog.setAttribute('role', 'dialog');
+        dialog.setAttribute('aria-modal', 'true');
+        dialog.setAttribute('aria-labelledby', 'pdf-title');
+        dialog.className = 'flex h-[92dvh] w-full max-w-4xl flex-col overflow-hidden rounded-t-md border border-slate-200/80 bg-white shadow-lift dark:border-slate-700 dark:bg-slate-900 sm:h-[88vh] sm:rounded-md' + (reduced ? '' : ' animate-pop-in');
+        var header = document.createElement('div');
+        header.className = 'dialog-header dialog-header--eyebrow flex items-start justify-between gap-3 border-b border-slate-200/80 px-5 py-3 dark:border-slate-700';
+        var titles = document.createElement('div');
+        titles.className = 'min-w-0';
+        var eyebrow = document.createElement('p');
+        eyebrow.className = 'text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400';
+        eyebrow.textContent = 'Documento';
+        var h2 = document.createElement('h2');
+        h2.id = 'pdf-title';
+        h2.className = 'mt-0.5 font-display text-xl font-bold text-ink';
+        h2.textContent = heading;
+        var sub = document.createElement('p');
+        sub.className = 'mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400';
+        sub.textContent = subtitle;
+        titles.appendChild(eyebrow);
+        titles.appendChild(h2);
+        titles.appendChild(sub);
+        var actions = document.createElement('div');
+        actions.className = 'flex shrink-0 items-center gap-2';
+        var tabLink = document.createElement('a');
+        tabLink.setAttribute('href', url);
+        tabLink.setAttribute('target', '_blank');
+        tabLink.setAttribute('rel', 'noopener');
+        tabLink.setAttribute('aria-label', 'Abrir el PDF en una pestaña nueva');
+        tabLink.className = 'inline-flex h-11 min-w-11 shrink-0 items-center gap-1.5 rounded border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:border-brand-300 hover:bg-slate-50 hover:text-brand-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-slate-600 dark:hover:text-white';
+        tabLink.innerHTML = docIcon + '<span class="hidden sm:inline">Abrir en pestaña</span>';
+        var closeButton = document.createElement('button');
+        closeButton.setAttribute('type', 'button');
+        closeButton.className = 'dialog-close';
+        closeButton.setAttribute('aria-label', 'Cerrar');
+        closeButton.innerHTML = closeIcon;
+        actions.appendChild(tabLink);
+        actions.appendChild(closeButton);
+        header.appendChild(titles);
+        header.appendChild(actions);
+        var frame = document.createElement('iframe');
+        frame.setAttribute('src', url);
+        frame.setAttribute('title', heading + (page ? ', página ' + page : ''));
+        frame.setAttribute('loading', 'lazy');
+        frame.className = 'min-h-0 w-full flex-1 border-0 bg-slate-100 dark:bg-slate-800';
+        dialog.appendChild(header);
+        dialog.appendChild(frame);
+        overlay.appendChild(dialog);
+        function onKeydown(event) {
+          if (event.key === 'Escape') {
+            event.preventDefault();
+            closeDialog();
+            return;
+          }
+          if (event.key !== 'Tab') return;
+          var focusables = dialog.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])');
+          if (!focusables.length) return;
+          var first = focusables[0];
+          var last = focusables[focusables.length - 1];
+          if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault();
+            last.focus();
+          } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first.focus();
+          }
+        }
+        function closeDialog() {
+          if (!overlay.parentNode) return;
+          document.removeEventListener('keydown', onKeydown);
+          document.body.style.overflow = previousOverflow;
+          overlay.parentNode.removeChild(overlay);
+          if (app) {
+            if (appHidden === null) app.removeAttribute('aria-hidden');
+            else app.setAttribute('aria-hidden', appHidden);
+          }
+          if (previousFocus && typeof previousFocus.focus === 'function') previousFocus.focus();
+        }
+        closeButton.addEventListener('click', closeDialog);
+        overlay.addEventListener('click', function (event) {
+          if (event.target === overlay) closeDialog();
+        });
+        document.addEventListener('keydown', onKeydown);
+        document.body.style.overflow = 'hidden';
+        document.body.appendChild(overlay);
+        if (app) app.setAttribute('aria-hidden', 'true');
+        closeButton.focus();
+      }
+      document.addEventListener('click', function (event) {
+        if (event.defaultPrevented || event.button !== 0) return;
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        var link = event.target && event.target.closest ? event.target.closest('a[data-pdf-viewer][href]') : null;
+        if (!link) return;
+        if (link.closest('[role="dialog"]')) return;
+        event.preventDefault();
+        openPdf(link.getAttribute('href'), (link.textContent || '').trim());
+      });
+    }());`
+
 const SEARCH_SCRIPT = `    (function () {
       var panel = document.querySelector('[data-search]');
       if (!panel || !window.fetch) return;
       var input = panel.querySelector('input[type="search"]');
+      var clear = panel.querySelector('[data-search-clear]');
       var list = panel.querySelector('[data-search-results]');
       var status = panel.querySelector('[data-search-status]');
       var index = null;
       var pending = false;
       var timer = 0;
       var filter = panel.getAttribute('data-filter') || '';
+      var syncClear = function () {
+        if (clear) clear.hidden = !input.value;
+      };
 
       var key = function (value) {
         return String(value)
@@ -300,11 +443,12 @@ const SEARCH_SCRIPT = `    (function () {
           var top = document.createElement('span');
           top.className = 'flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400';
           var chip = document.createElement('span');
-          chip.className = 'font-mono tabular-nums';
+          chip.className = 'font-display tabular-nums';
           chip.textContent = item.chip;
           top.appendChild(chip);
           if (item.label) {
             var label = document.createElement('span');
+            label.className = 'font-display tabular-nums';
             label.textContent = item.label;
             top.appendChild(label);
           }
@@ -354,7 +498,10 @@ const SEARCH_SCRIPT = `    (function () {
       };
 
       input.addEventListener('focus', load);
-      input.addEventListener('input', schedule);
+      input.addEventListener('input', function () {
+        syncClear();
+        schedule();
+      });
       input.addEventListener('keydown', function (event) {
         if (event.key !== 'Enter') return;
         var first = list.querySelector('a');
@@ -362,6 +509,16 @@ const SEARCH_SCRIPT = `    (function () {
         event.preventDefault();
         first.click();
       });
+      if (clear) {
+        clear.addEventListener('click', function () {
+          input.value = '';
+          syncClear();
+          list.textContent = '';
+          status.textContent = '';
+          input.focus();
+        });
+      }
+      syncClear();
       panel.hidden = false;
     }());`
 
@@ -437,48 +594,37 @@ const courtArt = `<div class="pointer-events-none absolute -right-20 top-1/2 hid
           </svg>
         </div>`
 
-// The app hero's one accent moment: a frosted pill with the accent check.
-// Study heroes carry their single most useful fact in it.
-const heroPillCheck = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m5 13 4 4L19 7"/></svg>'
-
 const heroGlow = '<div class="hero-glow pointer-events-none absolute inset-0" aria-hidden="true"></div>'
 
 // Reading-size control: three states (`sm`/`md`/`lg`) that scale the official
-// prose through CSS variables. The typeface and the column measure stay as they
-// are; the choice persists in localStorage next to the theme.
-const readingButton = (value, label, text) =>
-  `<button type="button" data-reading-set="${value}" aria-pressed="${value === 'md' ? 'true' : 'false'}" aria-label="${escapeAttribute(label)}" class="inline-flex h-11 min-w-11 items-center justify-center rounded-full px-2 text-sm font-semibold text-white/80 transition hover:bg-white/10 aria-pressed:bg-white aria-pressed:text-brand-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">${text}</button>`
+// prose through CSS variables. It rides a fixed island that appears once the
+// hero scrolls away, so the reader can resize the type without going back up.
+// The typeface and the column measure stay as they are; the choice persists in
+// localStorage next to the theme.
+const readingButton = (value, label, sign) =>
+  `<button type="button" data-reading-set="${value}" aria-pressed="${value === 'md' ? 'true' : 'false'}" aria-label="${escapeAttribute(label)}" class="reading-island__button reading-island__button--${value}">
+              <span aria-hidden="true" class="reading-island__sample"><span class="reading-island__glyph">A</span>${sign ? `<span class="reading-island__sign">${sign}</span>` : ''}</span>
+            </button>`
 
-const readingControl = `<div class="mt-6 flex flex-wrap items-center gap-3">
-            <span id="reading-size-label" class="text-xs font-medium text-brand-100/90">Tamaño del texto</span>
-            <div role="group" aria-labelledby="reading-size-label" data-reading-control class="inline-flex items-center gap-0.5 rounded-full border border-white/25 bg-white/10 p-0.5">
-              ${readingButton('sm', 'Texto más pequeño', 'A−')}
-              ${readingButton('md', 'Texto normal', 'A')}
-              ${readingButton('lg', 'Texto más grande', 'A+')}
-            </div>
-          </div>`
+const readingIsland = `<div class="reading-island" data-reading-island>
+        <span id="reading-size-label" class="reading-island__label">Tamaño del texto</span>
+        <span aria-hidden="true" class="reading-island__divider"></span>
+        <div role="group" aria-labelledby="reading-size-label" data-reading-control class="reading-island__group">
+          ${readingButton('sm', 'Texto más pequeño', '−')}
+          ${readingButton('md', 'Texto normal', '')}
+          ${readingButton('lg', 'Texto más grande', '+')}
+        </div>
+      </div>`
 
-// Tint the phrase that ties the study page back to the app hero's gold accent.
-const accentTitle = (title, accent) => {
-  const safe = escapeHtml(title)
-  const needle = accent ? escapeHtml(accent) : ''
-  return needle && safe.includes(needle) ? safe.replace(needle, `<span class="text-accent-300">${needle}</span>`) : safe
-}
-
-const pageHeader = ({ title, meta, pill, links, accent, reading = false }) => `      <header class="relative mt-5 overflow-hidden rounded-md bg-gradient-to-br from-brand-950 via-brand-900 to-brand-700 p-6 text-white shadow-lift sm:p-8">
+const pageHeader = ({ title, meta, links, reading = false }) => `      <header class="relative mt-5 overflow-hidden rounded-md bg-gradient-to-br from-brand-950 via-brand-900 to-brand-700 p-6 text-white shadow-lift sm:p-8">
         ${heroGlow}
         ${courtArt}
         <div class="relative max-w-3xl">
-          <h1 class="font-display text-4xl font-bold leading-[1.05] text-balance sm:text-5xl">${accentTitle(title, accent)}</h1>
+          <h1 class="font-display text-4xl font-bold leading-[1.05] text-balance sm:text-5xl">${escapeHtml(title)}</h1>
           ${meta ? `<p class="mt-4 max-w-xl text-sm leading-relaxed text-brand-100/90 sm:text-base">${meta}</p>` : ''}
-          ${pill ? `<p class="mt-6 inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3.5 py-1.5 text-xs font-medium text-white/90 sm:text-sm">
-            <span class="h-3.5 w-3.5 shrink-0 text-accent-300">${heroPillCheck}</span>
-            ${escapeHtml(pill)}
-          </p>` : ''}
-          ${reading ? readingControl : ''}
         </div>
       </header>
-      ${links.length ? `<div class="mt-5">${actions(links)}</div>` : ''}`
+      ${links.length ? `<div class="mt-5">${actions(links)}</div>` : ''}${reading ? `\n${readingIsland}` : ''}`
 
 const tocEntry = (item) => {
   const hint = item.hint
@@ -486,7 +632,7 @@ const tocEntry = (item) => {
                 <span class="mt-0.5 block text-[13px] leading-[1.5] text-slate-500 dark:text-slate-400">${escapeHtml(item.hint)}</span>`
     : ''
   const referenceClass = item.hint
-    ? 'font-mono text-xs font-semibold tabular-nums text-slate-500 dark:text-slate-400'
+    ? 'font-display text-xs font-semibold tabular-nums text-slate-500 dark:text-slate-400'
     : ''
   const indent = item.depth === 1 ? 'pl-6' : 'pl-3'
   return `              <li><a class="study-toc-link -ml-px block border-l border-transparent py-1.5 ${indent} text-[13px] leading-5 text-slate-600 transition hover:border-brand-500 hover:text-brand-700 dark:text-slate-400 dark:hover:border-brand-400 dark:hover:text-brand-300 ${focusRing}" href="#${escapeAttribute(item.id)}">
@@ -931,7 +1077,7 @@ const renderStatement = (text, rules) =>
       const items = block.items
         .map(
           (item) => `                <li class="grid grid-cols-[1.25rem_minmax(0,1fr)] gap-x-2 sm:grid-cols-[1.5rem_minmax(0,1fr)]">
-                  <span class="font-mono text-xs font-semibold tabular-nums leading-7 text-slate-500 dark:text-slate-400">${escapeHtml(item.marker)}</span>
+                  <span class="font-display text-xs font-semibold tabular-nums leading-7 text-slate-500 dark:text-slate-400">${escapeHtml(item.marker)}</span>
                   <span class="study-prose text-pretty text-[15px] leading-7 text-slate-700 dark:text-slate-300 sm:text-base sm:leading-7">${linkifyReferences(item.text, rules)}</span>
                 </li>`,
         )
@@ -961,7 +1107,14 @@ ${questions
 const searchPanel = ({ id, label, hint, index, placeholder, filter = '' }) => `      <section data-search data-index="${escapeAttribute(index)}" data-filter="${escapeAttribute(filter)}" hidden class="mt-8 rounded-md border border-slate-200 bg-white p-4 shadow-card dark:border-slate-800 sm:p-5">
         <label for="${escapeAttribute(id)}" class="block font-display text-sm font-semibold leading-6 text-ink dark:text-slate-100">${escapeHtml(label)}</label>
         <p id="${escapeAttribute(id)}-hint" class="mt-1 text-[13px] leading-6 text-slate-500 dark:text-slate-400">${escapeHtml(hint)}</p>
-        <input id="${escapeAttribute(id)}" type="search" autocomplete="off" spellcheck="false" placeholder="${escapeAttribute(placeholder)}" aria-describedby="${escapeAttribute(id)}-hint" class="mt-3 w-full rounded border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 transition placeholder:text-slate-500 focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/25 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-400">
+        <div class="relative mt-3">
+          <input id="${escapeAttribute(id)}" type="search" autocomplete="off" spellcheck="false" placeholder="${escapeAttribute(placeholder)}" aria-describedby="${escapeAttribute(id)}-hint" class="search-input w-full min-h-11 rounded border border-slate-300 bg-white px-3 pr-12 text-sm text-slate-800 transition placeholder:text-slate-500 focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/25 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-400">
+          <button type="button" data-search-clear aria-label="Borrar búsqueda" hidden class="group absolute right-0 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full text-slate-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 dark:text-slate-500 dark:focus-visible:outline-brand-300">
+            <span class="grid h-8 w-8 place-items-center rounded-full transition-colors group-hover:bg-slate-100 group-hover:text-slate-600 group-focus-visible:bg-slate-100 dark:group-hover:bg-slate-800 dark:group-hover:text-slate-200 dark:group-focus-visible:bg-slate-800">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false" class="h-3.5 w-3.5"><path d="M6 6l12 12M18 6 6 18"/></svg>
+            </span>
+          </button>
+        </div>
         <p data-search-status role="status" aria-live="polite" class="mt-3 text-[13px] leading-6 text-slate-500 dark:text-slate-400"></p>
         <ul data-search-results class="mt-1 space-y-1"></ul>
       </section>`
@@ -973,7 +1126,7 @@ const backToTop = `<p class="mt-8">
 const mobileIndex = ({ label, items }) => {
   const entry = (item) => {
     const body = item.hint
-      ? `<span class="block font-mono text-xs font-semibold tabular-nums text-slate-500 dark:text-slate-400">${escapeHtml(item.label)}</span>
+      ? `<span class="block font-display text-xs font-semibold tabular-nums text-slate-500 dark:text-slate-400">${escapeHtml(item.label)}</span>
               <span class="mt-0.5 block text-[13px] leading-[1.5] text-slate-600 dark:text-slate-400">${escapeHtml(item.hint)}</span>`
       : escapeHtml(item.label)
     const indent = item.depth === 1 ? 'pl-6' : 'pl-3'
@@ -1003,57 +1156,55 @@ const questionItem = (question, rules) => {
   const options = question.options
     .map((option) => {
       const isCorrect = correct.has(option.letter)
-      const row = isCorrect
-        ? 'border-emerald-200 bg-emerald-50/80 dark:border-emerald-800 dark:bg-emerald-950/40'
-        : 'border-slate-100 bg-slate-50/60 dark:border-slate-800 dark:bg-slate-800/40'
-      const badge = isCorrect
-        ? 'bg-emerald-700 text-white'
-        : 'bg-slate-200 text-slate-600 dark:bg-slate-700 dark:text-slate-200'
+      const row = isCorrect ? 'bg-emerald-50/70 dark:bg-emerald-950/30' : ''
+      const letter = isCorrect
+        ? 'text-emerald-700 dark:text-emerald-300'
+        : 'text-slate-500 dark:text-slate-400'
       const text = isCorrect
-        ? 'text-slate-800 dark:text-emerald-50'
-        : 'text-slate-500 dark:text-slate-300'
-      return `                <li class="flex items-center gap-2.5 rounded border px-3 py-2 ${row}">
-                  <span class="grid h-6 w-6 shrink-0 place-items-center rounded text-xs font-bold ${badge}">${option.letter}</span>
-                  <span class="flex-1 text-xs leading-relaxed ${text}">${escapeHtml(option.text)}</span>
-                  ${isCorrect ? `<span class="shrink-0 text-emerald-600 dark:text-emerald-300">${checkIcon('h-4 w-4')}</span>` : ''}
+        ? 'font-medium text-slate-800 dark:text-emerald-50'
+        : 'text-slate-600 dark:text-slate-300'
+      return `                <li class="flex items-start gap-3 rounded px-2 -mx-2 py-2 ${row}">
+                  <span class="mt-0.5 w-4 shrink-0 font-display text-xs font-semibold leading-5 ${letter}">${option.letter}</span>
+                  <span class="question-option flex-1 ${text}">${escapeHtml(option.text)}</span>
+                  ${isCorrect ? `<span class="mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-300">${checkIcon('h-4 w-4')}</span>` : ''}
                 </li>`
     })
     .join('\n')
 
-  const references = chips(question)
-    .map((chip) => {
-      const href = referenceLink(chip.raw, rules) || pdfUrl(chip.page)
-      const label = escapeHtml(chip.label)
-      const chipClass =
-        'inline-flex min-h-6 items-center rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-xs font-semibold text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
-      if (!href) return `<span class="${chipClass}">${label}</span>`
-      const external = href.startsWith('/documents/')
-      return `<a class="${chipClass} transition hover:border-brand-300 hover:text-brand-700 dark:hover:border-brand-600 dark:hover:text-brand-300 ${focusRing}" href="${escapeAttribute(href)}"${external ? ' target="_blank" rel="noopener"' : ''}>${label}</a>`
-    })
-    .join(' ')
+  const referenceClass =
+    'font-display underline decoration-slate-300 decoration-1 underline-offset-2 transition hover:text-brand-700 hover:decoration-brand-400 dark:decoration-slate-600 dark:hover:text-brand-300'
+  const referenceItems = chips(question).map((chip) => {
+    const href = referenceLink(chip.raw, rules) || pdfUrl(chip.page)
+    const label = escapeHtml(chip.label.replace(/^Regla\s+/, ''))
+    if (!href) return `<span>${label}</span>`
+    const external = href.startsWith('/documents/')
+    return `<a class="${referenceClass} ${focusRing}" href="${escapeAttribute(href)}" aria-label="${escapeAttribute(chip.label)}"${external ? ' target="_blank" rel="noopener"' : ''}>${label}</a>`
+  })
+  const references = referenceItems.join(', ')
 
   return `          <li id="pregunta-${slugify(question.id)}">
-            <article class="rounded-md border border-slate-200 bg-white p-4 shadow-card dark:border-slate-800 sm:p-5 md:grid md:grid-cols-[minmax(0,1fr)_12rem] md:items-start md:gap-x-6 lg:grid-cols-[minmax(0,1fr)_15rem]">
-              <div class="min-w-0">
-                <div class="flex flex-wrap items-center gap-2">
-                  <span class="rounded bg-brand-600 px-1.5 py-0.5 font-display text-xs font-bold text-white">${escapeHtml(question.id)}</span>
-                  ${correct.size > 1 ? '<span class="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">respuesta múltiple</span>' : ''}
-                </div>
-                <h3 class="mt-3 max-w-[62ch] text-sm font-medium leading-relaxed text-ink dark:text-slate-100 sm:text-[15px]">${escapeHtml(question.text)}</h3>
-                <ul class="mt-3 max-w-[72ch] space-y-2">
+            <article class="rounded-md border border-slate-200 bg-white p-4 shadow-card dark:border-slate-800 sm:p-5">
+              <div class="md:grid md:grid-cols-[minmax(0,1fr)_12rem] md:items-start md:gap-x-8 lg:grid-cols-[minmax(0,1fr)_15rem]">
+                <div class="min-w-0">
+                  <span class="font-display text-xs font-semibold tabular-nums text-slate-500 dark:text-slate-400">${escapeHtml(question.id)}</span>
+                  <h3 class="question-prompt mt-1.5 max-w-[62ch] font-medium text-ink dark:text-slate-100">${escapeHtml(question.text)}</h3>
+                  <ol class="mt-3 max-w-[68ch] divide-y divide-slate-100 dark:divide-slate-800">
 ${options}
-                </ul>
+                  </ol>
+                </div>
+                <aside class="mt-4 border-t border-slate-100 pt-3 dark:border-slate-800 md:mt-0 md:border-t-0 md:pt-0">
+                  <dl class="flex flex-wrap items-baseline gap-x-5 gap-y-2 md:flex-col md:items-start md:gap-y-4">
+                    <div>
+                      <dt class="text-xs text-slate-500 dark:text-slate-400">Respuesta correcta</dt>
+                      <dd class="mt-1 font-display text-2xl font-bold leading-none text-emerald-700 dark:text-emerald-300">${escapeHtml(question.answer.join(', '))}</dd>
+                    </div>
+                    <div class="min-w-0">
+                      <dt class="text-xs text-slate-500 dark:text-slate-400">Reglas</dt>
+                      <dd class="mt-1 min-w-0 text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">${references}</dd>
+                    </div>
+                  </dl>
+                </aside>
               </div>
-              <dl class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-slate-100 pt-3 text-xs dark:border-slate-800 md:mt-0 md:flex-col md:items-start md:gap-y-3 md:border-t-0 md:border-l md:pl-6 md:pt-0">
-                <div class="flex items-center gap-2 md:flex-col md:items-start md:gap-1">
-                  <dt class="text-slate-500 dark:text-slate-400">Respuesta correcta</dt>
-                  <dd class="rounded bg-emerald-100 px-2 py-1 font-bold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">${escapeHtml(question.answer.join(', '))}</dd>
-                </div>
-                <div class="flex min-w-0 items-center gap-2 md:flex-col md:items-start md:gap-1">
-                  <dt class="shrink-0 text-slate-500 dark:text-slate-400">Reglas</dt>
-                  <dd class="flex min-w-0 flex-wrap gap-1.5">${references}</dd>
-                </div>
-              </dl>
             </article>
           </li>`
 }
@@ -1064,7 +1215,7 @@ const ruleParagraph = (key, block, rules) => {
   return `          <article id="${id}" class="rounded-md border border-slate-200 bg-white p-4 shadow-card dark:border-slate-800 sm:p-5">
             <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
               <h2 class="font-display text-sm font-semibold tabular-nums leading-7">
-                <a class="inline-flex min-h-6 items-center rounded bg-brand-600 px-1.5 py-0.5 font-mono text-xs font-bold text-white transition hover:bg-brand-500 ${focusRing}" href="#${id}" aria-label="Párrafo ${escapeAttribute(reference)}">${escapeHtml(reference)}</a>
+                <a class="inline-flex min-h-6 items-center rounded bg-brand-600 px-1.5 py-0.5 font-display text-xs font-bold text-white transition hover:bg-brand-500 ${focusRing}" href="#${id}" aria-label="Párrafo ${escapeAttribute(reference)}">${escapeHtml(reference)}</a>
               </h2>
               ${pageLink(block.page)}
             </div>
@@ -1088,7 +1239,7 @@ const clarification = (entry, rules) => {
   const heading = fragment
     ? ''
     : `<h2 id="aclaracion-${id}" class="flex flex-wrap items-center gap-2 max-w-[62ch] font-display text-sm font-semibold leading-6 text-ink dark:text-slate-100">
-        <span class="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-xs font-semibold tabular-nums text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400">${escapeHtml(entry.key)}</span>
+        <span class="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-display text-xs font-semibold tabular-nums text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400">${escapeHtml(entry.key)}</span>
         ${escapeHtml(block.title)}
       </h2>`
   // The source link rides with the heading, not after the prose: same placement
@@ -1108,7 +1259,7 @@ const clarification = (entry, rules) => {
 // /reglas/ read like the catalogue picker the app already ships.
 const hubChip = ({ href, ordinal, label, meta }) => `        <li>
           <a class="option group flex w-full items-center gap-3 rounded border border-slate-200 bg-white px-3.5 py-3 text-left transition hover:border-brand-300 hover:shadow-card dark:border-slate-700 dark:bg-slate-800/60 dark:hover:border-brand-600 ${focusRing}" href="${escapeAttribute(href)}">
-            <span class="grid h-8 min-w-8 shrink-0 place-items-center rounded border border-slate-200 bg-slate-50 px-1.5 font-mono text-xs font-semibold tabular-nums text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400">${escapeHtml(ordinal)}</span>
+            <span class="grid h-8 min-w-8 shrink-0 place-items-center rounded border border-slate-200 bg-slate-50 px-1.5 font-display text-xs font-semibold tabular-nums text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400">${escapeHtml(ordinal)}</span>
             <span class="min-w-0 flex-1">
               <span class="block text-sm font-semibold leading-snug text-ink dark:text-slate-100">${escapeHtml(label)}</span>
               <span class="mt-0.5 block text-xs text-slate-600 dark:text-slate-400">${escapeHtml(meta)}</span>
@@ -1184,7 +1335,7 @@ const questionSearchIndex = (data) => {
     const route = topic ? slugify(`${topic.id} ${topic.label}`) : `tema-${question.topic}`
     const options = (question.options || []).map((option) => option.text)
     return searchEntry({
-      href: `/temas/${route}/#pregunta-${slugify(question.id)}`,
+      href: `/temas/preguntas/${route}/#pregunta-${slugify(question.id)}`,
       chip: topic ? topic.label : `Tema ${question.topic}`,
       label: question.id,
       text: [question.id, question.text, ...options].join(' '),
@@ -1263,6 +1414,9 @@ ${HEADER_MENU}
   </script>
   <script>
 ${TOC_SPY}
+  </script>
+  <script>
+${PDF_MODAL}
   </script>${scripts.map((script) => `\n  <script>\n${script}\n  </script>`).join('')}
 </body>
 </html>
@@ -1342,8 +1496,7 @@ const legalPage = ({ site, shell, lastmod, route, title, heading, description, i
       body: `${breadcrumb(crumb)}
 ${pageHeader({
     title: heading,
-    meta: intro,
-    pill: `Última revisión: ${LEGAL_UPDATED}`,
+    meta: `${intro} Última revisión: ${LEGAL_UPDATED}.`,
     links: [],
   })}
       <div class="mt-8 space-y-8">
@@ -1585,22 +1738,27 @@ export const buildPages = ({ data, rules, site, shell, lastmod }) => {
   const home = new URL('/', site).href
 
   const topicEntries = data.topics.map((topic) => ({
-    route: `/temas/${slugify(`${topic.id} ${topic.label}`)}/`,
+    route: `/temas/preguntas/${slugify(`${topic.id} ${topic.label}`)}/`,
     label: topic.label,
     topic,
     meta: plural(counts[topic.id] || 0, 'pregunta', 'preguntas'),
   }))
 
-  const chapterEntries = ruleChapters.map((chapter) => ({
-    route: `/reglas/${chapter}/`,
-    label: `Regla ${chapter}`,
-    chapter,
-    meta: plural(
-      Object.keys(rules.paragraphs).filter((key) => Number(key.split(':')[0]) === chapter).length,
-      'párrafo',
-      'párrafos',
-    ),
-  }))
+  const chapterEntries = ruleChapters.map((chapter) => {
+    const relatedTopic = data.topics.find((topic) => topic.id === String(chapter))
+    return {
+      route: `/reglas/${chapter}/`,
+      label: `Regla ${chapter}`,
+      title: relatedTopic ? `Regla ${chapter}: ${relatedTopic.label}` : `Regla ${chapter}`,
+      chapter,
+      relatedTopic,
+      meta: plural(
+        Object.keys(rules.paragraphs).filter((key) => Number(key.split(':')[0]) === chapter).length,
+        'párrafo',
+        'párrafos',
+      ),
+    }
+  })
 
   const testAction = `<a class="${primaryClass}" href="/">Prepara tu test de reglas de juego</a>`
 
@@ -1621,9 +1779,7 @@ export const buildPages = ({ data, rules, site, shell, lastmod }) => {
         body: `${breadcrumb([{ href: '/', label: 'Inicio' }, { href: '/temas/', label: 'Temas' }])}
 ${pageHeader({
     title: 'Temas y preguntas',
-    accent: 'Temas',
     meta: `${plural(data.questions.length, 'pregunta', 'preguntas')} del catálogo oficial IHF (ed. julio 2025), repartidas en ${plural(data.topics.length, 'bloque temático', 'bloques temáticos')}, con la respuesta correcta y las directrices que la justifican.`,
-    pill: 'Una o varias respuestas correctas por pregunta',
     links: [testAction],
   })}
 ${searchPanel({
@@ -1649,7 +1805,9 @@ ${topicEntries
     const questions = data.questions.filter((question) => question.topic === topic.id)
     const count = questions.length
     const canonical = new URL(entry.route, site).href
-    const title = `${clip(topic.label, 38)} · Reglas de balonmano`
+    const relatedChapter = ruleChapters.includes(Number(topic.id)) ? `/reglas/${Number(topic.id)}/` : null
+    const displayTitle = relatedChapter ? `Regla ${topic.id}: ${topic.label}` : topic.label
+    const title = `${clip(displayTitle, 38)} · Reglas de balonmano`
     // These 19 pages used to share one sentence and differ only by their label,
     // which is exactly the near-duplicate the search engine rewrites for you.
     // The rules a topic's answers actually cite are the one fact that belongs
@@ -1676,11 +1834,14 @@ ${topicEntries
     const crumb = [
       { href: '/', label: 'Inicio' },
       { href: '/temas/', label: 'Temas' },
-      { href: entry.route, label: topic.label },
+      { href: entry.route, label: displayTitle },
     ]
-    const relatedChapter = ruleChapters.includes(Number(topic.id)) ? `/reglas/${Number(topic.id)}/` : null
     const links = [testAction]
-    if (pdf) links.push(`<a class="${secondaryClass}" href="${escapeAttribute(pdf)}" target="_blank" rel="noopener">Reglas de juego (1 jul 2025)</a>`)
+    if (pdf) {
+      links.push(
+        `<a class="${secondaryClass}" href="${escapeAttribute(pdf)}" aria-haspopup="dialog" data-pdf-viewer>Abrir PDF oficial</a>`,
+      )
+    }
     if (relatedChapter) links.push(`<a class="${secondaryClass}" href="${relatedChapter}">Regla ${escapeHtml(topic.id)}</a>`)
 
     pages.push({
@@ -1710,12 +1871,9 @@ ${topicEntries
         ],
         body: `${breadcrumb(crumb)}
 ${pageHeader({
-    title: topic.label,
+    title: displayTitle,
+    reading: true,
     meta: `${plural(count, 'pregunta', 'preguntas')} del catálogo oficial IHF (ed. julio 2025), con la respuesta correcta y las directrices que la justifican.`,
-    pill:
-      count === 1
-        ? '1 pregunta con respuesta correcta y directrices'
-        : `${count} preguntas con respuesta correcta y directrices`,
     links,
   })}
 ${searchPanel({
@@ -1759,9 +1917,7 @@ ${questions.map((question) => questionItem(question, rules)).join('\n')}
         body: `${breadcrumb([{ href: '/', label: 'Inicio' }, { href: '/reglas/', label: 'Reglas' }])}
 ${pageHeader({
     title: 'Reglas de Juego IHF',
-    accent: 'Reglas de Juego',
     meta: `${escapeHtml(rules.meta.source)}. ${plural(Object.keys(rules.paragraphs).length, 'párrafo', 'párrafos')} en ${plural(ruleChapters.length, 'regla', 'reglas')}, con las directrices y aclaraciones oficiales.`,
-    pill: 'Texto oficial párrafo a párrafo, con sus directrices',
     links: [
       testAction,
       `<a class="${secondaryClass}" href="/aclaraciones/">Aclaraciones a las Reglas de Juego</a>`,
@@ -1776,7 +1932,7 @@ ${searchPanel({
   })}
       <ul class="mt-6 grid gap-3 sm:grid-cols-2">
 ${chapterEntries
-    .map((entry) => hubChip({ href: entry.route, ordinal: String(entry.chapter).padStart(2, '0'), label: entry.label, meta: entry.meta }))
+    .map((entry) => hubChip({ href: entry.route, ordinal: String(entry.chapter).padStart(2, '0'), label: entry.title, meta: entry.meta }))
     .join('\n')}
       </ul>`,
         scripts: [SEARCH_SCRIPT],
@@ -1793,7 +1949,7 @@ ${chapterEntries
     const guidelines = Object.entries(rules.directrices)
       .filter(([key]) => Number(key.split(':')[0]) === chapter)
       .flatMap(([, blocks]) => blocks)
-    const relatedTopic = data.topics.find((topic) => topic.id === String(chapter))
+    const { relatedTopic } = entry
     const canonical = new URL(entry.route, site).href
     const title = `Regla ${chapter} · Reglas de Juego IHF`
     const paragraphKeys = paragraphs.map(({ key }) => key)
@@ -1814,7 +1970,7 @@ ${chapterEntries
     const links = []
     if (relatedTopic) {
       links.push(
-        `<a class="${primaryClass}" href="/temas/${slugify(`${relatedTopic.id} ${relatedTopic.label}`)}/">Preguntas de ${escapeHtml(relatedTopic.label)}</a>`,
+        `<a class="${primaryClass}" href="/temas/preguntas/${slugify(`${relatedTopic.id} ${relatedTopic.label}`)}/">Preguntas de ${escapeHtml(relatedTopic.label)}</a>`,
       )
     }
     if (relatedTopic && pdfUrl(relatedTopic.rulesPage)) {
@@ -1862,17 +2018,11 @@ ${guidelines.map((block) => guideline(block, rules)).join('\n')}
         ],
         body: `${breadcrumb(crumb)}
 ${pageHeader({
-    title: `Regla ${chapter}`,
+    title: entry.title,
     reading: true,
     meta: `${escapeHtml(rules.meta.source)} · ${plural(paragraphs.length, 'párrafo', 'párrafos')}${
       guidelines.length ? ` · ${plural(guidelines.length, 'directriz', 'directrices')}` : ''
     }`,
-    pill:
-      guidelines.length === 0
-        ? 'Texto oficial párrafo a párrafo'
-        : guidelines.length === 1
-          ? '1 directriz oficial incluida'
-          : `${guidelines.length} directrices oficiales incluidas`,
     links,
   })}
 ${searchPanel({
@@ -1883,17 +2033,17 @@ ${searchPanel({
     index: '/search/reglas.json',
     filter: entry.route,
   })}
-      <div class="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_14rem] lg:gap-16">
+      <div class="mt-8 grid gap-10 lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-16">
+${aside({
+    label: 'En esta regla',
+    items: paragraphItems,
+  })}
         <div class="min-w-0">
           ${mobileIndex({ label: 'En esta regla', items: paragraphItems })}
           <div class="space-y-3">
 ${paragraphs.map(({ key, ...block }) => ruleParagraph(key, block, rules)).join('\n')}
           </div>${guidelinesSection}
         </div>
-${aside({
-    label: 'En esta regla',
-    items: paragraphItems,
-  })}
       </div>${pager(chapterEntries, entry.route, 'reglas')}`,
         scripts: [SEARCH_SCRIPT],
       }),
@@ -1950,10 +2100,8 @@ ${aside({
         body: `${breadcrumb(crumb)}
 ${pageHeader({
     title: 'Aclaraciones a las Reglas de Juego IHF',
-    accent: 'Aclaraciones',
     reading: true,
     meta: `${escapeHtml(rules.meta.source)} · ${plural(official, 'aclaración oficial', 'aclaraciones oficiales')}`,
-    pill: 'Interpretación oficial de las Reglas de Juego',
     links: [
       testAction,
       `<a class="${secondaryClass}" href="/reglas/">Reglas de Juego</a>`,
@@ -1966,7 +2114,11 @@ ${searchPanel({
     placeholder: 'por ejemplo «gestoforma» o «2:8»',
     index: '/search/aclaraciones.json',
   })}
-      <div class="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_15rem] lg:gap-16">
+      <div class="mt-8 grid gap-10 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-16">
+${aside({
+    label: indexLabel,
+    items: indexItems,
+  })}
         <div class="min-w-0">
           ${mobileIndex({
     label: indexLabel,
@@ -1976,10 +2128,6 @@ ${searchPanel({
 ${entries.map((entry) => clarification(entry, rules)).join('\n')}
           </div>
         </div>
-${aside({
-    label: indexLabel,
-    items: indexItems,
-  })}
       </div>`,
         scripts: [SEARCH_SCRIPT],
       }),

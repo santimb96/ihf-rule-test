@@ -4,7 +4,7 @@ import { setPanelOpen } from './collapse.js'
 
 const chipNode = (chip) => {
   const className =
-    'inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-100/70 px-2.5 py-1 text-xs font-medium text-amber-900 transition hover:border-amber-300 hover:bg-amber-200/80'
+    'inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-100/70 px-2.5 py-1 font-display text-xs font-medium tabular-nums text-amber-900 transition hover:border-amber-300 hover:bg-amber-200/80'
 
   if (!chip.page) return el('span', { class: className, text: chip.label })
 

@@ -90,7 +90,7 @@ test('buildPages accepts the dates and writes them to the sitemap', () => {
   const lastmodOf = (route) => built.pages.find((page) => page.route === route)?.lastmod
 
   assert.equal(lastmodOf('/temas/'), '2026-12-04')
-  assert.equal(lastmodOf('/temas/1-el-terreno-de-juego/'), '2026-12-04')
+  assert.equal(lastmodOf('/temas/preguntas/1-el-terreno-de-juego/'), '2026-12-04')
   assert.equal(lastmodOf('/reglas/'), '2026-12-03')
   assert.equal(lastmodOf('/reglas/1/'), '2026-12-03')
   assert.equal(lastmodOf('/aclaraciones/'), '2026-12-02')
@@ -102,7 +102,7 @@ test('buildPages keeps its dataset dates when nobody passes overrides', () => {
   const built = buildPages({ data, rules, site, shell })
   const lastmodOf = (route) => built.pages.find((page) => page.route === route)?.lastmod
 
-  assert.equal(lastmodOf('/temas/1-el-terreno-de-juego/'), data.meta.generated)
+  assert.equal(lastmodOf('/temas/preguntas/1-el-terreno-de-juego/'), data.meta.generated)
   assert.equal(lastmodOf('/reglas/1/'), rules.meta.generated)
   assert.match(built.sitemap, new RegExp(`<lastmod>${data.meta.generated}</lastmod>`))
 })

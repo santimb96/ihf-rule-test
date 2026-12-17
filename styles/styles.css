@@ -39,6 +39,25 @@ body,
   color-scheme: light dark;
 }
 
+/* Numbers wear the same display face as the home screen wherever a component
+   marks them as numeric; each control keeps its own size and weight. */
+.tabular-nums {
+  font-family: 'Google Sans Flex', ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Search fields ship one clear control of our own, so WebKit's native cancel
+   never appears beside it. */
+.search-input::-webkit-search-cancel-button,
+.search-input::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+[data-search-clear][hidden],
+[data-action='clear-search'][hidden] {
+  display: none;
+}
+
 html.dark {
   color-scheme: dark;
 }
@@ -1115,7 +1134,7 @@ body[data-exam='on'] footer a[href^='documents/'] {
 
 /* Reading size: the official prose scales through a variable set on <html>, so
    the typeface, the 62/70ch measure and the layout rhythm stay untouched. `md`
-   is the shipped size; `sm`/`lg` come from the hero control and persist in
+   is the shipped size; `sm`/`lg` come from the sticky island and persist in
    localStorage. Rem values keep the browser's own font-size setting honest. */
 .study-page {
   --study-reading-size: 0.9375rem;
@@ -1149,6 +1168,195 @@ html.study-page[data-reading='lg'] {
 .study-page .study-prose {
   font-size: var(--study-reading-size);
   line-height: var(--study-reading-leading);
+}
+
+/* Topic questions use the same reading-size variable as the official prose:
+   the statement sits one step above the options so the hierarchy survives
+   every size the island offers. */
+.study-page .question-prompt {
+  font-size: calc(var(--study-reading-size) * 1.125);
+  line-height: var(--study-reading-leading);
+}
+
+.study-page .question-option {
+  font-size: var(--study-reading-size);
+  line-height: var(--study-reading-leading);
+}
+
+/* The reading-size island: a compact floating pill that appears once the hero
+   scrolls away, on phones and desktop alike. It reuses the setup island's
+   surface language (rounded pill, soft lift) but stays scoped to the pages
+   that carry official prose. */
+.study-page #main:has([data-reading-island]) {
+  padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+}
+
+.reading-island {
+  position: fixed;
+  left: 50%;
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.3rem 0.35rem 0.3rem 1rem;
+  border: 1px solid rgba(226, 232, 240, 0.9);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.97);
+  box-shadow: 0 18px 42px -18px rgba(15, 23, 42, 0.42), 0 2px 6px rgba(15, 23, 42, 0.05);
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-50%, calc(100% + 1.5rem));
+  transition: opacity 0.22s ease, transform 0.22s ease, visibility 0s linear 0.22s;
+}
+
+.reading-island.is-visible {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+  transition: opacity 0.22s ease, transform 0.22s ease, visibility 0s;
+}
+
+html.dark .reading-island {
+  border-color: rgba(51, 65, 85, 0.9);
+  background: rgba(15, 23, 42, 0.96);
+  box-shadow: 0 18px 42px -18px rgba(0, 0, 0, 0.85), 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+.reading-island__label {
+  font-family: 'Google Sans Flex', ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1;
+  color: #475569;
+  white-space: nowrap;
+}
+
+html.dark .reading-island__label {
+  color: #cbd5e1;
+}
+
+.reading-island__divider {
+  width: 1px;
+  height: 1.25rem;
+  flex-shrink: 0;
+  background: #e2e8f0;
+}
+
+html.dark .reading-island__divider {
+  background: #334155;
+}
+
+.reading-island__group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.125rem;
+  padding: 0.1875rem;
+  border-radius: 999px;
+  background: #f1f5f9;
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.06);
+}
+
+html.dark .reading-island__group {
+  background: rgba(30, 41, 59, 0.75);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+.reading-island__button {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #64748b;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+}
+
+.reading-island__button:active {
+  transform: scale(0.94);
+}
+
+.reading-island__button[aria-pressed='true'] {
+  background: #fff;
+  color: #1e33b8;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.1), 0 6px 14px -8px rgba(15, 23, 42, 0.28), inset 0 0 0 1px rgba(37, 66, 230, 0.1);
+}
+
+.reading-island__button:focus-visible {
+  outline: 2px solid #2542e6;
+  outline-offset: 2px;
+}
+
+html.dark .reading-island__button {
+  color: #cbd5e1;
+}
+
+html.dark .reading-island__button[aria-pressed='true'] {
+  background: #1e2c74;
+  color: #dbe6ff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), inset 0 0 0 1px rgba(147, 176, 255, 0.28);
+}
+
+html.dark .reading-island__button:focus-visible {
+  outline-color: #93b0ff;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .reading-island__button:hover {
+    background: rgba(255, 255, 255, 0.75);
+    color: #1e33b8;
+  }
+
+  .reading-island__button[aria-pressed='true']:hover {
+    background: #fff;
+    color: #1e33b8;
+  }
+
+  html.dark .reading-island__button:hover {
+    background: rgba(148, 163, 184, 0.12);
+    color: #dbe6ff;
+  }
+
+  html.dark .reading-island__button[aria-pressed='true']:hover {
+    background: #1e2c74;
+    color: #dbe6ff;
+  }
+}
+
+.reading-island__sample {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 0.05rem;
+  font-family: 'Google Sans Flex', ui-sans-serif, system-ui, sans-serif;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.reading-island__glyph {
+  line-height: 1;
+}
+
+.reading-island__button--sm .reading-island__glyph {
+  font-size: 0.75rem;
+}
+
+.reading-island__button--md .reading-island__glyph {
+  font-size: 1rem;
+}
+
+.reading-island__button--lg .reading-island__glyph {
+  font-size: 1.25rem;
+}
+
+.reading-island__sign {
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1;
 }
 
 /* Anchor targets land below the sticky browser chrome instead of underneath

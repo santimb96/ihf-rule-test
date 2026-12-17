@@ -60,7 +60,7 @@ const head = [
   .join('\n  ')
 
 // Relative URLs inside the shared footer (`documents/...`) resolve against the
-// current directory, which is wrong from `/temas/<slug>/`. Make them root-based.
+// current directory, which is wrong from `/temas/preguntas/<slug>/`. Make them root-based.
 const absolutize = (html) =>
   html.replace(/(href|src)="(?!https?:|\/|#|mailto:|tel:)([^"]*)"/g, (_, attribute, url) => {
     return `${attribute}="/${url}"`

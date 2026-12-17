@@ -87,7 +87,7 @@ const blockActionClass =
   'min-w-16 shrink-0 border-l border-slate-200 px-3 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-brand-700 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-brand-200'
 
 const blockBadgeClass =
-  'grid h-8 min-w-8 shrink-0 place-items-center rounded border border-slate-200 bg-slate-50 px-1.5 font-mono text-xs font-semibold tabular-nums text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400'
+  'grid h-8 min-w-8 shrink-0 place-items-center rounded border border-slate-200 bg-slate-50 px-1.5 font-display text-xs font-semibold tabular-nums text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400'
 
 export const open = ({ onStart, onClose } = {}) => {
   if (document.getElementById('custom-test')) return null
@@ -103,6 +103,7 @@ export const open = ({ onStart, onClose } = {}) => {
   let selected = new Set()
   let byId = new Map()
   let query = ''
+  let searchClear = null
   let dialog = null
   let disposed = false
 
@@ -428,6 +429,7 @@ export const open = ({ onStart, onClose } = {}) => {
       if (globalButton) globalButton.classList.toggle('hidden', needle)
       resultsSelect.disabled = visible === 0
       resultsClear.disabled = visible === 0
+      if (searchClear) searchClear.hidden = !needle
       const label = !needle
         ? ''
         : visible === 0
@@ -443,7 +445,7 @@ export const open = ({ onStart, onClose } = {}) => {
       placeholder: 'Buscar por número, enunciado, opción o regla…',
       autocomplete: 'off',
       class:
-        'w-full rounded border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-ink shadow-sm outline-none transition placeholder:text-slate-500 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-400 dark:focus:border-brand-500 dark:focus:ring-brand-900',
+        'search-input min-h-11 w-full rounded border border-slate-200 bg-white py-2.5 pl-3.5 pr-12 text-sm text-ink shadow-sm outline-none transition placeholder:text-slate-500 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-400 dark:focus:border-brand-500 dark:focus:ring-brand-900',
       on: {
         input: (event) => {
           query = event?.target?.value || ''
@@ -451,6 +453,34 @@ export const open = ({ onStart, onClose } = {}) => {
         },
       },
     })
+
+    searchClear = el('button', {
+      type: 'button',
+      'data-action': 'clear-search',
+      'aria-label': 'Borrar búsqueda',
+      hidden: true,
+      class:
+        'group absolute right-0 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full text-slate-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 dark:text-slate-500 dark:focus-visible:outline-brand-300',
+      on: {
+        click: () => {
+          searchInput.value = ''
+          query = ''
+          applyFilter()
+          searchInput.focus()
+        },
+      },
+      kids: [
+        el(
+          'span',
+          {
+            class:
+              'grid h-8 w-8 place-items-center rounded-full transition-colors group-hover:bg-slate-100 group-hover:text-slate-600 group-focus-visible:bg-slate-100 dark:group-hover:bg-slate-800 dark:group-hover:text-slate-200 dark:group-focus-visible:bg-slate-800',
+          },
+          icon('close', 'h-3.5 w-3.5'),
+        ),
+      ],
+    })
+    const searchField = el('div', { class: 'relative' }, searchInput, searchClear)
 
     resultsSelect.addEventListener('click', () => {
       const needle = normalizeQuery(query)
@@ -545,7 +575,7 @@ export const open = ({ onStart, onClose } = {}) => {
               on: { click: () => toggleQuestion(question.id) },
             },
             el('span', {
-              class: 'inline-flex h-[18px] shrink-0 items-center rounded bg-slate-100 px-1.5 font-mono text-xs font-semibold leading-none text-slate-600 dark:bg-slate-700 dark:text-slate-200',
+              class: 'inline-flex h-[18px] shrink-0 items-center rounded bg-slate-100 px-1.5 font-display text-xs font-semibold leading-none text-slate-600 dark:bg-slate-700 dark:text-slate-200',
               text: question.id,
             }),
             el('span', { class: 'flex-1 text-[13px] leading-snug text-slate-700 dark:text-slate-200', text: question.text }),
@@ -646,7 +676,7 @@ export const open = ({ onStart, onClose } = {}) => {
               class:
                 'sticky top-0 z-20 -mx-5 mt-3 border-b border-slate-200/80 bg-white/95 px-5 py-3 backdrop-blur dark:border-slate-800 dark:bg-slate-900/95 sm:-mx-6 sm:px-6',
             },
-            searchInput,
+            searchField,
             el('div', { class: 'mt-2 flex flex-wrap items-center justify-between gap-2' }, [
               resultLabel,
               (resultActions.append(resultsSelect, resultsClear), resultActions),

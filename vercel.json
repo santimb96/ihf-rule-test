@@ -1,5 +1,9 @@
 {
   "framework": "vite",
   "buildCommand": "pnpm build",
-  "outputDirectory": "dist"
+  "outputDirectory": "dist",
+  "redirects": [
+    { "source": "/temas/:slug", "destination": "/temas/preguntas/:slug/", "permanent": true },
+    { "source": "/temas/:slug/", "destination": "/temas/preguntas/:slug/", "permanent": true }
+  ]
 }

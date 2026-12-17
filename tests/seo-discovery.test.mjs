@@ -91,7 +91,7 @@ test('llms.txt labels rules and topics without the site suffix', () => {
   const text = buildLlmsTxt({ site, home, pages: built.pages })
   const links = linksOf(text)
 
-  const topic = links.find(([, , url]) => url.endsWith('/temas/1-el-terreno-de-juego/'))
+  const topic = links.find(([, , url]) => url.endsWith('/temas/preguntas/1-el-terreno-de-juego/'))
   assert.equal(topic[1], 'El terreno de juego')
 
   const chapter = links.find(([, , url]) => url.endsWith('/reglas/1/'))
