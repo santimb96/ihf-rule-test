@@ -53,7 +53,7 @@ test('generated study pages keep every numeric label in the display face', () =>
   const topic = built.pages.find((candidate) => candidate.route === '/temas/preguntas/5-el-portero/')
   assert.match(topic.html, /class="font-display text-xs font-semibold tabular-nums text-slate-500[^"]*">5\.1<\/span>/)
   const hub = built.pages.find((candidate) => candidate.route === '/reglas/')
-  assert.match(hub.html, /class="grid h-8 min-w-8[^"]*font-display[^"]*">01<\/span>/)
+  assert.match(hub.html, /class="w-7 shrink-0 font-display text-lg font-semibold tabular-nums[^"]*">01<\/span>/)
 })
 
 test('the paragraph reference is readable on white', () => {
@@ -241,9 +241,9 @@ test('the reading size scales prose through a CSS hook, not a new typeface', () 
 
   const css = readFileSync(new URL('../styles/styles.css', import.meta.url), 'utf8')
   assert.match(css, /\.study-page \.study-prose\s*\{[^}]*font-size:\s*var\(--study-reading-size\)/)
-  assert.match(css, /html\.study-page\[data-reading='lg'\]\s*\{[^}]*--study-reading-size/)
-  assert.match(css, /\.study-page \.question-prompt\s*\{[^}]*calc\(var\(--study-reading-size\)/)
-  assert.match(css, /\.study-page \.question-option\s*\{[^}]*font-size:\s*var\(--study-reading-size\)/)
+  assert.match(css, /html\[data-reading='lg'\]\s*\{[^}]*--study-reading-size/)
+  assert.match(css, /\.question-prompt\s*\{[^}]*calc\(var\(--study-reading-size\)/)
+  assert.match(css, /\.question-option\s*\{[^}]*font-size:\s*var\(--study-reading-size\)/)
   assert.ok(!/study-prose[^}]*font-family/.test(css), 'the reading size never swaps the face')
 })
 

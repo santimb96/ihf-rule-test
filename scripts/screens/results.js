@@ -2,10 +2,10 @@
  * Results screen: pass/fail hero with an animated score ring, action bar
  * (PDF, retry, new test) and a filterable per-question review with hints.
  */
-import { topicLabel, topics } from '../data.js'
-import { create as createHint } from '../hint.js'
+import { chips, rulesUrl, topicLabel, topics } from '../data.js'
 import { append, clear, el, icon, mount as mountChildren } from '../render.js'
 import { PASS_PERCENT, STATUS } from '../scoring.js'
+import { createReadingIsland } from '../reading.js'
 
 const CIRCUMFERENCE = 2 * Math.PI * 54
 
@@ -16,52 +16,57 @@ const STATUS_PILL = {
     label: 'Acertada',
     icon: 'check',
     tone: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300',
+    textTone: 'text-emerald-700 dark:text-emerald-300',
   },
   unanswered: {
     label: 'Sin responder',
     icon: 'dash',
     tone: 'bg-slate-100 text-slate-600 dark:bg-slate-700/60 dark:text-slate-200',
+    textTone: 'text-slate-500 dark:text-slate-400',
   },
   wrong: {
     label: 'Fallada',
     icon: 'x',
     tone: 'bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300',
+    textTone: 'text-rose-700 dark:text-rose-300',
   },
   partial: {
     label: 'Parcial',
     icon: 'alert',
     tone: 'bg-amber-100 text-amber-800 dark:bg-amber-400/15 dark:text-amber-200',
+    textTone: 'text-amber-700 dark:text-amber-300',
   },
 }
 
 // Option row states in the review list. "missed" is a correct answer the user
-// never picked: amber with an alert so it never reads as a hit.
+// never picked: amber with an alert so it never reads as a hit. Rows stay flat
+// like the study pages: tinted rows and display letters, no boxed badges.
 const OPTION_STATE = {
   hit: {
-    tone: 'border-emerald-200 bg-emerald-50/80 dark:border-emerald-800 dark:bg-emerald-950/40',
-    badge: 'bg-emerald-700 text-white',
-    text: 'text-slate-800 dark:text-emerald-50',
+    tone: 'bg-emerald-50/70 dark:bg-emerald-950/30',
+    letter: 'text-emerald-700 dark:text-emerald-300',
+    text: 'font-medium text-slate-800 dark:text-emerald-50',
     icon: 'check',
     iconCls: 'text-emerald-600 dark:text-emerald-300',
   },
   missed: {
-    tone: 'border-amber-200 bg-amber-50/80 dark:border-amber-800/70 dark:bg-amber-950/40',
-    badge: 'bg-amber-400 text-amber-950',
-    text: 'text-slate-800 dark:text-amber-50',
+    tone: 'bg-amber-50/70 dark:bg-amber-950/30',
+    letter: 'text-amber-700 dark:text-amber-300',
+    text: 'font-medium text-slate-800 dark:text-amber-50',
     icon: 'alert',
     iconCls: 'text-amber-700 dark:text-amber-300',
   },
   wrong: {
-    tone: 'border-rose-200 bg-rose-50/80 dark:border-rose-900 dark:bg-rose-950/40',
-    badge: 'bg-rose-700 text-white',
-    text: 'text-slate-800 dark:text-rose-50',
+    tone: 'bg-rose-50/70 dark:bg-rose-950/30',
+    letter: 'text-rose-700 dark:text-rose-300',
+    text: 'font-medium text-slate-800 dark:text-rose-50',
     icon: 'x',
     iconCls: 'text-rose-600 dark:text-rose-300',
   },
   plain: {
-    tone: 'border-slate-100 bg-slate-50/60 dark:border-slate-800 dark:bg-slate-800/40',
-    badge: 'bg-slate-200 text-slate-600 dark:bg-slate-700 dark:text-slate-200',
-    text: 'text-slate-500 dark:text-slate-300',
+    tone: '',
+    letter: 'text-slate-500 dark:text-slate-400',
+    text: 'text-slate-600 dark:text-slate-300',
     icon: null,
     iconCls: null,
   },
@@ -76,8 +81,6 @@ const DANGER_CLASS =
 
 const reviewCard = (result) => {
   const question = result.question
-  const hint = createHint(question, { subtle: true })
-  const unanswered = result.selected.length === 0
   const status = STATUS_PILL[result.status] || STATUS_PILL[STATUS.unanswered]
 
   const optionRows = question.options.map((option) => {
@@ -86,69 +89,101 @@ const reviewCard = (result) => {
     const state = OPTION_STATE[inKey && picked ? 'hit' : inKey ? 'missed' : picked ? 'wrong' : 'plain']
     return el(
       'li',
-      { class: `flex items-center gap-2.5 rounded border px-3 py-2 ${state.tone}` },
+      { class: `flex items-baseline gap-3 rounded px-2 -mx-2 py-2 ${state.tone}` },
       el('span', {
-        class: `grid h-6 w-6 shrink-0 place-items-center rounded text-xs font-bold ${state.badge}`,
+        class: `w-4 shrink-0 font-display text-sm font-semibold ${state.letter}`,
         text: option.letter,
       }),
-      el('span', { class: `flex-1 text-xs leading-relaxed ${state.text}`, text: option.text }),
-      state.icon ? icon(state.icon, `h-4 w-4 shrink-0 ${state.iconCls}`) : null,
+      el('span', { class: `question-option flex-1 ${state.text}`, text: option.text }),
+      state.icon ? icon(state.icon, `mt-1.5 h-4 w-4 shrink-0 self-start ${state.iconCls}`) : null,
     )
   })
 
-  // Answer comparison as tinted chips: the "yours" chip borrows the status
-  // tone, so a partial sweep reads amber instead of red.
-  const answerLine = el(
-    'div',
-    { class: 'mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-slate-100 pt-3 text-xs dark:border-slate-800' },
-    el('span', { class: 'inline-flex items-center gap-2' }, [
-      el('span', { class: 'text-slate-500', text: 'Tu respuesta' }),
-      el('span', {
-        class: `rounded px-2 py-1 font-bold ${status.tone}`,
-        text: unanswered ? 'sin responder' : result.selected.join(', '),
+  const referenceClass =
+    'font-display underline decoration-slate-300 decoration-1 underline-offset-2 transition hover:text-brand-700 hover:decoration-brand-400 dark:decoration-slate-600 dark:hover:text-brand-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 dark:focus-visible:outline-brand-300'
+  const references = []
+  chips(question).forEach((chip, index) => {
+    if (index) references.push(', ')
+    const label = chip.label.replace(/^Regla\s+/, '')
+    const chapter = String(chip.raw || '').match(/^(\d{1,2})\s*[:.]/)?.[1]
+    const href = chapter ? `/reglas/${Number(chapter)}/` : rulesUrl(chip.page)
+    if (!href) {
+      references.push(el('span', { text: label }))
+      return
+    }
+    const external = href.endsWith('.pdf') || href.includes('.pdf#')
+    references.push(
+      el('a', {
+        class: referenceClass,
+        href,
+        'aria-label': chip.label,
+        ...(external ? { target: '_blank', rel: 'noopener' } : {}),
+        text: label,
       }),
-    ]),
-    el('span', { class: 'inline-flex items-center gap-2' }, [
-      el('span', { class: 'text-slate-500', text: 'Respuesta correcta' }),
-      el('span', {
-        class: 'rounded bg-emerald-100 px-2 py-1 font-bold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300',
-        text: question.answer.join(', '),
-      }),
-    ]),
-  )
+    )
+  })
 
   return el(
     'article',
     {
-      class: 'review-card relative rounded-md border border-slate-200 bg-white p-4 shadow-card dark:border-slate-800',
+      class: 'review-card relative rounded-md border border-slate-200 bg-white p-4 shadow-card dark:border-slate-800 sm:p-5',
     },
     el(
       'div',
-      { class: '' },
+      { class: 'md:grid md:grid-cols-[minmax(0,1fr)_12rem] md:items-start md:gap-x-8 lg:grid-cols-[minmax(0,1fr)_15rem]' },
       el(
         'div',
-        { class: 'flex flex-wrap items-center justify-between gap-3' },
+        { class: 'min-w-0' },
         el(
           'div',
-          { class: 'flex flex-wrap items-center gap-2' },
+          { class: 'flex flex-wrap items-center gap-2.5' },
           el('span', {
-            class: `inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold uppercase tracking-wide ${status.tone}`,
+            class: `inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${status.tone}`,
             kids: [icon(status.icon, 'h-3.5 w-3.5'), status.label],
           }),
-          el('span', { class: 'rounded bg-brand-600 px-1.5 py-0.5 font-display text-xs font-bold text-white', text: question.id }),
           el('span', {
-            class: 'rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300',
+            class: 'font-display text-xs font-semibold tabular-nums text-slate-500 dark:text-slate-400',
+            text: question.id,
+          }),
+          el('span', { class: 'text-slate-300 dark:text-slate-600', 'aria-hidden': 'true', text: '·' }),
+          el('span', {
+            class: 'text-xs text-slate-500 dark:text-slate-400',
             text: topicLabel(question.topic),
           }),
         ),
-        hint.button,
+        el('h3', {
+          class: 'question-prompt mt-1.5 max-w-[62ch] font-medium text-ink dark:text-slate-100',
+          text: question.text,
+        }),
+        el('ol', { class: 'mt-3 max-w-[68ch] divide-y divide-slate-100 dark:divide-slate-800', kids: optionRows }),
       ),
-      // Review questions are read, not scanned: ~60ch keeps lines under 80
-      // characters instead of the ~92 the full card width gave.
-      el('p', { class: 'mt-3 max-w-[60ch] text-sm font-medium leading-relaxed text-ink', text: question.text }),
-      el('ul', { class: 'mt-3 space-y-2', kids: optionRows }),
-      answerLine,
-      hint.panel,
+      el(
+        'aside',
+        { class: 'mt-4 border-t border-slate-100 pt-3 dark:border-slate-800 md:mt-0 md:border-t-0 md:pt-0' },
+        el(
+          'dl',
+          { class: 'flex flex-wrap items-baseline gap-x-5 gap-y-2 md:flex-col md:items-start md:gap-y-4' },
+          el(
+            'div',
+            null,
+            el('dt', { class: 'text-xs text-slate-500 dark:text-slate-400', text: 'Respuesta correcta' }),
+            el('dd', {
+              class: 'mt-1 font-display text-2xl font-bold leading-none text-emerald-700 dark:text-emerald-300',
+              text: question.answer.join(', '),
+            }),
+          ),
+          el(
+            'div',
+            { class: 'min-w-0' },
+            el('dt', { class: 'text-xs text-slate-500 dark:text-slate-400', text: 'Reglas' }),
+            el(
+              'dd',
+              { class: 'mt-1 min-w-0 text-[13px] leading-relaxed text-slate-600 dark:text-slate-300' },
+              references,
+            ),
+          ),
+        ),
+      ),
     ),
   )
 }
@@ -250,7 +285,7 @@ export const mount = (node, options) => {
           renderList()
         },
       },
-      kids: [`${label} `, el('span', { class: 'text-xs opacity-70', text: String(count) })],
+      kids: [`${label} `, el('span', { class: 'font-display text-xs font-semibold tabular-nums opacity-70', text: String(count) })],
     })
     tabNodes.push({ key, button })
     return button
@@ -263,6 +298,30 @@ export const mount = (node, options) => {
       : topicIds.length <= 4
         ? topicIds.map((id) => topicLabel(id)).join(', ')
         : `${topicIds.length} temas seleccionados`
+  const elapsedLabel =
+    report.elapsedTime !== undefined
+      ? `${Math.floor(report.elapsedTime / 60)}m ${report.elapsedTime % 60}s`
+      : null
+  const modeLabel =
+    config.mode === 'exam'
+      ? 'Examen'
+      : config.mode === 'custom'
+        ? `A medida · ${Math.round((config.seconds || 0) / 60)} min`
+        : 'Práctica'
+  const resultStats = [
+    { label: 'Preguntas', value: String(report.total) },
+    { label: 'Modo', value: modeLabel },
+    ...(config.mode === 'custom'
+      ? [{ label: 'Pistas', value: config.hints === false ? 'Sin pistas' : 'Con pistas' }]
+      : []),
+    { label: 'Temas', value: topicSummary },
+    { label: 'Mínimo', value: `${report.required} puntos` },
+    ...(elapsedLabel ? [{ label: 'Tiempo', value: elapsedLabel }] : []),
+    {
+      label: 'Fecha',
+      value: new Date().toLocaleDateString('es-ES', { day: '2-digit', month: 'long', year: 'numeric' }),
+    },
+  ]
 
   // Fail: studying the misses is the primary action. Pass: the record (PDF) is.
   const downloadLabel = el('span', { text: 'Descargar PDF' })
@@ -373,19 +432,18 @@ export const mount = (node, options) => {
         'div',
         { class: 'min-w-0 flex-1 text-center lg:text-left' },
         el('span', {
-          class: `inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.12em] shadow-sm ring-1 ring-inset ${
-            report.passed ? 'bg-emerald-700 text-white ring-emerald-400/40' : 'bg-rose-700 text-white ring-rose-400/40'
+          class: `result-verdict inline-flex items-center gap-1.5 font-display text-sm font-semibold ${
+            report.passed
+              ? 'text-emerald-700 dark:text-emerald-300'
+              : 'text-rose-700 dark:text-rose-300'
           }`,
           kids: [
-            el('span', {
-              class: 'grid h-4 w-4 place-items-center rounded-full bg-white/20',
-              kids: [icon(report.passed ? 'check' : 'x', 'h-3 w-3')],
-            }),
+            icon(report.passed ? 'check' : 'x', 'h-4 w-4'),
             report.passed ? 'Apto' : 'No apto',
           ],
         }),
         el('h1', {
-          class: 'mt-3 font-display text-3xl font-bold text-ink text-balance sm:text-4xl',
+          class: 'mt-4 font-display text-3xl font-bold text-ink text-balance sm:text-4xl',
           text: report.passed ? '¡Enhorabuena, eres apto!' : '¡Esta vez no ha sido posible!',
         }),
         el('p', { class: 'mt-2 text-sm leading-relaxed text-slate-600' }, [
@@ -399,27 +457,25 @@ export const mount = (node, options) => {
           report.passed ? ` Por encima del ${PASS_PERCENT}% exigido.` : ` Necesitabas ${report.required} puntos para ser apto (${PASS_PERCENT}%).`,
         ]),
         el(
-          'div',
-          { class: 'mt-4 grid grid-cols-2 gap-2 text-center sm:flex sm:flex-wrap sm:justify-center lg:justify-start' },
-          [
-            config.mode === 'exam' ? 'Examen' : null,
-            config.mode === 'custom' ? `A medida · ${Math.round((config.seconds || 0) / 60)} min` : null,
-            config.mode === 'custom' && config.hints === false ? 'Sin pistas' : null,
-            `${report.total} preguntas`,
-            topicSummary,
-            `mín. ${report.required} puntos`,
-            report.elapsedTime !== undefined
-              ? `Tiempo: ${Math.floor(report.elapsedTime / 60)}m ${report.elapsedTime % 60}s`
-              : null,
-            new Date().toLocaleDateString('es-ES', { day: '2-digit', month: 'long', year: 'numeric' }),
-          ]
-            .filter(Boolean)
-            .map((text) =>
-              el('span', {
-                class: 'flex items-center justify-center rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-600 last:col-span-2 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200',
-                text,
+          'dl',
+          {
+            class:
+              'result-stats mx-auto mt-5 grid max-w-xl grid-cols-2 gap-x-5 gap-y-3.5 border-t border-slate-200/70 pt-4 text-left sm:grid-cols-3 lg:mx-0 dark:border-slate-700/70',
+          },
+          resultStats.map((stat) =>
+            el(
+              'div',
+              { class: 'min-w-0' },
+              el('dt', {
+                class: 'text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400',
+                text: stat.label,
+              }),
+              el('dd', {
+                class: 'mt-0.5 font-display text-sm font-semibold leading-snug text-ink dark:text-slate-100',
+                text: stat.value,
               }),
             ),
+          ),
         ),
       ),
       el(
@@ -475,7 +531,7 @@ export const mount = (node, options) => {
     el('div', { class: 'mt-4' }, listHost),
   )
 
-  mountChildren(node, [hero, review])
+  mountChildren(node, [hero, review, createReadingIsland()])
   renderList()
 
   requestAnimationFrame(() => {

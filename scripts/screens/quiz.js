@@ -3,8 +3,9 @@ import { create as createHint } from '../hint.js'
 import { el, icon, mount as mountChildren, reducedMotion, toast } from '../render.js'
 import { WARNING_THRESHOLDS, formatClock, remainingSeconds, warningDue, warningText } from '../timer.js'
 import { open as openDialog } from '../dialog.js'
+import { createReadingIsland } from '../reading.js'
 
-const PILL_CLASS = 'h-11 min-w-[44px] rounded px-2 text-xs font-bold transition sm:h-8 sm:min-w-[32px]'
+const PILL_CLASS = 'h-11 min-w-[44px] rounded px-2 font-display text-xs font-bold tabular-nums transition sm:h-8 sm:min-w-[32px]'
 
 const TIMER_BASE = 'inline-flex items-center gap-2 rounded border px-3.5 py-2 text-xs font-semibold shadow-sm transition-colors'
 
@@ -77,9 +78,9 @@ export const mount = (node, { quiz, onFinish, onExit, onProgress, mode = 'practi
   let firedWarnings = []
 
   const fill = el('div', { class: 'progress-fill h-full rounded-full', style: { width: '0%' } })
-  const counter = el('span', { class: 'font-display text-sm font-semibold text-ink' })
-  const answeredLabel = el('span', { class: 'text-xs font-medium text-slate-500' })
-  const timerTextSpan = el('span', { class: 'font-display font-semibold tracking-normal text-xs' })
+  const counter = el('span', { class: 'font-display text-sm font-semibold tabular-nums text-ink' })
+  const answeredLabel = el('span', { class: 'text-xs font-medium tabular-nums text-slate-500' })
+  const timerTextSpan = el('span', { class: 'font-display font-semibold tabular-nums tracking-normal text-xs' })
   // Warnings are announced once each; the ticking clock itself stays silent so
   // a screen reader is not read the time every second.
   const timerStatus = el('span', { class: 'sr-only', role: 'status', 'aria-live': 'polite' })
@@ -225,20 +226,20 @@ export const mount = (node, { quiz, onFinish, onExit, onProgress, mode = 'practi
   }
 
   const optionClass = (on) =>
-    `option flex w-full items-center gap-3 rounded border px-4 py-3.5 text-left ${
+    `quiz-option group flex w-full items-baseline gap-3.5 px-5 py-3.5 text-left transition-colors sm:px-6 ${
       on
-        ? 'border-brand-500 bg-brand-50/80 shadow-card ring-1 ring-brand-500 dark:border-brand-500 dark:bg-brand-900/40'
-        : 'border-slate-200 bg-white hover:border-brand-300 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800/60'
+        ? 'bg-brand-50/80 dark:bg-brand-950/30'
+        : 'hover:bg-slate-50/80 dark:hover:bg-slate-800/40'
     }`
 
   const checkBoxClass = (on) =>
-    `grid h-5 w-5 shrink-0 place-items-center rounded border-2 transition ${
+    `mt-1 grid h-5 w-5 shrink-0 place-items-center self-start rounded border-2 transition ${
       on ? 'border-brand-600 bg-brand-600' : 'border-slate-300 bg-transparent dark:border-slate-600'
     }`
 
   const letterClass = (on) =>
-    `option-letter grid h-7 w-7 shrink-0 place-items-center rounded text-xs font-bold transition ${
-      on ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-200'
+    `option-letter w-4 shrink-0 font-display text-sm font-semibold transition ${
+      on ? 'text-brand-700 dark:text-brand-300' : 'text-slate-500 dark:text-slate-400'
     }`
 
   const renderQuestion = () => {
@@ -280,7 +281,7 @@ export const mount = (node, { quiz, onFinish, onExit, onProgress, mode = 'practi
           },
         },
         el('span', { class: letterClass(on), text: opt.letter }),
-        el('span', { class: 'flex-1 text-sm leading-relaxed text-slate-700', text: opt.text }),
+        el('span', { class: 'question-option flex-1 text-slate-700 dark:text-slate-200', text: opt.text }),
         box,
       )
       return optionButton
@@ -291,8 +292,7 @@ export const mount = (node, { quiz, onFinish, onExit, onProgress, mode = 'practi
     questionHeading = el('h2', {
       id: 'quiz-question',
       tabindex: '-1',
-      class:
-        'mt-5 max-w-[70ch] text-lg font-semibold leading-7 text-ink outline-none sm:text-xl sm:leading-8',
+      class: 'question-prompt mt-4 max-w-[62ch] font-medium text-ink outline-none',
       text: question.text,
     })
 
@@ -307,13 +307,14 @@ export const mount = (node, { quiz, onFinish, onExit, onProgress, mode = 'practi
         { class: 'flex flex-wrap items-center justify-between gap-3' },
         el(
           'div',
-          { class: 'flex flex-wrap items-center gap-2' },
+          { class: 'flex flex-wrap items-center gap-2.5' },
           el('span', {
-            class: 'rounded bg-brand-600 px-2 py-1 font-display text-xs font-bold text-white',
+            class: 'font-display text-sm font-semibold tabular-nums text-slate-500 dark:text-slate-400',
             text: question.id,
           }),
+          el('span', { class: 'text-slate-300 dark:text-slate-600', 'aria-hidden': 'true', text: '·' }),
           el('span', {
-            class: 'rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600',
+            class: 'text-xs text-slate-500 dark:text-slate-400',
             text: topicLabel(question.topic),
           }),
         ),
@@ -321,10 +322,16 @@ export const mount = (node, { quiz, onFinish, onExit, onProgress, mode = 'practi
       ),
       questionHeading,
       el('p', {
-        class: 'mt-3 text-xs font-medium text-slate-500',
+        class: 'mt-2 text-xs text-slate-500 dark:text-slate-400',
         text: 'Marca todas las respuestas correctas. Puede haber más de una.',
       }),
-      el('div', { class: 'mt-3 space-y-3', role: 'group', 'aria-labelledby': 'quiz-question', kids: optionNodes }),
+      el('div', {
+        class:
+          'mt-4 -mx-5 divide-y divide-slate-100 border-y border-slate-100 dark:divide-slate-800 dark:border-slate-800 sm:-mx-6',
+        role: 'group',
+        'aria-labelledby': 'quiz-question',
+        kids: optionNodes,
+      }),
       hint ? hint.panel : null,
     )
 
@@ -433,7 +440,7 @@ export const mount = (node, { quiz, onFinish, onExit, onProgress, mode = 'practi
     type: 'button',
     'data-action': 'prev',
     class:
-      'inline-flex items-center gap-1.5 rounded border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-slate-600 transition hover:border-brand-300 hover:bg-slate-50 hover:text-brand-700 active:translate-y-px disabled:cursor-not-allowed disabled:text-slate-400 disabled:hover:bg-white dark:disabled:text-slate-500',
+      'order-1 inline-flex items-center gap-1.5 rounded border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-slate-600 transition hover:border-brand-300 hover:bg-slate-50 hover:text-brand-700 active:translate-y-px disabled:cursor-not-allowed disabled:text-slate-400 disabled:hover:bg-white dark:disabled:text-slate-500 sm:justify-self-start',
     on: {
       click: () => go(index - 1),
     },
@@ -445,7 +452,7 @@ export const mount = (node, { quiz, onFinish, onExit, onProgress, mode = 'practi
     type: 'button',
     'data-action': 'next',
     class:
-      'group inline-flex items-center gap-2 rounded bg-gradient-to-r from-brand-600 to-brand-500 px-6 py-3 text-sm font-semibold text-white shadow-lift transition hover:-translate-y-0.5 active:translate-y-0 active:brightness-95',
+      'group order-2 inline-flex items-center gap-2 rounded bg-gradient-to-r from-brand-600 to-brand-500 px-6 py-3 text-sm font-semibold text-white shadow-lift transition hover:-translate-y-0.5 active:translate-y-0 active:brightness-95 sm:order-3 sm:justify-self-end',
     on: {
       click: () => {
         if (index === total - 1) finish()
@@ -459,9 +466,14 @@ export const mount = (node, { quiz, onFinish, onExit, onProgress, mode = 'practi
     'div',
     {
       class:
-        'quiz-nav sticky bottom-3 z-30 mt-4 flex items-center justify-between gap-3 rounded-md border border-slate-200/80 bg-white/95 p-2 shadow-lift backdrop-blur dark:border-slate-700 dark:bg-slate-900/95',
+        'quiz-nav sticky bottom-3 z-30 mt-4 flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-200/80 bg-white/95 p-2 shadow-lift backdrop-blur dark:border-slate-700 dark:bg-slate-900/95 sm:grid sm:grid-cols-[1fr_auto_1fr] sm:gap-3',
     },
     prevButton,
+    el(
+      'div',
+      { class: 'order-3 flex basis-full justify-center sm:order-2 sm:basis-auto sm:justify-self-center' },
+      createReadingIsland({ inline: true }),
+    ),
     nextButton,
   )
 

@@ -1163,10 +1163,10 @@ const questionItem = (question, rules) => {
       const text = isCorrect
         ? 'font-medium text-slate-800 dark:text-emerald-50'
         : 'text-slate-600 dark:text-slate-300'
-      return `                <li class="flex items-start gap-3 rounded px-2 -mx-2 py-2 ${row}">
-                  <span class="mt-0.5 w-4 shrink-0 font-display text-xs font-semibold leading-5 ${letter}">${option.letter}</span>
+      return `                <li class="flex items-baseline gap-3 rounded px-2 -mx-2 py-2 ${row}">
+                  <span class="w-4 shrink-0 font-display text-xs font-semibold ${letter}">${option.letter}</span>
                   <span class="question-option flex-1 ${text}">${escapeHtml(option.text)}</span>
-                  ${isCorrect ? `<span class="mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-300">${checkIcon('h-4 w-4')}</span>` : ''}
+                  ${isCorrect ? `<span class="mt-1.5 shrink-0 self-start text-emerald-600 dark:text-emerald-300">${checkIcon('h-4 w-4')}</span>` : ''}
                 </li>`
     })
     .join('\n')
@@ -1215,7 +1215,7 @@ const ruleParagraph = (key, block, rules) => {
   return `          <article id="${id}" class="rounded-md border border-slate-200 bg-white p-4 shadow-card dark:border-slate-800 sm:p-5">
             <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
               <h2 class="font-display text-sm font-semibold tabular-nums leading-7">
-                <a class="inline-flex min-h-6 items-center rounded bg-brand-600 px-1.5 py-0.5 font-display text-xs font-bold text-white transition hover:bg-brand-500 ${focusRing}" href="#${id}" aria-label="Párrafo ${escapeAttribute(reference)}">${escapeHtml(reference)}</a>
+                <a class="inline-flex min-h-6 items-center rounded font-display text-sm font-semibold tabular-nums text-brand-700 transition hover:text-brand-600 hover:underline hover:underline-offset-2 dark:text-brand-300 dark:hover:text-brand-200 ${focusRing}" href="#${id}" aria-label="Párrafo ${escapeAttribute(reference)}">${escapeHtml(reference)}</a>
               </h2>
               ${pageLink(block.page)}
             </div>
@@ -1238,8 +1238,8 @@ const clarification = (entry, rules) => {
   const body = block.text.startsWith(block.title) ? block.text.slice(block.title.length).trimStart() : block.text
   const heading = fragment
     ? ''
-    : `<h2 id="aclaracion-${id}" class="flex flex-wrap items-center gap-2 max-w-[62ch] font-display text-sm font-semibold leading-6 text-ink dark:text-slate-100">
-        <span class="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-display text-xs font-semibold tabular-nums text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400">${escapeHtml(entry.key)}</span>
+    : `<h2 id="aclaracion-${id}" class="flex flex-wrap items-baseline gap-x-2 max-w-[62ch] font-display text-sm font-semibold leading-6 text-ink dark:text-slate-100">
+        <span class="font-display text-sm font-semibold tabular-nums text-brand-700 dark:text-brand-300">${escapeHtml(entry.key)}</span>
         ${escapeHtml(block.title)}
       </h2>`
   // The source link rides with the heading, not after the prose: same placement
@@ -1254,17 +1254,16 @@ const clarification = (entry, rules) => {
           </article>`
 }
 
-// Hub listing reuses the setup screen's topic-chip anatomy (`option` rows with
-// a mono code badge, label, count and a trailing affordance) so /temas/ and
-// /reglas/ read like the catalogue picker the app already ships.
-const hubChip = ({ href, ordinal, label, meta }) => `        <li>
-          <a class="option group flex w-full items-center gap-3 rounded border border-slate-200 bg-white px-3.5 py-3 text-left transition hover:border-brand-300 hover:shadow-card dark:border-slate-700 dark:bg-slate-800/60 dark:hover:border-brand-600 ${focusRing}" href="${escapeAttribute(href)}">
-            <span class="grid h-8 min-w-8 shrink-0 place-items-center rounded border border-slate-200 bg-slate-50 px-1.5 font-display text-xs font-semibold tabular-nums text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400">${escapeHtml(ordinal)}</span>
+// Hub listing reads like an index sheet: one shared surface divided by
+// hairlines, a display ordinal, the title and its count, and a quiet chevron.
+const hubChip = ({ href, ordinal, label, meta }) => `        <li class="bg-white dark:bg-slate-900">
+          <a class="hub-row group flex h-full w-full items-center gap-4 px-4 py-4 text-left transition-colors hover:bg-brand-50/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-600 dark:hover:bg-brand-950/20 dark:focus-visible:ring-brand-300" href="${escapeAttribute(href)}">
+            <span class="w-7 shrink-0 font-display text-lg font-semibold tabular-nums tracking-tight text-brand-700/70 transition-colors group-hover:text-brand-700 dark:text-brand-300/70 dark:group-hover:text-brand-300">${escapeHtml(ordinal)}</span>
             <span class="min-w-0 flex-1">
-              <span class="block text-sm font-semibold leading-snug text-ink dark:text-slate-100">${escapeHtml(label)}</span>
-              <span class="mt-0.5 block text-xs text-slate-600 dark:text-slate-400">${escapeHtml(meta)}</span>
+              <span class="block text-[15px] font-semibold leading-snug text-ink dark:text-slate-100">${escapeHtml(label)}</span>
+              <span class="mt-1 block text-xs text-slate-500 dark:text-slate-400">${escapeHtml(meta)}</span>
             </span>
-            <span class="shrink-0 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-brand-600 dark:text-slate-600 dark:group-hover:text-brand-300">${chevronRight()}</span>
+            <span class="shrink-0 text-slate-300 transition duration-200 group-hover:translate-x-0.5 group-hover:text-brand-600 dark:text-slate-600 dark:group-hover:text-brand-300">${chevronRight()}</span>
           </a>
         </li>`
 
@@ -1789,7 +1788,7 @@ ${searchPanel({
     placeholder: 'por ejemplo «portero» o «7.3»',
     index: '/search/preguntas.json',
   })}
-      <ul class="mt-6 grid gap-3 sm:grid-cols-2">
+      <ul class="mt-6 grid overflow-hidden rounded-md border border-slate-200/80 bg-slate-200/70 shadow-card dark:border-slate-800 dark:bg-slate-800 sm:grid-cols-2 sm:gap-px">
 ${topicEntries
     .map((entry) => hubChip({ href: entry.route, ordinal: entry.topic.id, label: entry.label, meta: entry.meta }))
     .join('\n')}
@@ -1930,7 +1929,7 @@ ${searchPanel({
     placeholder: 'por ejemplo «saque de banda» o «8:5»',
     index: '/search/reglas.json',
   })}
-      <ul class="mt-6 grid gap-3 sm:grid-cols-2">
+      <ul class="mt-6 grid overflow-hidden rounded-md border border-slate-200/80 bg-slate-200/70 shadow-card dark:border-slate-800 dark:bg-slate-800 sm:grid-cols-2 sm:gap-px">
 ${chapterEntries
     .map((entry) => hubChip({ href: entry.route, ordinal: String(entry.chapter).padStart(2, '0'), label: entry.title, meta: entry.meta }))
     .join('\n')}

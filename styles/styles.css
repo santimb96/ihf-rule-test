@@ -142,8 +142,10 @@ html.dark .size-active .text-slate-500 {
 
 /* --- screens ------------------------------------------------------------ */
 
+/* Fill backwards, never both: a retained transform keeps any fixed child (the
+   reading island) pinned to the screen box instead of the viewport. */
 .screen {
-  animation: fade-up 0.45s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  animation: fade-up 0.45s cubic-bezier(0.22, 0.61, 0.36, 1) backwards;
 }
 
 /* The setup screen owns the first paint: animating its opacity from 0 makes
@@ -1132,35 +1134,36 @@ body[data-exam='on'] footer a[href^='documents/'] {
   min-height: 0;
 }
 
-/* Reading size: the official prose scales through a variable set on <html>, so
-   the typeface, the 62/70ch measure and the layout rhythm stay untouched. `md`
-   is the shipped size; `sm`/`lg` come from the sticky island and persist in
-   localStorage. Rem values keep the browser's own font-size setting honest. */
-.study-page {
+/* Reading size: the official prose and the app's study copy scale through a
+   variable set on <html>, so the typeface, the measures and the layout rhythm
+   stay untouched. `md` is the shipped size; `sm`/`lg` come from the sticky
+   island and persist in localStorage. Rem values keep the browser's own
+   font-size setting honest. */
+:root {
   --study-reading-size: 0.9375rem;
   --study-reading-leading: 1.75;
 }
 
 @media (min-width: 40rem) {
-  .study-page {
+  :root {
     --study-reading-size: 1rem;
   }
 }
 
-html.study-page[data-reading='sm'] {
+html[data-reading='sm'] {
   --study-reading-size: 0.875rem;
 }
 
-html.study-page[data-reading='lg'] {
+html[data-reading='lg'] {
   --study-reading-size: 1.0625rem;
 }
 
 @media (min-width: 40rem) {
-  html.study-page[data-reading='sm'] {
+  html[data-reading='sm'] {
     --study-reading-size: 0.9375rem;
   }
 
-  html.study-page[data-reading='lg'] {
+  html[data-reading='lg'] {
     --study-reading-size: 1.125rem;
   }
 }
@@ -1170,15 +1173,21 @@ html.study-page[data-reading='lg'] {
   line-height: var(--study-reading-leading);
 }
 
-/* Topic questions use the same reading-size variable as the official prose:
+/* The hint body stays a touch smaller than the answer options. */
+.reading-hint {
+  font-size: calc(var(--study-reading-size) * 0.875);
+  line-height: 1.7;
+}
+
+/* Question cards in the app and the generated topic pages share one scale:
    the statement sits one step above the options so the hierarchy survives
    every size the island offers. */
-.study-page .question-prompt {
+.question-prompt {
   font-size: calc(var(--study-reading-size) * 1.125);
   line-height: var(--study-reading-leading);
 }
 
-.study-page .question-option {
+.question-option {
   font-size: var(--study-reading-size);
   line-height: var(--study-reading-leading);
 }
@@ -1187,8 +1196,43 @@ html.study-page[data-reading='lg'] {
    scrolls away, on phones and desktop alike. It reuses the setup island's
    surface language (rounded pill, soft lift) but stays scoped to the pages
    that carry official prose. */
-.study-page #main:has([data-reading-island]) {
+.study-page #main:has([data-reading-island]),
+#screen-results:has([data-reading-island]) {
   padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+}
+
+/* Inside the quiz navigation the island is part of the bar itself: no fixed
+   overlay, no lift, just a quiet control on the row's baseline. */
+.reading-island.reading-island--inline,
+.reading-island.reading-island--inline.is-visible {
+  position: static;
+  left: auto;
+  bottom: auto;
+  z-index: auto;
+  padding: 0.25rem 0.3rem 0.25rem 0.85rem;
+  border-color: #e2e8f0;
+  background: #f8fafc;
+  box-shadow: none;
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition: none;
+}
+
+html.dark .reading-island.reading-island--inline {
+  border-color: rgba(51, 65, 85, 0.9);
+  background: rgba(30, 41, 59, 0.6);
+}
+
+@media (max-width: 359px) {
+  .reading-island.reading-island--inline {
+    padding-left: 0.35rem;
+  }
+
+  .reading-island--inline .reading-island__label,
+  .reading-island--inline .reading-island__divider {
+    display: none;
+  }
 }
 
 .reading-island {

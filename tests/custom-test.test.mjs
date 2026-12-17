@@ -347,6 +347,52 @@ const mountCustom = ({ minutes = 15, size = 5, hints = true } = {}) => {
   return { node, state, quiz, deadline: now + minutes * 60 * 1000 }
 }
 
+test('the quiz and review expose the reading-size island and persist the choice', () => {
+  localStorage.removeItem('study-text-size')
+  document.documentElement.removeAttribute('data-reading')
+
+  const quiz = createQuiz({ pool: pool(['1']), size: 5 })
+  const quizNode = document.createElement('div')
+  mountQuiz(quizNode, {
+    quiz,
+    mode: 'custom',
+    deadline: Date.now() + 60_000,
+    hints: true,
+    onFinish: () => {},
+    onExit: () => {},
+    onProgress: () => {},
+  })
+
+  const island = quizNode.querySelector('.reading-island')
+  assert.ok(island, 'the quiz carries the reading island')
+  assert.ok(quizNode.querySelector('.question-prompt'), 'the statement scales')
+  assert.ok(quizNode.querySelector('.question-option'), 'the options scale')
+  assert.equal(island.querySelector('[data-reading-set="md"]').getAttribute('aria-pressed'), 'true')
+
+  island.querySelector('[data-reading-set="lg"]').click()
+  assert.equal(document.documentElement.getAttribute('data-reading'), 'lg')
+  assert.equal(island.querySelector('[data-reading-set="lg"]').getAttribute('aria-pressed'), 'true')
+  assert.equal(localStorage.getItem('study-text-size'), 'lg')
+
+  const resultNode = document.createElement('div')
+  mountResults(resultNode, {
+    report: quiz.report(),
+    config: { mode: 'custom', size: 5, seconds: 60, hints: true, topics: ['1'] },
+    onDownload: () => {},
+    onRetry: () => {},
+    onRetryFailed: () => {},
+    onNew: () => {},
+  })
+  assert.ok(resultNode.querySelector('.reading-island'), 'the review carries the reading island')
+  const card = resultNode.querySelector('.review-card')
+  assert.ok(card)
+  assert.ok(card.querySelector('.question-prompt'))
+  assert.ok(card.querySelector('.question-option'))
+
+  localStorage.removeItem('study-text-size')
+  document.documentElement.removeAttribute('data-reading')
+})
+
 test('a custom test counts down, keeps the hints and labels itself as a test', () => {
   const { node, quiz } = mountCustom()
   assert.match(node.textContent, /15:00/)
@@ -410,6 +456,67 @@ test('a custom attempt keeps its mode in the local statistics', () => {
   const attempt = Stats.toAttempt(quiz.report(), Stats.MODES.custom)
   assert.equal(attempt.mode, 'custom')
   assert.equal(attempt.size, quiz.items.length)
+})
+
+test('the result hero separates a clear verdict badge from a labelled stats grid', () => {
+  const quiz = createQuiz({ pool: pool(['1']), size: 5 })
+  quiz.items.forEach((question, index) => quiz.select(index, question.answer))
+  const node = document.createElement('div')
+  mountResults(node, {
+    report: quiz.report(),
+    config: { mode: 'custom', size: 5, seconds: 5 * 60, hints: false, topics: ['1'] },
+    onDownload: () => {},
+    onRetry: () => {},
+    onRetryFailed: () => {},
+    onNew: () => {},
+  })
+
+  const verdict = node.querySelector('.result-verdict')
+  assert.ok(verdict, 'the verdict badge exists')
+  assert.equal(verdict.textContent.trim(), 'Apto')
+
+  const stats = node.querySelector('.result-stats')
+  assert.ok(stats, 'the metadata is a stats block, not a row of pills')
+  const labels = stats.querySelectorAll('dt').map((entry) => entry.textContent)
+  for (const label of ['Preguntas', 'Modo', 'Pistas', 'Temas', 'Mínimo', 'Fecha']) {
+    assert.ok(labels.includes(label), `stats label ${label}`)
+  }
+  const values = stats.querySelectorAll('dd').map((entry) => entry.textContent)
+  assert.ok(values.includes('A medida · 5 min'))
+  assert.ok(values.includes('Sin pistas'))
+
+  const failed = createQuiz({ pool: pool(['1']), size: 5 })
+  const failedNode = document.createElement('div')
+  mountResults(failedNode, {
+    report: failed.report(),
+    config: { mode: 'practice', size: 5, topics: ['1'] },
+    onDownload: () => {},
+    onRetry: () => {},
+    onRetryFailed: () => {},
+    onNew: () => {},
+  })
+  assert.equal(failedNode.querySelector('.result-verdict').textContent.trim(), 'No apto')
+})
+
+test('review cards attach the answer and rules directly with no hint toggle', () => {
+  const quiz = createQuiz({ pool: pool(['1']), size: 5 })
+  const node = document.createElement('div')
+  mountResults(node, {
+    report: quiz.report(),
+    config: { mode: 'practice', size: 5, topics: ['1'] },
+    onDownload: () => {},
+    onRetry: () => {},
+    onRetryFailed: () => {},
+    onNew: () => {},
+  })
+
+  assert.equal(node.querySelectorAll('[data-action="hint"]').length, 0)
+  const card = node.querySelector('.review-card')
+  const aside = card.querySelector('aside')
+  assert.ok(aside, 'the answer column lives on the right')
+  assert.ok(aside.textContent.includes('Respuesta correcta'))
+  assert.ok(aside.textContent.includes('Reglas'))
+  assert.ok(aside.querySelectorAll('a').length > 0, 'rules are direct links')
 })
 
 test('a custom result labels the mode and keeps the repeat actions', () => {

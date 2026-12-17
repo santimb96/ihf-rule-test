@@ -273,7 +273,7 @@ export const installFakeDom = () => {
       ;(document.listeners[type] || []).forEach((handler) => handler(event || { type }))
     },
     activeElement: null,
-    documentElement: { classList: new ClassList({}) },
+    documentElement: new FakeNode('html'),
   }
 
   document.body = new FakeNode('body')
