@@ -1,4 +1,4 @@
-import { chips, rulesUrl } from './data.js'
+import { chips, rulesPdfUrl } from './data.js'
 import { el, icon } from './render.js'
 import { setPanelOpen } from './collapse.js'
 
@@ -6,21 +6,21 @@ const chipNode = (chip) => {
   const className =
     'inline-flex items-center gap-1.5 rounded border border-amber-200/80 bg-white/70 px-2 py-0.5 font-display text-xs font-medium tabular-nums text-amber-900 transition hover:border-amber-300 hover:bg-amber-100/70 dark:border-amber-700/50 dark:bg-slate-900/40 dark:text-amber-200 dark:hover:border-amber-600 dark:hover:bg-amber-950/40'
 
-  if (!chip.page) return el('span', { class: className, text: chip.label })
-
   return el('a', {
     class: className,
-    href: rulesUrl(chip.page),
+    href: rulesPdfUrl(chip.page),
     target: '_blank',
     rel: 'noopener',
-    title: `Abrir las Reglas de Juego en la página ${chip.page}`,
+    title: chip.page
+      ? `Abrir las Reglas de Juego en la página ${chip.page}`
+      : 'Abrir las Reglas de Juego',
     text: chip.label,
   })
 }
 
 export const create = (question) => {
   const questionChips = chips(question)
-  const firstLink = questionChips.find((chip) => chip.page)
+  const firstLink = questionChips[0] || null
 
   const label = el('span', { text: 'Ver pista' })
   let open = false
@@ -29,7 +29,7 @@ export const create = (question) => {
     ? el('a', {
       class:
         'inline-flex shrink-0 items-center gap-1.5 rounded border border-amber-200/80 bg-white/80 px-3 py-1.5 text-xs font-semibold text-amber-800 transition hover:border-amber-300 hover:bg-amber-100/70 dark:border-amber-700/50 dark:bg-slate-900/40 dark:text-amber-200 dark:hover:border-amber-600 dark:hover:bg-amber-950/40',
-      href: rulesUrl(firstLink.page),
+      href: rulesPdfUrl(firstLink.page),
       target: '_blank',
       rel: 'noopener',
       kids: [icon('doc', 'h-4 w-4'), 'Ver en las Reglas de Juego'],

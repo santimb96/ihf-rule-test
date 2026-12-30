@@ -237,3 +237,7 @@ export const chips = (question) => {
 }
 
 export const rulesUrl = (page) => (page ? `${encodeURI(RULES_PDF)}#page=${page}` : null)
+
+// Rule references always point at the official PDF, even when the exact page
+// is unknown: the PDF opens at the front instead of falling back to /reglas.
+export const rulesPdfUrl = (page) => `${encodeURI(RULES_PDF)}${page ? `#page=${page}` : ''}`

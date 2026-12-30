@@ -2,7 +2,7 @@
  * Results screen: pass/fail hero with an animated score ring, action bar
  * (PDF, retry, new test) and a filterable per-question review with hints.
  */
-import { chips, rulesUrl, topicLabel, topics } from '../data.js'
+import { chips, rulesPdfUrl, topicLabel, topics } from '../data.js'
 import { append, clear, el, icon, mount as mountChildren } from '../render.js'
 import { PASS_PERCENT, STATUS } from '../scoring.js'
 import { createReadingIsland } from '../reading.js'
@@ -105,19 +105,15 @@ const reviewCard = (result) => {
   chips(question).forEach((chip, index) => {
     if (index) references.push(', ')
     const label = chip.label.replace(/^Regla\s+/, '')
-    const chapter = String(chip.raw || '').match(/^(\d{1,2})\s*[:.]/)?.[1]
-    const href = chapter ? `/reglas/${Number(chapter)}/` : rulesUrl(chip.page)
-    if (!href) {
-      references.push(el('span', { text: label }))
-      return
-    }
-    const external = href.endsWith('.pdf') || href.includes('.pdf#')
+    // The reference always opens the official PDF (the in-app viewer on
+    // desktop, the native viewer on touch devices), never the /reglas section.
     references.push(
       el('a', {
         class: referenceClass,
-        href,
+        href: rulesPdfUrl(chip.page),
         'aria-label': chip.label,
-        ...(external ? { target: '_blank', rel: 'noopener' } : {}),
+        target: '_blank',
+        rel: 'noopener',
         text: label,
       }),
     )
