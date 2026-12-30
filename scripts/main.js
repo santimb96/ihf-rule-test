@@ -280,6 +280,12 @@ const showResults = () => {
     })
 }
 
+// On touch devices the in-app iframe viewer gets in the way: iOS Safari does
+// not let you scroll a PDF inside an iframe. The browser's native PDF viewer
+// scrolls and zooms perfectly, so touch devices keep the default behaviour.
+const isTouchDevice = () =>
+  typeof globalThis.matchMedia === 'function' && globalThis.matchMedia('(pointer: coarse)').matches
+
 // Every PDF link in the app (rule chips, the footer sources) opens in the
 // in-app viewer instead of a new tab. Modified clicks keep the browser default.
 const interceptPdfLinks = () => {
@@ -293,6 +299,7 @@ const interceptPdfLinks = () => {
 
     const href = link.getAttribute('href') || ''
     if (!/\.pdf(?:[?#]|$)/i.test(href)) return
+    if (isTouchDevice()) return
 
     event.preventDefault()
     loadChunk('pdfViewer')
