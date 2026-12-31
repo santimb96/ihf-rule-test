@@ -1325,16 +1325,12 @@ const clarification = (entry, rules) => {
 }
 
 // Hub listing reads like an index sheet: one shared surface divided by
-// hairlines, an ordinal set on the title's size, the count and a quiet chevron.
-// The ordinal is decoration to a screen reader that already hears the name in
-// `srLabel`, so it is hidden from the accessibility tree and the name is carried
-// by the title instead. Visually the row reads "01 · El terreno de juego" with
-// the number said once; the accessible name reads "Regla 1: El terreno de juego".
-const hubChip = ({ href, ordinal, label, meta, srLabel = '' }) => `        <li class="bg-white dark:bg-slate-900">
+// hairlines, a display ordinal, the title and its count, and a quiet chevron.
+const hubChip = ({ href, ordinal, label, meta }) => `        <li class="bg-white dark:bg-slate-900">
           <a class="hub-row group flex h-full w-full items-center gap-4 px-4 py-4 text-left transition-colors hover:bg-brand-50/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-600 dark:hover:bg-brand-950/20 dark:focus-visible:ring-brand-300" href="${escapeAttribute(href)}">
-            <span class="shrink-0 font-display text-sm font-semibold tabular-nums tracking-tight text-brand-700/70 transition-colors group-hover:text-brand-700 dark:text-brand-300/70 dark:group-hover:text-brand-300" aria-hidden="true">${escapeHtml(ordinal)}</span>
+            <span class="w-7 shrink-0 font-display text-lg font-semibold tabular-nums tracking-tight text-brand-700/70 transition-colors group-hover:text-brand-700 dark:text-brand-300/70 dark:group-hover:text-brand-300">${escapeHtml(ordinal)}</span>
             <span class="min-w-0 flex-1">
-              <span class="block text-[15px] font-semibold leading-snug text-ink dark:text-slate-100">${srLabel ? `<span class="sr-only">${escapeHtml(srLabel)}</span>` : ''}${escapeHtml(label)}</span>
+              <span class="block text-[15px] font-semibold leading-snug text-ink dark:text-slate-100">${escapeHtml(label)}</span>
               <span class="mt-1 block text-xs text-slate-500 dark:text-slate-400">${escapeHtml(meta)}</span>
             </span>
             <span class="shrink-0 text-slate-300 transition duration-200 group-hover:translate-x-0.5 group-hover:text-brand-600 dark:text-slate-600 dark:group-hover:text-brand-300">${chevronRight()}</span>
@@ -2001,18 +1997,7 @@ ${searchPanel({
   })}
       <ul class="mt-6 grid overflow-hidden rounded-md border border-slate-200/80 bg-slate-200/70 shadow-card dark:border-slate-800 dark:bg-slate-800 sm:grid-cols-2 sm:gap-px">
 ${chapterEntries
-    // The ordinal already reads as "Regla N", so the label carries only the
-    // chapter title: "01 · El terreno de juego" instead of "01 · Regla 1: El
-    // terreno de juego", which said the same number twice.
-    .map((entry) =>
-      hubChip({
-        href: entry.route,
-        ordinal: String(entry.chapter).padStart(2, '0'),
-        label: entry.title.replace(/^Regla \d+(?::\s*)?/, '') || entry.title,
-        srLabel: `Regla ${entry.chapter}: `,
-        meta: entry.meta,
-      }),
-    )
+    .map((entry) => hubChip({ href: entry.route, ordinal: String(entry.chapter).padStart(2, '0'), label: entry.title, meta: entry.meta }))
     .join('\n')}
       </ul>`,
         scripts: [SEARCH_SCRIPT],
