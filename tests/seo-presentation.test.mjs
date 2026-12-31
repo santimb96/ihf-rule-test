@@ -52,8 +52,16 @@ test('generated study pages keep every numeric label in the display face', () =>
   }
   const topic = built.pages.find((candidate) => candidate.route === '/temas/preguntas/5-el-portero/')
   assert.match(topic.html, /class="font-display text-xs font-semibold tabular-nums text-slate-500[^"]*">5\.1<\/span>/)
+  // The hub ordinal is a quiet marker on the title's size, not a display figure:
+  // it decorates a row, it does not compete with the heading for attention.
   const hub = built.pages.find((candidate) => candidate.route === '/reglas/')
-  assert.match(hub.html, /class="w-7 shrink-0 font-display text-lg font-semibold tabular-nums[^"]*">01<\/span>/)
+  assert.match(
+    hub.html,
+    /class="shrink-0 font-display text-sm font-semibold tabular-nums tracking-tight[^"]*" aria-hidden="true">01<\/span>/,
+  )
+  for (const page of built.pages) {
+    assert.ok(!page.html.includes('w-7 shrink-0 font-display text-lg'), `${page.route}: oversized ordinal`)
+  }
 })
 
 test('the paragraph reference is readable on white', () => {
@@ -140,9 +148,15 @@ test('rule cards and rule pages name the rule topic', () => {
       new RegExp(`<a[^>]+href="/reglas/${chapter}/"[^>]*>([\\s\\S]*?)</a>`),
     )
     assert.ok(card, `hub card for regla ${chapter}`)
+    // The card shows the number once, as an ordinal the reader sees; the full
+    // "Regla N:" name is carried for assistive technology.
     assert.ok(
       plain(card[1]).includes(title),
       `/reglas/ card ${chapter} should read "${title}"`,
+    )
+    assert.ok(
+      card[1].includes(`<span class="sr-only">Regla ${chapter}: </span>`),
+      `/reglas/ card ${chapter} should carry "Regla ${chapter}:" for screen readers`,
     )
 
     const page = built.pages.find((candidate) => candidate.route === `/reglas/${chapter}/`)

@@ -319,13 +319,15 @@ export const mount = (node, options) => {
 
   // The three setup steps share one header grid: the numeral and the heading
   // start on the same top line, and the subtitle sits close under the heading.
+  // The numeral sits on the heading's own size: the order is the information,
+  // and at display size it out-shouted the step it was numbering.
   const sectionHeader = (number, title, subtitle, headingId) =>
     el(
       'div',
-      { class: 'grid grid-cols-[1.5rem_minmax(0,1fr)] gap-x-4' },
+      { class: 'grid grid-cols-[1.25rem_minmax(0,1fr)] gap-x-3' },
       el('span', {
         class:
-          'col-start-1 row-span-2 self-start font-display text-4xl font-bold leading-none tabular-nums text-brand-600 dark:text-brand-400',
+          'col-start-1 row-span-2 self-start font-display text-lg font-bold leading-tight tabular-nums text-brand-600 dark:text-brand-400',
         text: number,
       }),
       el('h2', {
@@ -446,6 +448,9 @@ export const mount = (node, options) => {
   // dataset-derived figure is synced here.
   if (!heroNode) {
     heroNode = document.getElementById('setup-hero')
+    // The dark-scheme gradient is a stylesheet override of the utility gradient,
+    // so the node needs the class the override is written against.
+    heroNode?.classList.add('setup-hero')
     const questionCount = String(getMeta().questionCount)
     const topicCount = String(allTopics.length)
     heroNode?.querySelectorAll('[data-question-count]').forEach((node) => {

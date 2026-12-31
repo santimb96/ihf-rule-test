@@ -71,7 +71,7 @@ const card = (label, value, hint) =>
   el(
     'div',
     { class: 'rounded-md border border-slate-200/80 bg-white p-3.5 dark:border-slate-700 dark:bg-slate-800/60' },
-    el('p', { class: 'text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400', text: label }),
+    el('p', { class: 'text-xs font-semibold text-slate-500 dark:text-slate-400', text: label }),
     el('p', { class: 'mt-1 font-display text-2xl font-bold leading-none tabular-nums text-ink dark:text-slate-100', text: value }),
     hint ? el('p', { class: 'mt-1.5 text-xs leading-tight text-slate-500 dark:text-slate-400', text: hint }) : null,
   )
@@ -378,7 +378,7 @@ export const open = ({ onCleared } = {}) => {
       el(
         'div',
         { class: 'min-w-0' },
-        el('p', { class: 'text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400', text: 'Progreso de estudio' }),
+        el('p', { class: 'text-xs font-semibold text-slate-500 dark:text-slate-400', text: 'Progreso de estudio' }),
         el('h2', { id: 'stats-title', class: 'mt-0.5 font-display text-xl font-bold text-ink', text: 'Tus estadísticas' }),
         el('p', { class: 'mt-1 text-xs text-slate-500 dark:text-slate-400', text: 'Guardadas en este navegador. No se sincronizan entre dispositivos.' }),
       ),

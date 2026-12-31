@@ -420,7 +420,7 @@ export const mount = (node, options) => {
           'div',
           { class: 'absolute inset-0 flex flex-col items-center justify-center gap-1' },
           el('span', { class: 'font-display text-3xl font-bold text-ink', text: `${report.percentage}%` }),
-          el('span', { class: 'text-xs font-medium uppercase tracking-wide text-slate-500', text: 'puntos' }),
+          el('span', { class: 'text-xs font-medium text-slate-500', text: 'Puntos' }),
         ),
       ),
       el(
@@ -462,7 +462,7 @@ export const mount = (node, options) => {
               'div',
               { class: 'min-w-0' },
               el('dt', {
-                class: 'text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400',
+                class: 'text-xs font-medium text-slate-500 dark:text-slate-400',
                 text: stat.label,
               }),
               el('dd', {

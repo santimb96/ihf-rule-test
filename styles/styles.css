@@ -36,6 +36,9 @@ body,
 
 :root {
   --ring-offset: 339.292px; /* 2 * PI * 54, set by the results ring */
+  /* The one easing of the product: slightly ahead of linear, no bounce. Screens,
+     menus and controls all sit on it so the app reads as one instrument. */
+  --ease-ui: cubic-bezier(0.22, 0.61, 0.36, 1);
   color-scheme: light dark;
 }
 
@@ -183,6 +186,24 @@ html.dark .size-active .text-slate-500 {
   background: radial-gradient(130% 120% at 15% 0%, rgba(96, 134, 255, 0.32), transparent 55%);
 }
 
+/* The hero keeps the same stops in both schemes, which makes it the brightest
+   object on a dark page: the eye reads the page as dimmed around a lamp. Dark
+   mode gets the same gradient pulled down a step and a quieter glow, so the
+   hero stays the anchor without out-shining the rest of the screen.
+   The class selector beats the Tailwind gradient utilities it has to override,
+   and needs the same specificity the dark scheme already uses elsewhere. */
+html.dark #setup-hero.setup-hero {
+  background-image: linear-gradient(to bottom right, #101838, #16215c 45%, #1b2b86);
+}
+
+html.dark #setup-hero.setup-hero .hero-glow {
+  background: radial-gradient(130% 120% at 15% 0%, rgba(96, 134, 255, 0.18), transparent 55%);
+}
+
+html.dark #setup-hero .hero-court {
+  opacity: 0.1;
+}
+
 /* Header "Contenido" dropdown: native <details> swaps instantly, so the panel
    fades and drops in from its top-right corner. Re-runs on every open because
    the panel is display:none while the details is closed. */
@@ -192,7 +213,7 @@ html.dark .size-active .text-slate-500 {
 }
 
 details[data-content-menu][open] > .content-menu {
-  animation: menu-in 0.16s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  animation: menu-in 0.16s var(--ease-ui) both;
   transform-origin: top right;
 }
 
@@ -1057,10 +1078,31 @@ html.dark .donate-btn {
 
 /* The outline already follows the element's own border-radius in every
    current engine; forcing a radius here would flatten focused pills and
-   cards to 4px for as long as they stay focused. */
+   cards to 4px for as long as they stay focused. The ring is brand-700 so it
+   clears 3:1 against a white surface (brand-500 does not); dark surfaces get
+   the light step, which is the same colour the per-component rules already use. */
 :focus-visible {
-  outline: 2px solid #3b5eff;
+  outline: 2px solid #1e33b8;
   outline-offset: 2px;
+}
+
+html.dark :focus-visible {
+  outline-color: #93b0ff;
+}
+
+/* One press response for every control: a 2% shrink reads as contact without
+   moving layout, and it applies instantly rather than as another animation to
+   tune. Reduced motion is covered by the global block above. */
+button:not(:disabled),
+[role='button']:not([aria-disabled='true']),
+.settings-option {
+  transform-origin: center;
+}
+
+button:not(:disabled):active,
+[role='button']:not([aria-disabled='true']):active,
+.settings-option:active {
+  transform: scale(0.98);
 }
 
 /* Gradient CTAs sit on dark fills, so they need a light ring to stay visible. */
@@ -1198,10 +1240,10 @@ html[data-reading='lg'] {
 .settings-modal__label {
   margin: 0 0 0.6rem;
   font-family: 'Google Sans Flex', ui-sans-serif, system-ui, sans-serif;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  /* Sentence case, not a shout: the group already carries the heading above it,
+     so the label only needs to be quiet and legible. */
   color: #64748b;
 }
 
@@ -1260,7 +1302,7 @@ html.dark .settings-modal__label {
 }
 
 .settings-option:focus-visible {
-  outline: 2px solid #2542e6;
+  outline: 2px solid #1e33b8;
   outline-offset: 2px;
 }
 
@@ -1343,7 +1385,7 @@ html.dark .settings-option:focus-visible {
 }
 
 .settings-size:focus-visible {
-  outline: 2px solid #2542e6;
+  outline: 2px solid #1e33b8;
   outline-offset: 2px;
 }
 

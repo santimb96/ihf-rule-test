@@ -39,23 +39,26 @@ export default {
         },
       },
       keyframes: {
-        'fade-up': { '0%': { opacity: '0', transform: 'translateY(14px)' }, '100%': { opacity: '1', transform: 'translateY(0)' } },
+        'fade-up': { '0%': { opacity: '0', transform: 'translateY(10px)' }, '100%': { opacity: '1', transform: 'translateY(0)' } },
         'fade-in': { '0%': { opacity: '0' }, '100%': { opacity: '1' } },
-        'pop-in': { '0%': { opacity: '0', transform: 'scale(.94)' }, '100%': { opacity: '1', transform: 'scale(1)' } },
-        'slide-left': { '0%': { opacity: '0', transform: 'translateX(24px)' }, '100%': { opacity: '1', transform: 'translateX(0)' } },
+        'pop-in': { '0%': { opacity: '0', transform: 'scale(.97)' }, '100%': { opacity: '1', transform: 'scale(1)' } },
         'ring-pop': { '0%': { strokeDashoffset: 'var(--ring-offset)' } },
-        shimmer: { '100%': { transform: 'translateX(100%)' } },
       },
+      // Two entrances and one curve: a screen arrives in 320ms and an element
+      // inside it in 220ms, both on the same easing. Every other transition in
+      // the app reuses --ease-ui (styles/styles.css) so nothing feels like it
+      // comes from a different app.
       animation: {
-        'fade-up': 'fade-up .45s cubic-bezier(.22,.61,.36,1) both',
-        'fade-in': 'fade-in .4s ease both',
-        'pop-in': 'pop-in .35s cubic-bezier(.22,.61,.36,1) both',
-        'slide-left': 'slide-left .4s cubic-bezier(.22,.61,.36,1) both',
-        shimmer: 'shimmer 1.6s infinite',
+        'fade-up': 'fade-up .32s cubic-bezier(.22,.61,.36,1) both',
+        'fade-in': 'fade-in .22s cubic-bezier(.22,.61,.36,1) both',
+        'pop-in': 'pop-in .22s cubic-bezier(.22,.61,.36,1) both',
       },
       boxShadow: {
-        card: '0 1px 2px rgba(15,23,42,.04), 0 8px 24px -12px rgba(15,23,42,.18)',
-        lift: '0 2px 4px rgba(15,23,42,.05), 0 18px 40px -18px rgba(30,64,175,.35)',
+        // Elevation is a hairline plus one tight ambient shadow. The old `lift`
+        // tinted its shadow brand-blue, which read as a coloured halo under
+        // every card instead of as depth.
+        card: '0 1px 2px rgba(15,23,42,.05)',
+        lift: '0 1px 2px rgba(15,23,42,.06), 0 10px 24px -14px rgba(15,23,42,.28)',
       },
     },
   },
