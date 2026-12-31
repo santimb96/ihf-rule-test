@@ -1,27 +1,40 @@
+# --- local agent + editor tooling (per-developer state, never shared) -------
 /tools
 /odd
-.atl
-.opencode
-.claude
-.devin
-.impeccable
+.atl/
+.opencode/
+.claude/
+.devin/
+.impeccable/
+.engram/
+.playwright-mcp/
 
-# build + dependencies
+# --- build output + dependencies --------------------------------------------
 node_modules/
 dist/
 .vite/
 *.local
 .DS_Store
 
-# local tooling + secrets
-.playwright-mcp/
-*.log
-pnpm-debug.log
+# --- caches ------------------------------------------------------------------
+# npm/pnpm logs and Playwright's browser cache land inside the repo whenever
+# HOME points at the project instead of the user home.
+.npm/
+Library/
+.eslintcache
+
+# --- deploy CLIs keep local state next to their config files -----------------
+.vercel/
+.netlify/
+
+# --- secrets -----------------------------------------------------------------
 .env
 .env.*
 !.env.example
+*.log
+pnpm-debug.log
 
-# playwright (e2e smoke)
+# --- playwright (e2e smoke) --------------------------------------------------
 /test-results
 /playwright-report
 /blob-report
