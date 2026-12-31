@@ -318,24 +318,18 @@ const boot = () => {
   openStatsFromHash()
   interceptPdfLinks()
 
-  const toggle = document.getElementById('theme-toggle')
+  // The nav gear opens the preferences modal (theme + text size). The module
+  // loads on demand: the modal costs nothing until someone asks for it.
+  const toggle = document.getElementById('settings-toggle')
   if (!toggle) return
 
-  const syncThemeLabel = () => {
-    const isDark = document.documentElement.classList.contains('dark')
-    toggle.setAttribute('aria-pressed', String(isDark))
-    toggle.setAttribute('aria-label', isDark ? 'Activar tema claro' : 'Activar tema oscuro')
-  }
-
-  syncThemeLabel()
   toggle.addEventListener('click', () => {
-    const isDark = document.documentElement.classList.toggle('dark')
-    try {
-      localStorage.setItem('theme', isDark ? 'dark' : 'light')
-    } catch {
-      // Private mode or a full quota: the choice still applies to this page.
-    }
-    syncThemeLabel()
+    import('./settings.js')
+      .then(({ openSettings }) => openSettings())
+      .catch(() => {
+        // Without the module the theme still works from the boot script; the
+        // modal is an enhancement, not a requirement.
+      })
   })
 }
 

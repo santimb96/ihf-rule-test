@@ -5,7 +5,6 @@
 import { chips, rulesPdfUrl, topicLabel, topics } from '../data.js'
 import { append, clear, el, icon, mount as mountChildren } from '../render.js'
 import { PASS_PERCENT, STATUS } from '../scoring.js'
-import { createReadingIsland } from '../reading.js'
 
 const CIRCUMFERENCE = 2 * Math.PI * 54
 
@@ -527,7 +526,7 @@ export const mount = (node, options) => {
     el('div', { class: 'mt-4' }, listHost),
   )
 
-  mountChildren(node, [hero, review, createReadingIsland()])
+  mountChildren(node, [hero, review])
   renderList()
 
   requestAnimationFrame(() => {

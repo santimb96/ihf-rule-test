@@ -347,7 +347,7 @@ const mountCustom = ({ minutes = 15, size = 5, hints = true } = {}) => {
   return { node, state, quiz, deadline: now + minutes * 60 * 1000 }
 }
 
-test('the quiz and review expose the reading-size island and persist the choice', () => {
+test('the quiz and the review scale with the size chosen in preferences', () => {
   localStorage.removeItem('study-text-size')
   document.documentElement.removeAttribute('data-reading')
 
@@ -363,16 +363,8 @@ test('the quiz and review expose the reading-size island and persist the choice'
     onProgress: () => {},
   })
 
-  const island = quizNode.querySelector('.reading-island')
-  assert.ok(island, 'the quiz carries the reading island')
   assert.ok(quizNode.querySelector('.question-prompt'), 'the statement scales')
   assert.ok(quizNode.querySelector('.question-option'), 'the options scale')
-  assert.equal(island.querySelector('[data-reading-set="md"]').getAttribute('aria-pressed'), 'true')
-
-  island.querySelector('[data-reading-set="lg"]').click()
-  assert.equal(document.documentElement.getAttribute('data-reading'), 'lg')
-  assert.equal(island.querySelector('[data-reading-set="lg"]').getAttribute('aria-pressed'), 'true')
-  assert.equal(localStorage.getItem('study-text-size'), 'lg')
 
   const resultNode = document.createElement('div')
   mountResults(resultNode, {
@@ -383,11 +375,18 @@ test('the quiz and review expose the reading-size island and persist the choice'
     onRetryFailed: () => {},
     onNew: () => {},
   })
-  assert.ok(resultNode.querySelector('.reading-island'), 'the review carries the reading island')
   const card = resultNode.querySelector('.review-card')
   assert.ok(card)
   assert.ok(card.querySelector('.question-prompt'))
   assert.ok(card.querySelector('.question-option'))
+
+  // The size has a single entry point — the preferences modal — so no screen
+  // carries a control of its own.
+  for (const node of [quizNode, resultNode]) {
+    assert.ok(!node.querySelector('.reading-island'), 'no island on the screen')
+    assert.ok(!node.querySelector('[data-reading-control]'), 'no in-page control')
+    assert.equal(node.querySelectorAll('[data-reading-set]').length, 0)
+  }
 
   localStorage.removeItem('study-text-size')
   document.documentElement.removeAttribute('data-reading')

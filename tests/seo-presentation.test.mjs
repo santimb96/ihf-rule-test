@@ -94,41 +94,33 @@ test('the fonts never swap after first paint', () => {
 })
 
 // --- reading size --------------------------------------------------------
-// The control scales the official prose. It must ship only on the pages that
-// carry that prose, start on the shipped size, and never touch the typeface or
-// the measure (the CSS hook lives in styles/styles.css).
+// One entry point: the preferences modal in the nav. The pages themselves carry
+// no size control, only the CSS hook and the bootstrap that applies the stored
+// choice (the modal lives in styles/styles.css and scripts/settings.js).
 
-test('the reading-size control ships only where the official prose lives', () => {
+test('the generated pages ship no size control of their own', () => {
+  for (const page of built.pages) {
+    assert.ok(!page.html.includes('reading-island'), `${page.route}: no reading island`)
+    assert.ok(!page.html.includes('data-reading-control'), `${page.route}: no in-page control`)
+    assert.ok(
+      !page.html.includes('>Tamaño del texto</span>'),
+      `${page.route}: the size lives in the modal`,
+    )
+
+    const hero = page.html.match(/<header[^>]*bg-gradient-to-br[\s\S]*?<\/header>/)?.[0] || ''
+    if (hero) assert.ok(!hero.includes('data-reading'), `${page.route}: the hero carries no controls`)
+  }
+})
+
+test('the stored size still applies before the first paint', () => {
   for (const route of ['/reglas/7/', '/aclaraciones/', '/temas/preguntas/5-el-portero/']) {
     const page = built.pages.find((candidate) => candidate.route === route)
     assert.ok(page, route)
-    assert.match(page.html, /class="reading-island" data-reading-island/)
-    assert.match(page.html, /aria-labelledby="reading-size-label"[^>]*data-reading-control/)
-    assert.match(page.html, /data-reading-set="sm" aria-pressed="false"/)
-    assert.match(page.html, /data-reading-set="md" aria-pressed="true"/)
-    assert.match(page.html, /data-reading-set="lg" aria-pressed="false"/)
-    assert.match(page.html, />Tamaño del texto<\/span>/)
-    assert.match(page.html, /reading-island__button--sm/)
-    assert.match(page.html, /reading-island__button--md/)
-    assert.match(page.html, /reading-island__button--lg/)
-    assert.ok(!page.html.includes('Pequeño'), `${route}: no word labels in the island`)
-    assert.ok(!page.html.includes('>Grande<'), `${route}: no word labels in the island`)
-
-    const hero = page.html.match(/<header[^>]*bg-gradient-to-br[\s\S]*?<\/header>/)?.[0] || ''
-    assert.ok(hero, `${route}: hero`)
-    assert.ok(!hero.includes('data-reading-control'), `${route}: the control left the hero`)
-  }
-
-  for (const page of built.pages) {
-    const isProse =
-      /^\/reglas\/\d+\/$/.test(page.route) ||
-      /^\/temas\/preguntas\/[^/]+\/$/.test(page.route) ||
-      page.route === '/aclaraciones/'
-    if (isProse) continue
-    assert.ok(
-      !page.html.includes('>Tamaño del texto</span>'),
-      `${page.route}: no official prose to scale`,
-    )
+    assert.match(page.html, /localStorage\.getItem\('study-text-size'\)/)
+    // the nav gear opens the modal that owns the choice
+    assert.match(page.html, /getElementById\('settings-toggle'\)/)
+    assert.match(page.html, /var SIZE_KEY = 'study-text-size'/)
+    assert.match(page.html, /data-reading-set=/)
   }
 })
 

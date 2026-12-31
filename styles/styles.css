@@ -143,7 +143,7 @@ html.dark .size-active .text-slate-500 {
 /* --- screens ------------------------------------------------------------ */
 
 /* Fill backwards, never both: a retained transform keeps any fixed child (the
-   reading island) pinned to the screen box instead of the viewport. */
+   setup island) pinned to the screen box instead of the viewport. */
 .screen {
   animation: fade-up 0.45s cubic-bezier(0.22, 0.61, 0.36, 1) backwards;
 }
@@ -1192,187 +1192,124 @@ html[data-reading='lg'] {
   line-height: var(--study-reading-leading);
 }
 
-/* The reading-size island: a compact floating pill that appears once the hero
-   scrolls away, on phones and desktop alike. It reuses the setup island's
-   surface language (rounded pill, soft lift) but stays scoped to the pages
-   that carry official prose. */
-.study-page #main:has([data-reading-island]),
-#screen-results:has([data-reading-island]) {
-  padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
-}
-
-/* Inside the quiz navigation the island is part of the bar itself: no fixed
-   overlay, no lift, just a quiet control on the row's baseline. */
-.reading-island.reading-island--inline,
-.reading-island.reading-island--inline.is-visible {
-  position: static;
-  left: auto;
-  bottom: auto;
-  z-index: auto;
-  padding: 0.25rem 0.3rem 0.25rem 0.85rem;
-  border-color: #e2e8f0;
-  background: #f8fafc;
-  box-shadow: none;
-  opacity: 1;
-  visibility: visible;
-  transform: none;
-  transition: none;
-}
-
-html.dark .reading-island.reading-island--inline {
-  border-color: rgba(51, 65, 85, 0.9);
-  background: rgba(30, 41, 59, 0.6);
-}
-
-@media (max-width: 359px) {
-  .reading-island.reading-island--inline {
-    padding-left: 0.35rem;
-  }
-
-  .reading-island--inline .reading-island__label,
-  .reading-island--inline .reading-island__divider {
-    display: none;
-  }
-}
-
-.reading-island {
-  position: fixed;
-  left: 50%;
-  bottom: max(1rem, env(safe-area-inset-bottom));
-  z-index: 30;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.3rem 0.35rem 0.3rem 1rem;
-  border: 1px solid rgba(226, 232, 240, 0.9);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.97);
-  box-shadow: 0 18px 42px -18px rgba(15, 23, 42, 0.42), 0 2px 6px rgba(15, 23, 42, 0.05);
-  opacity: 0;
-  visibility: hidden;
-  transform: translate(-50%, calc(100% + 1.5rem));
-  transition: opacity 0.22s ease, transform 0.22s ease, visibility 0s linear 0.22s;
-}
-
-.reading-island.is-visible {
-  opacity: 1;
-  visibility: visible;
-  transform: translate(-50%, 0);
-  transition: opacity 0.22s ease, transform 0.22s ease, visibility 0s;
-}
-
-html.dark .reading-island {
-  border-color: rgba(51, 65, 85, 0.9);
-  background: rgba(15, 23, 42, 0.96);
-  box-shadow: 0 18px 42px -18px rgba(0, 0, 0, 0.85), 0 2px 6px rgba(0, 0, 0, 0.35);
-}
-
-.reading-island__label {
+/* Preferences modal: option cards for the theme (sun/moon icons), size
+   buttons with a live preview of the reading scale. Everything shares the
+   brand palette and the pressed-state language of the rest of the app. */
+.settings-modal__label {
+  margin: 0 0 0.6rem;
   font-family: 'Google Sans Flex', ui-sans-serif, system-ui, sans-serif;
   font-size: 0.75rem;
   font-weight: 600;
-  letter-spacing: -0.01em;
-  line-height: 1;
-  color: #475569;
-  white-space: nowrap;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #64748b;
 }
 
-html.dark .reading-island__label {
-  color: #cbd5e1;
+html.dark .settings-modal__label {
+  color: #94a3b8;
 }
 
-.reading-island__divider {
-  width: 1px;
-  height: 1.25rem;
-  flex-shrink: 0;
-  background: #e2e8f0;
+.settings-group {
+  display: flex;
+  gap: 0.5rem;
 }
 
-html.dark .reading-island__divider {
-  background: #334155;
-}
-
-.reading-island__group {
+/* Theme options: two equal cards, icon + label, one pressed at a time. */
+.settings-option {
+  flex: 1;
   display: inline-flex;
   align-items: center;
-  gap: 0.125rem;
-  padding: 0.1875rem;
-  border-radius: 999px;
-  background: #f1f5f9;
-  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.06);
-}
-
-html.dark .reading-island__group {
-  background: rgba(30, 41, 59, 0.75);
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4);
-}
-
-.reading-island__button {
-  display: grid;
-  width: 2.75rem;
-  height: 2.75rem;
-  place-items: center;
-  padding: 0;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: #64748b;
+  gap: 0.625rem;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.5rem;
+  background: #f8fafc;
+  color: #475569;
+  font-family: 'Google Sans Flex', ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   cursor: pointer;
-  transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+  transition: border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
 }
 
-.reading-island__button:active {
-  transform: scale(0.94);
+.settings-option:active {
+  transform: scale(0.98);
 }
 
-.reading-island__button[aria-pressed='true'] {
-  background: #fff;
-  color: #1e33b8;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.1), 0 6px 14px -8px rgba(15, 23, 42, 0.28), inset 0 0 0 1px rgba(37, 66, 230, 0.1);
+.settings-option__icon {
+  display: grid;
+  place-items: center;
+  color: #94a3b8;
+  transition: color 0.16s ease;
 }
 
-.reading-island__button:focus-visible {
+.settings-option__label {
+  line-height: 1;
+}
+
+.settings-option[aria-pressed='true'] {
+  border-color: #2542e6;
+  background: #eef4ff;
+  color: #1e2f93;
+  box-shadow: inset 0 0 0 1px rgba(37, 66, 230, 0.25);
+}
+
+.settings-option[aria-pressed='true'] .settings-option__icon {
+  color: #2542e6;
+}
+
+.settings-option:focus-visible {
   outline: 2px solid #2542e6;
   outline-offset: 2px;
 }
 
-html.dark .reading-island__button {
+html.dark .settings-option {
+  border-color: #334155;
+  background: rgba(30, 41, 59, 0.6);
   color: #cbd5e1;
 }
 
-html.dark .reading-island__button[aria-pressed='true'] {
-  background: #1e2c74;
-  color: #dbe6ff;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), inset 0 0 0 1px rgba(147, 176, 255, 0.28);
+html.dark .settings-option__icon {
+  color: #64748b;
 }
 
-html.dark .reading-island__button:focus-visible {
+html.dark .settings-option[aria-pressed='true'] {
+  border-color: #6086ff;
+  background: rgba(30, 44, 116, 0.75);
+  color: #dbe6ff;
+  box-shadow: inset 0 0 0 1px rgba(96, 134, 255, 0.35);
+}
+
+html.dark .settings-option[aria-pressed='true'] .settings-option__icon {
+  color: #93b0ff;
+}
+
+html.dark .settings-option:focus-visible {
   outline-color: #93b0ff;
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .reading-island__button:hover {
-    background: rgba(255, 255, 255, 0.75);
-    color: #1e33b8;
-  }
-
-  .reading-island__button[aria-pressed='true']:hover {
-    background: #fff;
-    color: #1e33b8;
-  }
-
-  html.dark .reading-island__button:hover {
-    background: rgba(148, 163, 184, 0.12);
-    color: #dbe6ff;
-  }
-
-  html.dark .reading-island__button[aria-pressed='true']:hover {
-    background: #1e2c74;
-    color: #dbe6ff;
-  }
+/* Text-size options: the glyph grows with the choice, like the island but
+   larger, and each button carries its own A− / A / A+ sample. */
+.settings-size {
+  flex: 1;
+  display: grid;
+  height: 3.5rem;
+  place-items: center;
+  padding: 0;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.5rem;
+  background: #f8fafc;
+  color: #64748b;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
 }
 
-.reading-island__sample {
+.settings-size:active {
+  transform: scale(0.96);
+}
+
+.settings-size__sample {
   display: inline-flex;
   align-items: flex-start;
   gap: 0.05rem;
@@ -1381,26 +1318,77 @@ html.dark .reading-island__button:focus-visible {
   line-height: 1;
 }
 
-.reading-island__glyph {
-  line-height: 1;
+.settings-size--sm .settings-size__glyph {
+  font-size: 0.875rem;
 }
 
-.reading-island__button--sm .reading-island__glyph {
-  font-size: 0.75rem;
-}
-
-.reading-island__button--md .reading-island__glyph {
-  font-size: 1rem;
-}
-
-.reading-island__button--lg .reading-island__glyph {
+.settings-size--md .settings-size__glyph {
   font-size: 1.25rem;
 }
 
-.reading-island__sign {
+.settings-size--lg .settings-size__glyph {
+  font-size: 1.75rem;
+}
+
+.settings-size__sign {
   font-size: 0.75rem;
-  font-weight: 600;
-  line-height: 1;
+  font-weight: 700;
+}
+
+.settings-size[aria-pressed='true'] {
+  border-color: #2542e6;
+  background: #eef4ff;
+  color: #1e33b8;
+  box-shadow: inset 0 0 0 1px rgba(37, 66, 230, 0.25);
+}
+
+.settings-size:focus-visible {
+  outline: 2px solid #2542e6;
+  outline-offset: 2px;
+}
+
+html.dark .settings-size {
+  border-color: #334155;
+  background: rgba(30, 41, 59, 0.6);
+  color: #cbd5e1;
+}
+
+html.dark .settings-size[aria-pressed='true'] {
+  border-color: #6086ff;
+  background: rgba(30, 44, 116, 0.75);
+  color: #dbe6ff;
+  box-shadow: inset 0 0 0 1px rgba(96, 134, 255, 0.35);
+}
+
+html.dark .settings-size:focus-visible {
+  outline-color: #93b0ff;
+}
+
+/* The live preview scales with --study-reading-size, so picking a size
+   repaints this line without a single extra script. */
+.settings-preview {
+  margin-top: 0.6rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px dashed #cbd5e1;
+  border-radius: 0.5rem;
+  background: #f8fafc;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.settings-preview__text {
+  margin: 0;
+  font-size: var(--study-reading-size);
+  line-height: 1.6;
+  color: #475569;
+}
+
+html.dark .settings-preview {
+  border-color: #475569;
+  background: rgba(30, 41, 59, 0.6);
+}
+
+html.dark .settings-preview__text {
+  color: #cbd5e1;
 }
 
 /* Anchor targets land below the sticky browser chrome instead of underneath

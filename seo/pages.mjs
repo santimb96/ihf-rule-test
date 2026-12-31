@@ -117,57 +117,145 @@ const THEME_BOOTSTRAP = `    if (localStorage.getItem('theme') === 'dark') {
       document.documentElement.setAttribute('data-reading', readingSize);
     }`
 
-const THEME_TOGGLE = `    (function () {
-      var button = document.getElementById('theme-toggle');
-      if (!button) return;
-      button.addEventListener('click', function () {
-        var dark = document.documentElement.classList.toggle('dark');
-        localStorage.setItem('theme', dark ? 'dark' : 'light');
-        button.setAttribute('aria-pressed', dark ? 'true' : 'false');
-        button.setAttribute('aria-label', dark ? 'Activar tema claro' : 'Activar tema oscuro');
-      });
-    }());`
+// The generated pages carry the same header as index.html, so the nav gear
+// opens the same preferences modal (theme + text size) here, in plain DOM —
+// these pages ship no modules. It mirrors scripts/settings.js: same storage
+// keys, same markup, and one entry point for every screen.
+const SETTINGS_MODAL = `    (function () {
+      var toggle = document.getElementById('settings-toggle');
+      if (!toggle) return;
 
-// The reading control only exists on the pages that carry official prose. It
-// writes one attribute on <html>; the size change is pure CSS, so the page never
-// reflows from JavaScript.
-const READING_TOGGLE = `    (function () {
-      var root = document.documentElement;
-      var control = document.querySelector('[data-reading-control]');
-      if (!control) return;
-      var buttons = Array.prototype.slice.call(control.querySelectorAll('[data-reading-set]'));
-      var apply = function (size) {
-        if (size !== 'sm' && size !== 'lg') size = 'md';
+      var SIZE_KEY = 'study-text-size';
+      var SIZES = ['sm', 'md', 'lg'];
+      var SIGNS = { sm: '\\u2212', md: '', lg: '+' };
+      var SIZE_LABELS = { sm: 'Texto m\\u00e1s peque\\u00f1o', md: 'Texto normal', lg: 'Texto m\\u00e1s grande' };
+      var SUN_PATH = 'M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z';
+      var MOON_PATH = 'M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z';
+      var svg = function (path) {
+        return '<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="' + path + '"/></svg>';
+      };
+      var overlay = null;
+      var previousFocus = null;
+      var previousOverflow = '';
+
+      var storedSize = function () {
+        try {
+          var value = localStorage.getItem(SIZE_KEY);
+          return value === 'sm' || value === 'lg' ? value : 'md';
+        } catch (error) {
+          return 'md';
+        }
+      };
+
+      var applySize = function (size) {
+        var root = document.documentElement;
         if (size === 'md') root.removeAttribute('data-reading');
         else root.setAttribute('data-reading', size);
-        buttons.forEach(function (button) {
+        try {
+          localStorage.setItem(SIZE_KEY, size);
+        } catch (error) {}
+        Array.prototype.forEach.call(document.querySelectorAll('[data-reading-set]'), function (button) {
           button.setAttribute('aria-pressed', button.getAttribute('data-reading-set') === size ? 'true' : 'false');
         });
       };
-      apply(localStorage.getItem('study-text-size') || 'md');
-      buttons.forEach(function (button) {
-        button.addEventListener('click', function () {
-          var size = button.getAttribute('data-reading-set');
-          apply(size);
-          localStorage.setItem('study-text-size', size);
-        });
-      });
-      var island = document.querySelector('[data-reading-island]');
-      if (!island) return;
-      var syncIsland = function () {
-        island.classList.toggle('is-visible', window.scrollY > 120);
+
+      var close = function () {
+        if (!overlay) return;
+        document.removeEventListener('keydown', onKey, true);
+        document.body.style.overflow = previousOverflow;
+        if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+        overlay = null;
+        if (previousFocus && previousFocus.focus) previousFocus.focus();
       };
-      var frame = 0;
-      var schedule = function () {
-        if (frame) return;
-        frame = window.requestAnimationFrame(function () {
-          frame = 0;
-          syncIsland();
-        });
+
+      var onKey = function (event) {
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          close();
+          return;
+        }
+        if (event.key !== 'Tab' || !overlay) return;
+        var focusables = overlay.querySelectorAll('button');
+        if (!focusables.length) return;
+        var first = focusables[0];
+        var last = focusables[focusables.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
       };
-      window.addEventListener('scroll', schedule, { passive: true });
-      window.addEventListener('resize', schedule);
-      syncIsland();
+
+      var sizeButton = function (value) {
+        var sign = SIGNS[value] ? '<span class="settings-size__sign">' + SIGNS[value] + '</span>' : '';
+        return '<button type="button" class="settings-size settings-size--' + value + '" data-reading-set="' + value + '" aria-pressed="' + (storedSize() === value ? 'true' : 'false') + '" aria-label="' + SIZE_LABELS[value] + '">' +
+          '<span class="settings-size__sample" aria-hidden="true"><span class="settings-size__glyph">A</span>' + sign + '</span></button>';
+      };
+
+      var themeButton = function (mode, label, path) {
+        var dark = document.documentElement.classList.contains('dark');
+        var pressed = (mode === 'dark') === dark ? 'true' : 'false';
+        return '<button type="button" class="settings-option" data-settings-theme="' + mode + '" aria-pressed="' + pressed + '">' +
+          '<span class="settings-option__icon">' + svg(path) + '</span>' +
+          '<span class="settings-option__label">' + label + '</span></button>';
+      };
+
+      var open = function () {
+        if (overlay) return;
+        previousFocus = document.activeElement;
+        previousOverflow = document.body.style.overflow;
+        overlay = document.createElement('div');
+        overlay.className = 'fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 sm:p-6';
+        overlay.innerHTML =
+          '<div role="dialog" aria-modal="true" aria-labelledby="settings-title" class="settings-modal w-full max-w-md rounded-md bg-white p-5 shadow-lift dark:bg-slate-900 sm:p-6">' +
+            '<div class="dialog-header flex items-start justify-between gap-4">' +
+              '<div><h2 id="settings-title" class="font-display text-xl font-bold text-ink">Preferencias</h2>' +
+              '<p class="mt-1 text-sm leading-relaxed text-slate-500 dark:text-slate-400">El tema y el tama\\u00f1o se guardan en este navegador.</p></div>' +
+              '<button type="button" class="dialog-close" data-settings-close aria-label="Cerrar"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>' +
+            '</div>' +
+            '<div class="mt-5 flex flex-col gap-5 sm:mt-6">' +
+              '<div><p id="settings-theme-label" class="settings-modal__label">Tema</p>' +
+                '<div role="group" aria-labelledby="settings-theme-label" class="settings-group">' + themeButton('light', 'Claro', SUN_PATH) + themeButton('dark', 'Oscuro', MOON_PATH) + '</div></div>' +
+              '<div><p id="settings-size-label" class="settings-modal__label">Tama\\u00f1o del texto</p>' +
+                '<div role="group" aria-labelledby="settings-size-label" class="settings-group">' + SIZES.map(sizeButton).join('') + '</div>' +
+                '<div class="settings-preview" aria-hidden="true"><p class="settings-preview__text">As\\u00ed se ver\\u00e1 el texto de las preguntas y las reglas.</p></div></div>' +
+            '</div>' +
+          '</div>';
+        document.body.appendChild(overlay);
+        document.body.style.overflow = 'hidden';
+        document.addEventListener('keydown', onKey, true);
+
+        overlay.addEventListener('click', function (event) {
+          if (event.target === overlay) close();
+        });
+        Array.prototype.forEach.call(overlay.querySelectorAll('[data-settings-close]'), function (button) {
+          button.addEventListener('click', close);
+        });
+        Array.prototype.forEach.call(overlay.querySelectorAll('[data-settings-theme]'), function (button) {
+          button.addEventListener('click', function () {
+            var isDark = button.getAttribute('data-settings-theme') === 'dark';
+            document.documentElement.classList.toggle('dark', isDark);
+            try {
+              localStorage.setItem('theme', isDark ? 'dark' : 'light');
+            } catch (error) {}
+            Array.prototype.forEach.call(overlay.querySelectorAll('[data-settings-theme]'), function (other) {
+              other.setAttribute('aria-pressed', other === button ? 'true' : 'false');
+            });
+          });
+        });
+        Array.prototype.forEach.call(overlay.querySelectorAll('[data-reading-set]'), function (button) {
+          button.addEventListener('click', function () {
+            applySize(button.getAttribute('data-reading-set'));
+          });
+        });
+
+        var first = overlay.querySelector('button');
+        if (first) first.focus();
+      };
+
+      toggle.addEventListener('click', open);
     }());`
 
 // The header's "Contenido" disclosure is a native <details>; this only adds the
@@ -534,7 +622,7 @@ const secondaryClass = `inline-flex items-center justify-center gap-2 rounded bo
 const inlineLinkClass =
   'rounded font-medium text-brand-700 underline decoration-brand-300 decoration-1 underline-offset-2 transition hover:text-brand-600 hover:decoration-brand-500 dark:text-brand-300 dark:decoration-brand-700 dark:hover:text-brand-200'
 
-// `study-prose` is the hook the reading-size control scales; the utilities stay
+// `study-prose` is the hook the preferences modal scales; the utilities stay
 // as the fallback for engines without the custom property.
 const bodyText =
   'max-w-[62ch] text-pretty text-[15px] leading-7 text-slate-700 dark:text-slate-300 sm:text-base sm:leading-7 study-prose'
@@ -596,27 +684,9 @@ const courtArt = `<div class="pointer-events-none absolute -right-20 top-1/2 hid
 
 const heroGlow = '<div class="hero-glow pointer-events-none absolute inset-0" aria-hidden="true"></div>'
 
-// Reading-size control: three states (`sm`/`md`/`lg`) that scale the official
-// prose through CSS variables. It rides a fixed island that appears once the
-// hero scrolls away, so the reader can resize the type without going back up.
-// The typeface and the column measure stay as they are; the choice persists in
-// localStorage next to the theme.
-const readingButton = (value, label, sign) =>
-  `<button type="button" data-reading-set="${value}" aria-pressed="${value === 'md' ? 'true' : 'false'}" aria-label="${escapeAttribute(label)}" class="reading-island__button reading-island__button--${value}">
-              <span aria-hidden="true" class="reading-island__sample"><span class="reading-island__glyph">A</span>${sign ? `<span class="reading-island__sign">${sign}</span>` : ''}</span>
-            </button>`
-
-const readingIsland = `<div class="reading-island" data-reading-island>
-        <span id="reading-size-label" class="reading-island__label">Tamaño del texto</span>
-        <span aria-hidden="true" class="reading-island__divider"></span>
-        <div role="group" aria-labelledby="reading-size-label" data-reading-control class="reading-island__group">
-          ${readingButton('sm', 'Texto más pequeño', '−')}
-          ${readingButton('md', 'Texto normal', '')}
-          ${readingButton('lg', 'Texto más grande', '+')}
-        </div>
-      </div>`
-
-const pageHeader = ({ title, meta, links, reading = false }) => `      <header class="relative mt-5 overflow-hidden rounded-md bg-gradient-to-br from-brand-950 via-brand-900 to-brand-700 p-6 text-white shadow-lift sm:p-8">
+// The text size lives in the preferences modal in the nav — one place, on every
+// page. The hero carries no controls: it stays a hero.
+const pageHeader = ({ title, meta, links }) => `      <header class="relative mt-5 overflow-hidden rounded-md bg-gradient-to-br from-brand-950 via-brand-900 to-brand-700 p-6 text-white shadow-lift sm:p-8">
         ${heroGlow}
         ${courtArt}
         <div class="relative max-w-3xl">
@@ -624,7 +694,7 @@ const pageHeader = ({ title, meta, links, reading = false }) => `      <header c
           ${meta ? `<p class="mt-4 max-w-xl text-sm leading-relaxed text-brand-100/90 sm:text-base">${meta}</p>` : ''}
         </div>
       </header>
-      ${links.length ? `<div class="mt-5">${actions(links)}</div>` : ''}${reading ? `\n${readingIsland}` : ''}`
+      ${links.length ? `<div class="mt-5">${actions(links)}</div>` : ''}`
 
 const tocEntry = (item) => {
   const hint = item.hint
@@ -1403,10 +1473,7 @@ ${body}
 ${shell.footer}
   </div>
   <script>
-${THEME_TOGGLE}
-  </script>
-  <script>
-${READING_TOGGLE}
+${SETTINGS_MODAL}
   </script>
   <script>
 ${HEADER_MENU}
@@ -1871,7 +1938,6 @@ ${topicEntries
         body: `${breadcrumb(crumb)}
 ${pageHeader({
     title: displayTitle,
-    reading: true,
     meta: `${plural(count, 'pregunta', 'preguntas')} del catálogo oficial IHF (ed. julio 2025), con la respuesta correcta y las directrices que la justifican.`,
     links,
   })}
@@ -2018,7 +2084,6 @@ ${guidelines.map((block) => guideline(block, rules)).join('\n')}
         body: `${breadcrumb(crumb)}
 ${pageHeader({
     title: entry.title,
-    reading: true,
     meta: `${escapeHtml(rules.meta.source)} · ${plural(paragraphs.length, 'párrafo', 'párrafos')}${
       guidelines.length ? ` · ${plural(guidelines.length, 'directriz', 'directrices')}` : ''
     }`,
@@ -2099,7 +2164,6 @@ ${paragraphs.map(({ key, ...block }) => ruleParagraph(key, block, rules)).join('
         body: `${breadcrumb(crumb)}
 ${pageHeader({
     title: 'Aclaraciones a las Reglas de Juego IHF',
-    reading: true,
     meta: `${escapeHtml(rules.meta.source)} · ${plural(official, 'aclaración oficial', 'aclaraciones oficiales')}`,
     links: [
       testAction,

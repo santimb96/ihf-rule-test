@@ -3,7 +3,6 @@ import { create as createHint } from '../hint.js'
 import { el, icon, mount as mountChildren, reducedMotion, toast } from '../render.js'
 import { WARNING_THRESHOLDS, formatClock, remainingSeconds, warningDue, warningText } from '../timer.js'
 import { open as openDialog } from '../dialog.js'
-import { createReadingIsland } from '../reading.js'
 
 const PILL_CLASS = 'h-11 min-w-[44px] rounded px-2 font-display text-xs font-bold tabular-nums transition sm:h-8 sm:min-w-[32px]'
 
@@ -466,14 +465,9 @@ export const mount = (node, { quiz, onFinish, onExit, onProgress, mode = 'practi
     'div',
     {
       class:
-        'quiz-nav sticky bottom-3 z-30 mt-4 flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-200/80 bg-white/95 p-2 shadow-lift backdrop-blur dark:border-slate-700 dark:bg-slate-900/95 sm:grid sm:grid-cols-[1fr_auto_1fr] sm:gap-3',
+        'quiz-nav sticky bottom-3 z-30 mt-4 flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-200/80 bg-white/95 p-2 shadow-lift backdrop-blur dark:border-slate-700 dark:bg-slate-900/95 sm:grid sm:grid-cols-2 sm:gap-3',
     },
     prevButton,
-    el(
-      'div',
-      { class: 'order-3 flex basis-full justify-center sm:order-2 sm:basis-auto sm:justify-self-center' },
-      createReadingIsland({ inline: true }),
-    ),
     nextButton,
   )
 
