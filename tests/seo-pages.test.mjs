@@ -1126,6 +1126,63 @@ test('rule summaries read as an index, not as prose', () => {
   assert.match(section, /<ol class="[^"]*list-decimal[^"]*marker:/, 'numbers styled as a list marker')
 })
 
+test('every generated page and the 404 share the rule hero shape', () => {
+  const heroOf = (html) => html.match(/<header[^>]*bg-gradient-to-br[\s\S]*?<\/header>/)?.[0] || ''
+  const notFoundHtml = buildNotFound({ site, shell, data, rules, pages: built.pages })
+  const all = [...built.pages, { route: '/404.html', html: notFoundHtml }]
+  for (const page of all) {
+    const hero = heroOf(page.html)
+    assert.ok(hero, `${page.route}: hero`)
+    const opening = hero.slice(0, hero.indexOf('>'))
+    for (const token of [
+      'from-brand-950 via-brand-900 to-brand-700',
+      '-mx-4',
+      'sm:-mx-6',
+      'lg:ring-1',
+      'lg:ring-white/10',
+    ]) {
+      assert.ok(opening.includes(token), `${page.route}: hero carries ${token}`)
+    }
+    assert.ok(hero.includes('class="hero-glow'), `${page.route}: hero carries the glow layer`)
+    assert.ok(!opening.includes('rounded-md'), `${page.route}: the hero is square, not a card`)
+    assert.ok(!opening.includes('p-6 sm:p-8'), `${page.route}: no card padding left`)
+    assert.match(
+      hero,
+      /<h1 class="font-display text-4xl font-bold leading-\[1\.05\] text-balance sm:text-5xl">/,
+      `${page.route}: h1 at the home scale`,
+    )
+  }
+})
+
+test('hubs, topics and the 404 carry their counts in the hero stats', () => {
+  const heroOf = (html) => html.match(/<header[^>]*bg-gradient-to-br[\s\S]*?<\/header>/)?.[0] || ''
+  const statsText = (html) => {
+    const hero = heroOf(html)
+    const at = hero.indexOf('gap-x-8 gap-y-4 sm:gap-x-10')
+    return at === -1 ? '' : textOf(hero.slice(at))
+  }
+  const pageAt = (route) => built.pages.find((page) => page.route === route).html
+  const includesAll = (text, fragments, label) => {
+    for (const fragment of fragments) assert.ok(text.includes(fragment), `${label}: shows ${fragment}`)
+  }
+
+  includesAll(statsText(pageAt('/temas/')), ['432', 'Preguntas', '19', 'Temas'], '/temas/')
+  includesAll(statsText(pageAt('/reglas/')), ['144', 'Párrafos', '18', 'Reglas', '40', 'Directrices'], '/reglas/')
+  includesAll(statsText(pageAt('/aclaraciones/')), ['8', 'Aclaraciones oficiales'], '/aclaraciones/')
+  const topic = pageAt(topicRoute(data.topics.find((entry) => entry.id === '1')))
+  includesAll(statsText(topic), ['4', 'Preguntas', '1', 'Regla citada'], 'topic 1')
+
+  const notFound = buildNotFound({ site, shell, data, rules, pages: built.pages })
+  includesAll(statsText(notFound), ['432', 'Preguntas', '19', 'Temas', '18', 'Reglas'], '404')
+
+  // A page with nothing to count keeps the hero and drops the row, never 0s.
+  assert.ok(heroOf(pageAt('/privacidad/')), 'legal keeps the hero')
+  assert.equal(statsText(pageAt('/privacidad/')), '', 'legal shows no stats row')
+  const bare = buildNotFound({ site, shell })
+  assert.ok(heroOf(bare), 'bare 404 keeps the hero')
+  assert.equal(statsText(bare), '', 'bare 404 shows no stats row')
+})
+
 test('rule search stays visible above the reading column', () => {
   const page = built.pages.find((candidate) => candidate.route === '/reglas/8/')
   const panelAt = page.html.indexOf('<section data-search')

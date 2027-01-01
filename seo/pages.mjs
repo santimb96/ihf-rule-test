@@ -698,38 +698,36 @@ const heroGlow = '<div class="hero-glow pointer-events-none absolute inset-0" ar
 
 // The text size lives in the preferences modal in the nav — one place, on every
 // page. The hero carries no controls: it stays a hero.
-const pageHeader = ({ title, meta, links }) => `      <header class="relative mt-5 overflow-hidden rounded-md bg-gradient-to-br from-brand-950 via-brand-900 to-brand-700 p-6 text-white shadow-lift sm:p-8">
-        ${heroGlow}
-        ${courtArt}
-        <div class="relative max-w-3xl">
-          <h1 class="font-display text-4xl font-bold leading-[1.05] text-balance sm:text-5xl">${escapeHtml(title)}</h1>
-          ${meta ? `<p class="mt-4 max-w-xl text-sm leading-relaxed text-brand-100/90 sm:text-base">${meta}</p>` : ''}
-        </div>
-      </header>
-      ${links.length ? `<div class="mt-5">${actions(links)}</div>` : ''}`
 
-// Rule chapters borrow the home hero's anatomy: the same gradient, glow and
-// court art, full-bleed below the desktop breakpoint, and the big-number stats
-// row with hairlines. Counts that describe the chapter (paragraphs,
-// guidelines, questions that cite it) replace the inline meta sentence.
-const ruleHero = ({ title, meta, stats }) => `      <header class="relative -mx-4 mt-4 overflow-hidden bg-gradient-to-br from-brand-950 via-brand-900 to-brand-700 text-white sm:-mx-6 lg:mx-0 lg:ring-1 lg:ring-inset lg:ring-white/10">
+// A single stat aligns with the copy on the left; a row of them centres each
+// column, the way the home hero does.
+const heroStat = (stat, index, single) => `${index ? '            <span class="hidden h-10 w-px bg-white/15 sm:block" aria-hidden="true"></span>\n' : ''}            <div class="flex flex-col ${single ? 'items-start text-left' : 'items-center text-center'}">
+              <span class="font-display text-3xl font-bold leading-none text-white">${escapeHtml(String(stat.value))}</span>
+              <span class="mt-1 text-xs font-medium text-brand-200/80">${escapeHtml(stat.label)}</span>
+            </div>`
+
+// Every generated page — hubs, chapters, topics, clarifications, legal, 404 —
+// opens with the home hero's anatomy: the same gradient, glow and court art,
+// full-bleed below the desktop breakpoint with the inset ring above it, and an
+// optional big-number stats row with hairlines. One shape, so moving between
+// sections never feels like leaving the product. Pages with nothing to count
+// keep the hero and drop the row.
+const pageHero = ({ title, meta, stats = [], links = [] }) => `      <header class="relative -mx-4 mt-4 overflow-hidden bg-gradient-to-br from-brand-950 via-brand-900 to-brand-700 text-white sm:-mx-6 lg:mx-0 lg:ring-1 lg:ring-inset lg:ring-white/10">
         ${heroGlow}
         ${courtArt}
         <div class="relative px-4 py-7 sm:px-6 sm:py-10">
           <h1 class="font-display text-4xl font-bold leading-[1.05] text-balance sm:text-5xl">${escapeHtml(title)}</h1>
-          <p class="mt-4 max-w-xl text-sm leading-relaxed text-brand-100/90 sm:text-base">${meta}</p>
+          ${meta ? `<p class="mt-4 max-w-xl text-sm leading-relaxed text-brand-100/90 sm:text-base">${meta}</p>` : ''}${
+  stats.length
+    ? `
           <div class="mt-6 flex flex-wrap items-center gap-x-8 gap-y-4 sm:gap-x-10">
-${stats
-    .map(
-      (stat, index) => `${index ? '            <span class="hidden h-10 w-px bg-white/15 sm:block" aria-hidden="true"></span>\n' : ''}            <div class="flex flex-col items-center text-center">
-              <span class="font-display text-3xl font-bold leading-none text-white">${escapeHtml(String(stat.value))}</span>
-              <span class="mt-1 text-xs font-medium text-brand-200/80">${escapeHtml(stat.label)}</span>
-            </div>`,
-    )
-    .join('\n')}
-          </div>
+${stats.map((stat, index) => heroStat(stat, index, stats.length === 1)).join('\n')}
+          </div>`
+    : ''
+}
         </div>
-      </header>`
+      </header>
+      ${links.length ? `<div class="mt-5">${actions(links)}</div>` : ''}`
 
 const tocEntry = (item) => {
   const hint = item.hint
@@ -1829,11 +1827,23 @@ ${grid(chapters)}
 export const buildNotFound = ({ site, shell, data = null, rules = null, pages = [] }) => {
   const canonical = new URL('/404.html', site).href
   const routes = JSON.stringify(notFoundRoutes(pages)).replace(/</g, '\\u003c')
+  const chapterCount = rules
+    ? new Set(Object.keys(rules.paragraphs || {}).map((key) => Number(key.split(':')[0]))).size
+    : 0
+  // The site's own size doubles as the recovery map: what exists to look at.
+  const stats =
+    data && rules
+      ? [
+        { value: data.questions.length, label: data.questions.length === 1 ? 'Pregunta' : 'Preguntas' },
+        { value: data.topics.length, label: data.topics.length === 1 ? 'Tema' : 'Temas' },
+        { value: chapterCount, label: chapterCount === 1 ? 'Regla' : 'Reglas' },
+      ]
+      : []
   const body = `${breadcrumb([{ href: '/', label: 'Inicio' }])}
-${pageHeader({
+${pageHero({
     title: 'No encontramos esa página',
     meta: 'El enlace puede estar mal escrito, haber cambiado de nombre o ya no existir. Desde aquí puedes volver al catálogo completo.',
-    links: [],
+    stats,
   })}
       <div id="not-found-where" hidden class="mt-4 max-w-3xl text-pretty text-[15px] leading-7 text-slate-700 dark:text-slate-300">
         <p>La dirección que pediste es:</p>
@@ -1912,10 +1922,9 @@ const legalPage = ({ site, shell, lastmod, route, title, heading, description, i
         },
       ],
       body: `${breadcrumb(crumb)}
-${pageHeader({
+${pageHero({
     title: heading,
     meta: `${intro} Última revisión: ${LEGAL_UPDATED}.`,
-    links: [],
   })}
       <div class="mt-8 space-y-8">
 ${sections.map(legalSection).join('\n')}
@@ -2326,9 +2335,13 @@ export const buildPages = ({ data, rules, site, shell, lastmod }) => {
           }),
         ],
         body: `${breadcrumb([{ href: '/', label: 'Inicio' }, { href: '/temas/', label: 'Temas' }])}
-${pageHeader({
+${pageHero({
     title: 'Temas y preguntas',
-    meta: `${plural(data.questions.length, 'pregunta', 'preguntas')} del catálogo oficial IHF (ed. julio 2025), repartidas en ${plural(data.topics.length, 'bloque temático', 'bloques temáticos')}, con la respuesta correcta y las directrices que la justifican.`,
+    meta: `Preguntas del catálogo oficial IHF (ed. julio 2025), repartidas en ${plural(data.topics.length, 'bloque temático', 'bloques temáticos')}, con la respuesta correcta y las directrices que la justifican.`,
+    stats: [
+      { value: data.questions.length, label: 'Preguntas' },
+      { value: data.topics.length, label: data.topics.length === 1 ? 'Tema' : 'Temas' },
+    ],
     links: [testAction],
   })}
 ${searchPanel({
@@ -2440,9 +2453,20 @@ ${topicEntries
           },
         ],
         body: `${breadcrumb(crumb)}
-${pageHeader({
+${pageHero({
     title: displayTitle,
-    meta: `${plural(count, 'pregunta', 'preguntas')} del catálogo oficial IHF (ed. julio 2025), con la respuesta correcta y las directrices que la justifican.`,
+    meta: 'Catálogo oficial IHF (ed. julio 2025), con la respuesta correcta y las directrices que la justifican.',
+    stats: [
+      { value: count, label: count === 1 ? 'Pregunta' : 'Preguntas' },
+      ...(citedChapters.length
+        ? [
+          {
+            value: citedChapters.length,
+            label: citedChapters.length === 1 ? 'Regla citada' : 'Reglas citadas',
+          },
+        ]
+        : []),
+    ],
     links,
   })}
 ${searchPanel({
@@ -2474,6 +2498,7 @@ ${questions.map((question) => questionItem(question, rules)).join('\n')}
     const canonical = new URL('/reglas/', site).href
     const title = 'Reglas de Juego IHF · Texto por regla'
     const description = `Reglas de Juego IHF - Septiembre 2025 párrafo a párrafo: ${plural(Object.keys(rules.paragraphs).length, 'párrafo', 'párrafos')} en ${plural(ruleChapters.length, 'regla', 'reglas')}, con sus directrices.`
+    const guidelineTotal = Object.values(rules.directrices).flat().length
     pages.push({
       route: '/reglas/',
       lastmod: updated.rules,
@@ -2494,9 +2519,16 @@ ${questions.map((question) => questionItem(question, rules)).join('\n')}
           }),
         ],
         body: `${breadcrumb([{ href: '/', label: 'Inicio' }, { href: '/reglas/', label: 'Reglas' }])}
-${pageHeader({
+${pageHero({
     title: 'Reglas de Juego IHF',
-    meta: `${escapeHtml(rules.meta.source)}. ${plural(Object.keys(rules.paragraphs).length, 'párrafo', 'párrafos')} en ${plural(ruleChapters.length, 'regla', 'reglas')}, con las directrices y aclaraciones oficiales.`,
+    meta: escapeHtml(rules.meta.source),
+    stats: [
+      { value: Object.keys(rules.paragraphs).length, label: 'Párrafos' },
+      { value: ruleChapters.length, label: ruleChapters.length === 1 ? 'Regla' : 'Reglas' },
+      ...(guidelineTotal
+        ? [{ value: guidelineTotal, label: guidelineTotal === 1 ? 'Directriz' : 'Directrices' }]
+        : []),
+    ],
     links: [
       testAction,
       `<a class="${secondaryClass}" href="/aclaraciones/">Aclaraciones a las Reglas de Juego</a>`,
@@ -2620,8 +2652,8 @@ ${guidelines.map((block) => guideline(block, rules)).join('\n')}
           }),
         ],
         body: `${breadcrumb(crumb)}
-${ruleHero({ title: entry.title, meta: escapeHtml(rules.meta.source), stats })}
-${links.length ? `      <div class="mt-5">${actions(links)}</div>\n` : ''}${summarySection}
+${pageHero({ title: entry.title, meta: escapeHtml(rules.meta.source), stats, links })}
+${summarySection}
 ${searchPanel({
     id: `buscar-regla-${chapter}`,
     label: `Buscar en la regla ${chapter}`,
@@ -2696,9 +2728,12 @@ ${paragraphs.map(({ key, ...block }) => ruleParagraph(key, block, rules)).join('
           }),
         ],
         body: `${breadcrumb(crumb)}
-${pageHeader({
+${pageHero({
     title: 'Aclaraciones a las Reglas de Juego IHF',
-    meta: `${escapeHtml(rules.meta.source)} · ${plural(official, 'aclaración oficial', 'aclaraciones oficiales')}`,
+    meta: escapeHtml(rules.meta.source),
+    stats: [
+      { value: official, label: official === 1 ? 'Aclaración oficial' : 'Aclaraciones oficiales' },
+    ],
     links: [
       testAction,
       `<a class="${secondaryClass}" href="/reglas/">Reglas de Juego</a>`,
