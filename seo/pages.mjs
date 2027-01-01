@@ -2091,6 +2091,18 @@ ${topicEntries
             isPartOf: { '@type': 'WebSite', name: SITE_NAME, url: home },
             about: { '@type': 'Thing', name: topic.label },
             numberOfItems: count,
+            // Each question points at its own card: the anchor already exists
+            // in the page, so the list describes what the reader scrolls.
+            mainEntity: {
+              '@type': 'ItemList',
+              numberOfItems: count,
+              itemListElement: questions.map((question, index) => ({
+                '@type': 'ListItem',
+                position: index + 1,
+                name: question.text,
+                url: `${canonical}#pregunta-${slugify(question.id)}`,
+              })),
+            },
           },
         ],
         body: `${breadcrumb(crumb)}
@@ -2252,7 +2264,7 @@ ${guidelines.map((block) => guideline(block, rules)).join('\n')}
             home,
             shell,
             canonical,
-            headline: `Regla ${chapter}`,
+            headline: entry.title,
             description,
             published: rules.meta.generated,
             modified: updated.rules,

@@ -189,6 +189,15 @@
                   <span class="mt-1 text-xs font-medium text-brand-200/80">Para aprobar</span>
                 </div>
               </div>
+              <!-- Static study links inside the hero: the app rebuilds the setup
+                   sheet on every mount, so only the hero survives. They give the
+                   home a real link path to the reading sections in the markup. -->
+              <nav aria-label="Contenido de estudio" class="mt-5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+                <span class="text-brand-200/80">Contenido de estudio:</span>
+                <a class="inline-flex min-h-6 items-center font-semibold text-white underline decoration-white/30 underline-offset-4 transition hover:decoration-white" href="/temas/">Temas y preguntas</a>
+                <a class="inline-flex min-h-6 items-center font-semibold text-white underline decoration-white/30 underline-offset-4 transition hover:decoration-white" href="/reglas/">Reglas de Juego IHF</a>
+                <a class="inline-flex min-h-6 items-center font-semibold text-white underline decoration-white/30 underline-offset-4 transition hover:decoration-white" href="/aclaraciones/">Aclaraciones</a>
+              </nav>
             </div>
             <figure class="relative hidden shrink-0 lg:block lg:w-[460px]">
               <div class="pointer-events-none absolute -inset-3 rounded-xl bg-white/5" aria-hidden="true"></div>

@@ -884,6 +884,49 @@ test('rule pages link every topic whose questions cite the rule', () => {
   assert.deepEqual(hrefsIn(ruleTopicsSection(ball)), [topicRoute(data.topics.find((topic) => topic.id === '3'))])
 })
 
+test('topic pages list their questions as an ItemList', () => {
+  for (const topic of data.topics) {
+    const route = topicRoute(topic)
+    const page = built.pages.find((candidate) => candidate.route === route)
+    const questions = data.questions.filter((question) => question.topic === topic.id)
+    const collection = jsonLdByType(page, 'CollectionPage')
+    assert.equal(collection.mainEntity['@type'], 'ItemList', `${route}: ItemList`)
+    assert.equal(collection.mainEntity.numberOfItems, questions.length, `${route}: item count`)
+    const items = collection.mainEntity.itemListElement
+    assert.equal(items.length, questions.length, `${route}: every question listed`)
+    assert.deepEqual(
+      items.map((item) => item.position),
+      questions.map((_, index) => index + 1),
+      `${route}: positions are 1..n`,
+    )
+    items.forEach((item, index) => {
+      const question = questions[index]
+      const anchor = `pregunta-${slugify(question.id)}`
+      assert.equal(item.name, question.text, `${route}: ${question.id} name`)
+      assert.equal(item.url, `${site}${route}#${anchor}`, `${route}: ${question.id} url`)
+      assert.ok(page.html.includes(`id="${anchor}"`), `${route}: anchor for ${question.id} exists`)
+    })
+  }
+})
+
+test('rule articles name the rule the way the heading does', () => {
+  for (const chapter of [1, 8, 12, 18]) {
+    const page = built.pages.find((candidate) => candidate.route === `/reglas/${chapter}/`)
+    const article = jsonLdByType(page, 'Article')
+    const heading = textOf(page.html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/)?.[1] || '')
+    assert.equal(article.headline, heading, `reglas/${chapter}: headline matches the h1`)
+  }
+})
+
+test('the home main element links the study sections', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8')
+  const main = html.slice(html.indexOf('<main'), html.indexOf('</main>'))
+  for (const route of ['/temas/', '/reglas/', '/aclaraciones/']) {
+    assert.ok(main.includes(`href="${route}"`), `the home main links ${route}`)
+  }
+  assert.match(main, /aria-label="Contenido de estudio"/, 'the links travel in a labelled nav')
+})
+
 test('no topic or rule page is left without inbound links from other pages', () => {
   // The test shell carries no site footer, so only links inside the generated
   // bodies count: a page reachable through chrome alone is not reachable here.
