@@ -1807,13 +1807,13 @@ const notFoundDirectory = ({ data, rules }) => {
   const grid = (items) =>
     items.map((item) => hubChip({ href: item.href, ordinal: item.ordinal, label: item.label, meta: item.meta })).join('\n')
 
-  return `      <section class="mt-10 max-w-3xl" aria-labelledby="temas-404">
+  return `      <section class="mt-10" aria-labelledby="temas-404">
         <h2 id="temas-404" class="${sectionTitle}">Temas y preguntas</h2>
         <ul class="mt-4 grid overflow-hidden rounded-md border border-slate-200/80 bg-slate-200/70 shadow-card dark:border-slate-800 dark:bg-slate-800 sm:grid-cols-2 sm:gap-px">
 ${grid(topics)}
         </ul>
       </section>
-      <section class="mt-10 max-w-3xl" aria-labelledby="reglas-404">
+      <section class="mt-10" aria-labelledby="reglas-404">
         <h2 id="reglas-404" class="${sectionTitle}">Reglas de Juego IHF</h2>
         <ul class="mt-4 grid overflow-hidden rounded-md border border-slate-200/80 bg-slate-200/70 shadow-card dark:border-slate-800 dark:bg-slate-800 sm:grid-cols-2 sm:gap-px">
 ${grid(chapters)}
@@ -1845,11 +1845,11 @@ ${pageHero({
     meta: 'El enlace puede estar mal escrito, haber cambiado de nombre o ya no existir. Desde aquí puedes volver al catálogo completo.',
     stats,
   })}
-      <div id="not-found-where" hidden class="mt-4 max-w-3xl text-pretty text-[15px] leading-7 text-slate-700 dark:text-slate-300">
+      <div id="not-found-where" hidden class="mt-4 text-pretty text-[15px] leading-7 text-slate-700 dark:text-slate-300">
         <p>La dirección que pediste es:</p>
         <code id="not-found-path" class="mt-1 inline-block rounded bg-slate-100 px-1.5 py-0.5 font-display text-sm break-all text-slate-800 dark:bg-slate-800 dark:text-slate-200"></code>
       </div>
-      <section id="not-found-suggestions" hidden class="mt-6 max-w-3xl" aria-labelledby="sugerencias-404">
+      <section id="not-found-suggestions" hidden class="mt-6" aria-labelledby="sugerencias-404">
         <h2 id="sugerencias-404" class="${sectionTitle}">Quizá buscabas</h2>
         <ul data-suggestion-list class="mt-3 flex flex-col items-start gap-1"></ul>
       </section>

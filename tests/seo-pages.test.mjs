@@ -738,6 +738,22 @@ test('the 404 page searches, shows the requested path and lists the whole direct
   assert.match(html, /<meta name="robots" content="noindex, follow">/)
 })
 
+test('grid sections span the container width instead of a narrower cap', () => {
+  const html = buildNotFound({ site, shell, data, rules, pages: built.pages })
+  // The 404 directory mirrors the hub grids, which run edge to edge inside main.
+  assert.ok(!html.includes('max-w-3xl'), 'the 404 keeps no narrower cap on its blocks')
+  assert.match(html, /<section class="mt-10" aria-labelledby="temas-404">/, 'topics directory spans the container')
+  assert.match(html, /<section class="mt-10" aria-labelledby="reglas-404">/, 'rules directory spans the container')
+  assert.ok(
+    html.includes('<ul class="mt-4 grid overflow-hidden rounded-md border border-slate-200/80 bg-slate-200/70 shadow-card dark:border-slate-800 dark:bg-slate-800 sm:grid-cols-2 sm:gap-px">'),
+    'directory grids keep the hub list styling',
+  )
+  // Same rule on every generated page: no section is capped below the container.
+  for (const page of built.pages) {
+    assert.ok(!/<section[^>]*\bmax-w-(2xl|3xl)\b/.test(page.html), `${page.route}: section not capped`)
+  }
+})
+
 test('the 404 suggestion script points a mistyped URL at the nearest page', () => {
   const html = buildNotFound({ site, shell, data, rules, pages: built.pages })
   const raw = html.match(/<script type="application\/json" id="not-found-routes">([\s\S]*?)<\/script>/)?.[1]
