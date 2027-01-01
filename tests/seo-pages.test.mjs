@@ -943,6 +943,69 @@ test('every rule chapter opens with a three-line summary in plain Spanish', () =
   }
 })
 
+test('rule pages keep a compact header and secondary actions', () => {
+  for (const chapter of [3, 8]) {
+    const page = built.pages.find((candidate) => candidate.route === `/reglas/${chapter}/`)
+    const header = page.html.match(/<header[^>]*bg-gradient-to-br[\s\S]*?<\/header>/)?.[0] || ''
+    assert.ok(header.includes('p-5 sm:p-6'), `reglas/${chapter}: compact padding`)
+    assert.match(header, /<h1 class="font-display text-3xl[^"]*sm:text-4xl/, `reglas/${chapter}: smaller h1`)
+    assert.ok(
+      !page.html.includes('from-brand-600 to-brand-500'),
+      `reglas/${chapter}: no gradient button on a reading page`,
+    )
+  }
+  const ball = built.pages.find((candidate) => candidate.route === '/reglas/3/')
+  assert.ok(ball.html.includes('>Preguntas del balón</a>'), 'de + el contracts to del')
+  assert.ok(!ball.html.includes('Preguntas de El balón'), 'no "de El" leak')
+  const time = built.pages.find((candidate) => candidate.route === '/reglas/2/')
+  assert.ok(
+    time.html.includes('>Preguntas de tiempo de juego, señal final y tiempo muerto</a>'),
+    'sentence case after the preposition',
+  )
+})
+
+test('rule summaries read as an index, not as prose', () => {
+  const page = built.pages.find((candidate) => candidate.route === '/reglas/8/')
+  const section =
+    page.html.match(/<section[^>]*aria-labelledby="en-resumen"[^>]*>[\s\S]*?<\/section>/)?.[0] || ''
+  assert.ok(section, 'summary section')
+  assert.ok(section.includes('max-w-[70ch]'), 'the summary shares the reading measure')
+  const headingClass = (id) => page.html.match(new RegExp(`<h2 id="${id}" class="([^"]+)"`))?.[1]
+  assert.equal(headingClass('en-resumen'), headingClass('directrices'), 'same level as the section headings')
+  assert.equal(headingClass('en-resumen'), headingClass('preguntas-por-tema'), 'same size as the other sections')
+  const links = [...section.matchAll(/<a class="([^"]+)" href="([^"]+)"/g)]
+  assert.ok(links.length >= 3, 'references are links')
+  for (const [, className, href] of links) {
+    assert.match(className, /\brounded\b/, 'references render as pills')
+    assert.doesNotMatch(className, /\bunderline\b/, 'no underlined link inside the sentence')
+    assert.ok(href.startsWith('/reglas/8/#'), 'still jumps to the paragraph')
+  }
+  assert.match(section, /<ol class="[^"]*list-decimal[^"]*marker:/, 'numbers styled as a list marker')
+})
+
+test('rule search stays behind a closed toggle while hubs keep it open', () => {
+  const page = built.pages.find((candidate) => candidate.route === '/reglas/8/')
+  const panelAt = page.html.indexOf('<section data-search')
+  assert.ok(panelAt > 0, 'the rule keeps its search panel')
+  const detailsAt = page.html.slice(0, panelAt).lastIndexOf('<details')
+  assert.ok(detailsAt > 0, 'the panel sits inside a details')
+  const opening = page.html.slice(detailsAt, panelAt)
+  assert.ok(!/<details[^>]*\bopen\b/.test(opening), 'closed until the reader opens it')
+  assert.match(opening, /<summary[\s\S]*Buscar en la regla 8[\s\S]*<\/summary>/, 'the toggle names the search')
+  assert.ok(page.html.indexOf('</details>', panelAt) > panelAt, 'the details closes after the panel')
+  assert.ok(
+    page.html.includes('<label for="buscar-regla-8" class="sr-only">Buscar en la regla 8</label>'),
+    'the input keeps an accessible name',
+  )
+
+  for (const route of ['/reglas/', '/temas/', '/aclaraciones/']) {
+    const hub = built.pages.find((candidate) => candidate.route === route)
+    const hubPanel = hub.html.indexOf('<section data-search')
+    assert.ok(hubPanel > 0, `${route}: search panel`)
+    assert.ok(!hub.html.slice(0, hubPanel).includes('<details'), `${route}: the hub keeps its search open`)
+  }
+})
+
 test('rule articles name the rule the way the heading does', () => {
   for (const chapter of [1, 8, 12, 18]) {
     const page = built.pages.find((candidate) => candidate.route === `/reglas/${chapter}/`)

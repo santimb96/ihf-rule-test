@@ -55,6 +55,14 @@ const plural = (count, singular, pluralForm) => `${count} ${count === 1 ? singul
 const listEs = (items) =>
   items.length <= 1 ? String(items[0] ?? '') : `${items.slice(0, -1).join(', ')} y ${items.at(-1)}`
 
+// "Preguntas de El balón" is not Spanish: the label keeps its article, so the
+// preposition contracts ("del balón") and a capitalised label reads as sentence
+// case after the preposition ("de tiempo de juego…").
+const ofLabel = (label) => {
+  const lowered = label.charAt(0).toLowerCase() + label.slice(1)
+  return lowered.startsWith('el ') ? `del ${lowered.slice(3)}` : `de ${lowered}`
+}
+
 // The official clarification titles ship in caps ("EJECUCIÓN DEL GOLPE FRANCO
 // … (2:4-6)") and read as a gray wall in a 15rem column. The article keeps them
 // verbatim; the index lowercases them for scanning, keeps the acronyms, and
@@ -622,6 +630,10 @@ const secondaryClass = `inline-flex items-center justify-center gap-2 rounded bo
 const inlineLinkClass =
   'rounded font-medium text-brand-700 underline decoration-brand-300 decoration-1 underline-offset-2 transition hover:text-brand-600 hover:decoration-brand-500 dark:text-brand-300 dark:decoration-brand-700 dark:hover:text-brand-200'
 
+// Paragraph references inside the rule summaries read as pastilles, not as
+// underlined links inside a sentence: the number is a locator, not a word.
+const referencePillClass = `inline-block rounded bg-slate-100 px-1 py-px align-baseline font-display text-[13px] font-semibold leading-6 tabular-nums text-brand-700 transition hover:bg-brand-100 hover:text-brand-800 dark:bg-slate-800 dark:text-brand-300 dark:hover:bg-brand-900/40 dark:hover:text-brand-200 ${focusRing}`
+
 // `study-prose` is the hook the preferences modal scales; the utilities stay
 // as the fallback for engines without the custom property.
 const bodyText =
@@ -686,15 +698,18 @@ const heroGlow = '<div class="hero-glow pointer-events-none absolute inset-0" ar
 
 // The text size lives in the preferences modal in the nav — one place, on every
 // page. The hero carries no controls: it stays a hero.
-const pageHeader = ({ title, meta, links }) => `      <header class="relative mt-5 overflow-hidden rounded-md bg-gradient-to-br from-brand-950 via-brand-900 to-brand-700 p-6 text-white shadow-lift sm:p-8">
+// `compact` is for the reading pages: a rule chapter is text before anything
+// else, so its header takes less of the first screen and leaves the prose
+// higher up. Hubs and legal pages keep the full hero.
+const pageHeader = ({ title, meta, links, compact = false }) => `      <header class="relative mt-5 overflow-hidden rounded-md bg-gradient-to-br from-brand-950 via-brand-900 to-brand-700 ${compact ? 'p-5 sm:p-6' : 'p-6 sm:p-8'} text-white shadow-lift">
         ${heroGlow}
         ${courtArt}
         <div class="relative max-w-3xl">
-          <h1 class="font-display text-4xl font-bold leading-[1.05] text-balance sm:text-5xl">${escapeHtml(title)}</h1>
-          ${meta ? `<p class="mt-4 max-w-xl text-sm leading-relaxed text-brand-100/90 sm:text-base">${meta}</p>` : ''}
+          <h1 class="font-display ${compact ? 'text-3xl sm:text-4xl' : 'text-4xl sm:text-5xl'} font-bold leading-[1.05] text-balance">${escapeHtml(title)}</h1>
+          ${meta ? `<p class="${compact ? 'mt-3' : 'mt-4'} max-w-xl text-sm leading-relaxed text-brand-100/90 sm:text-base">${meta}</p>` : ''}
         </div>
       </header>
-      ${links.length ? `<div class="mt-5">${actions(links)}</div>` : ''}`
+      ${links.length ? `<div class="${compact ? 'mt-4' : 'mt-5'}">${actions(links)}</div>` : ''}`
 
 const tocEntry = (item) => {
   const hint = item.hint
@@ -906,7 +921,7 @@ const splitReference = (key, text) => {
 // keeps scores and clock times (20:19, 59:26) from becoming links by mistake.
 const referencePattern = /\b(\d{1,2}):(\d{1,2})([A-Za-z])?(?:-(\d{1,2}[A-Za-z]?|[A-Za-z]))?\b/g
 
-const linkifyReferences = (text, rules) => {
+const linkifyReferences = (text, rules, linkClass = `${inlineLinkClass} ${focusRing}`) => {
   referencePattern.lastIndex = 0
   let output = ''
   let last = 0
@@ -917,7 +932,7 @@ const linkifyReferences = (text, rules) => {
     const key = `${Number(chapter)}:${number}`
     if (!rules.paragraphs[key]) continue
     output += escapeHtml(text.slice(last, match.index))
-    output += `<a class="${inlineLinkClass} ${focusRing}" href="/reglas/${Number(chapter)}/#${slugify(key)}">${escapeHtml(raw)}</a>`
+    output += `<a class="${linkClass}" href="/reglas/${Number(chapter)}/#${slugify(key)}">${escapeHtml(raw)}</a>`
     last = match.index + raw.length
   }
 
@@ -1232,10 +1247,8 @@ ${questions
           </ol>
         </details>`
 
-const searchPanel = ({ id, label, hint, index, placeholder, filter = '' }) => `      <section data-search data-index="${escapeAttribute(index)}" data-filter="${escapeAttribute(filter)}" hidden class="mt-8 rounded-md border border-slate-200 bg-white p-4 shadow-card dark:border-slate-800 sm:p-5">
-        <label for="${escapeAttribute(id)}" class="block font-display text-sm font-semibold leading-6 text-ink dark:text-slate-100">${escapeHtml(label)}</label>
-        <p id="${escapeAttribute(id)}-hint" class="mt-1 text-[13px] leading-6 text-slate-500 dark:text-slate-400">${escapeHtml(hint)}</p>
-        <div class="relative mt-3">
+const searchPanel = ({ id, label, hint, index, placeholder, filter = '', collapsible = false }) => {
+  const field = `        <div class="relative mt-3">
           <input id="${escapeAttribute(id)}" type="search" autocomplete="off" spellcheck="false" placeholder="${escapeAttribute(placeholder)}" aria-describedby="${escapeAttribute(id)}-hint" class="search-input w-full min-h-11 rounded border border-slate-300 bg-white px-3 pr-12 text-sm text-slate-800 transition placeholder:text-slate-500 focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/25 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-400">
           <button type="button" data-search-clear aria-label="Borrar búsqueda" hidden class="group absolute right-0 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full text-slate-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 dark:text-slate-500 dark:focus-visible:outline-brand-300">
             <span class="grid h-8 w-8 place-items-center rounded-full transition-colors group-hover:bg-slate-100 group-hover:text-slate-600 group-focus-visible:bg-slate-100 dark:group-hover:bg-slate-800 dark:group-hover:text-slate-200 dark:group-focus-visible:bg-slate-800">
@@ -1244,8 +1257,32 @@ const searchPanel = ({ id, label, hint, index, placeholder, filter = '' }) => ` 
           </button>
         </div>
         <p data-search-status role="status" aria-live="polite" class="mt-3 text-[13px] leading-6 text-slate-500 dark:text-slate-400"></p>
-        <ul data-search-results class="mt-1 space-y-1"></ul>
+        <ul data-search-results class="mt-1 space-y-1"></ul>`
+
+  // Detail pages close the search behind a toggle: the field opens on demand,
+  // so the first screen of a rule belongs to the rule. Hubs keep it open.
+  if (collapsible) {
+    return `      <details class="group mt-6 rounded-md border border-slate-200 bg-white shadow-card dark:border-slate-800 dark:bg-slate-900">
+        <summary class="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-md px-4 py-3 sm:px-5 ${focusRing} [&::-webkit-details-marker]:hidden">
+          <span class="min-w-0">
+            <span class="block font-display text-sm font-semibold leading-6 text-ink dark:text-slate-100">${escapeHtml(label)}</span>
+            <span id="${escapeAttribute(id)}-hint" class="mt-0.5 block text-[13px] leading-6 text-slate-500 dark:text-slate-400">${escapeHtml(hint)}</span>
+          </span>
+          <span class="shrink-0 text-slate-400 transition group-open:rotate-90 dark:text-slate-500">${chevronRight()}</span>
+        </summary>
+        <section data-search data-index="${escapeAttribute(index)}" data-filter="${escapeAttribute(filter)}" hidden class="border-t border-slate-200 px-4 pb-4 pt-1 dark:border-slate-800 sm:px-5">
+          <label for="${escapeAttribute(id)}" class="sr-only">${escapeHtml(label)}</label>
+${field}
+        </section>
+      </details>`
+  }
+
+  return `      <section data-search data-index="${escapeAttribute(index)}" data-filter="${escapeAttribute(filter)}" hidden class="mt-8 rounded-md border border-slate-200 bg-white p-4 shadow-card dark:border-slate-800 sm:p-5">
+        <label for="${escapeAttribute(id)}" class="block font-display text-sm font-semibold leading-6 text-ink dark:text-slate-100">${escapeHtml(label)}</label>
+        <p id="${escapeAttribute(id)}-hint" class="mt-1 text-[13px] leading-6 text-slate-500 dark:text-slate-400">${escapeHtml(hint)}</p>
+${field}
       </section>`
+}
 
 const backToTop = `<p class="mt-8">
           <a class="inline-flex min-h-11 items-center gap-2 rounded text-[13px] text-slate-500 transition hover:text-brand-700 dark:text-slate-400 dark:hover:text-brand-300 ${focusRing}" href="#main">${chevronLeft('h-3.5 w-3.5 rotate-90')} Volver arriba</a>
@@ -2018,10 +2055,13 @@ const RULE_SUMMARIES = {
   ],
 }
 
-const ruleSummary = ({ chapter, lines, rules }) => `      <section class="mt-6 max-w-3xl" aria-labelledby="en-resumen">
+// The summary reads as a quick index: it shares the reading measure and the
+// heading size of the sections below, and its references render as pastilles
+// instead of underlined links inside the sentence.
+const ruleSummary = ({ chapter, lines, rules }) => `      <section class="mt-6 max-w-[70ch]" aria-labelledby="en-resumen">
         <h2 id="en-resumen" class="${sectionTitle}">La regla ${chapter} habla de:</h2>
-        <ol class="mt-2 list-decimal space-y-1 pl-5 ${bodyText}">
-${lines.map((line) => `          <li>${linkifyReferences(line, rules)}</li>`).join('\n')}
+        <ol class="mt-2 list-decimal space-y-1.5 pl-5 text-pretty text-[15px] leading-7 text-slate-700 marker:font-display marker:font-semibold marker:text-brand-700 dark:text-slate-300 dark:marker:text-brand-300 sm:text-base sm:leading-7 study-prose">
+${lines.map((line) => `          <li>${linkifyReferences(line, rules, referencePillClass)}</li>`).join('\n')}
         </ol>
       </section>`
 
@@ -2322,7 +2362,7 @@ ${chapterEntries
     const links = []
     if (relatedTopic) {
       links.push(
-        `<a class="${primaryClass}" href="/temas/preguntas/${slugify(`${relatedTopic.id} ${relatedTopic.label}`)}/">Preguntas de ${escapeHtml(relatedTopic.label)}</a>`,
+        `<a class="${secondaryClass}" href="/temas/preguntas/${slugify(`${relatedTopic.id} ${relatedTopic.label}`)}/">Preguntas ${escapeHtml(ofLabel(relatedTopic.label))}</a>`,
       )
     }
     if (relatedTopic && pdfUrl(relatedTopic.rulesPage)) {
@@ -2388,6 +2428,7 @@ ${pageHeader({
       guidelines.length ? ` · ${plural(guidelines.length, 'directriz', 'directrices')}` : ''
     }`,
     links,
+    compact: true,
   })}
 ${summarySection}
 ${searchPanel({
@@ -2397,6 +2438,7 @@ ${searchPanel({
     placeholder: `por ejemplo «saque» o «${chapter}:5»`,
     index: '/search/reglas.json',
     filter: entry.route,
+    collapsible: true,
   })}
       <div class="mt-8 grid gap-10 lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-16">
 ${aside({
