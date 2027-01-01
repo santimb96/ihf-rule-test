@@ -86,8 +86,13 @@ for (const page of pages) {
 fs.writeFileSync(path.join(dist, 'sitemap.xml'), sitemap)
 
 // Netlify answers unknown routes with this file, so the 404 keeps the site
-// chrome instead of falling back to the platform's generic page.
-fs.writeFileSync(path.join(dist, '404.html'), buildNotFound({ site, shell: { head, header, footer, ogImage } }))
+// chrome instead of falling back to the platform's generic page. It gets the
+// same datasets and page list the sitemap was built from: the directory and
+// the route suggestions come from them, never from a hand-kept list.
+fs.writeFileSync(
+  path.join(dist, '404.html'),
+  buildNotFound({ site, shell: { head, header, footer, ogImage }, data, rules, pages }),
+)
 
 // One index per section: each hub fetches only its own file, and only after the
 // reader focuses the field, so the search never sits on the critical path.

@@ -698,18 +698,38 @@ const heroGlow = '<div class="hero-glow pointer-events-none absolute inset-0" ar
 
 // The text size lives in the preferences modal in the nav — one place, on every
 // page. The hero carries no controls: it stays a hero.
-// `compact` is for the reading pages: a rule chapter is text before anything
-// else, so its header takes less of the first screen and leaves the prose
-// higher up. Hubs and legal pages keep the full hero.
-const pageHeader = ({ title, meta, links, compact = false }) => `      <header class="relative mt-5 overflow-hidden rounded-md bg-gradient-to-br from-brand-950 via-brand-900 to-brand-700 ${compact ? 'p-5 sm:p-6' : 'p-6 sm:p-8'} text-white shadow-lift">
+const pageHeader = ({ title, meta, links }) => `      <header class="relative mt-5 overflow-hidden rounded-md bg-gradient-to-br from-brand-950 via-brand-900 to-brand-700 p-6 text-white shadow-lift sm:p-8">
         ${heroGlow}
         ${courtArt}
         <div class="relative max-w-3xl">
-          <h1 class="font-display ${compact ? 'text-3xl sm:text-4xl' : 'text-4xl sm:text-5xl'} font-bold leading-[1.05] text-balance">${escapeHtml(title)}</h1>
-          ${meta ? `<p class="${compact ? 'mt-3' : 'mt-4'} max-w-xl text-sm leading-relaxed text-brand-100/90 sm:text-base">${meta}</p>` : ''}
+          <h1 class="font-display text-4xl font-bold leading-[1.05] text-balance sm:text-5xl">${escapeHtml(title)}</h1>
+          ${meta ? `<p class="mt-4 max-w-xl text-sm leading-relaxed text-brand-100/90 sm:text-base">${meta}</p>` : ''}
         </div>
       </header>
-      ${links.length ? `<div class="${compact ? 'mt-4' : 'mt-5'}">${actions(links)}</div>` : ''}`
+      ${links.length ? `<div class="mt-5">${actions(links)}</div>` : ''}`
+
+// Rule chapters borrow the home hero's anatomy: the same gradient, glow and
+// court art, full-bleed below the desktop breakpoint, and the big-number stats
+// row with hairlines. Counts that describe the chapter (paragraphs,
+// guidelines, questions that cite it) replace the inline meta sentence.
+const ruleHero = ({ title, meta, stats }) => `      <header class="relative -mx-4 mt-4 overflow-hidden bg-gradient-to-br from-brand-950 via-brand-900 to-brand-700 text-white sm:-mx-6 lg:mx-0 lg:ring-1 lg:ring-inset lg:ring-white/10">
+        ${heroGlow}
+        ${courtArt}
+        <div class="relative px-4 py-7 sm:px-6 sm:py-10">
+          <h1 class="font-display text-4xl font-bold leading-[1.05] text-balance sm:text-5xl">${escapeHtml(title)}</h1>
+          <p class="mt-4 max-w-xl text-sm leading-relaxed text-brand-100/90 sm:text-base">${meta}</p>
+          <div class="mt-6 flex flex-wrap items-center gap-x-8 gap-y-4 sm:gap-x-10">
+${stats
+    .map(
+      (stat, index) => `${index ? '            <span class="hidden h-10 w-px bg-white/15 sm:block" aria-hidden="true"></span>\n' : ''}            <div class="flex flex-col items-center text-center">
+              <span class="font-display text-3xl font-bold leading-none text-white">${escapeHtml(String(stat.value))}</span>
+              <span class="mt-1 text-xs font-medium text-brand-200/80">${escapeHtml(stat.label)}</span>
+            </div>`,
+    )
+    .join('\n')}
+          </div>
+        </div>
+      </header>`
 
 const tocEntry = (item) => {
   const hint = item.hint
@@ -1247,8 +1267,10 @@ ${questions
           </ol>
         </details>`
 
-const searchPanel = ({ id, label, hint, index, placeholder, filter = '', collapsible = false }) => {
-  const field = `        <div class="relative mt-3">
+const searchPanel = ({ id, label, hint, index, placeholder, filter = '' }) => `      <section data-search data-index="${escapeAttribute(index)}" data-filter="${escapeAttribute(filter)}" hidden class="mt-8 rounded-md border border-slate-200 bg-white p-4 shadow-card dark:border-slate-800 sm:p-5">
+        <label for="${escapeAttribute(id)}" class="block font-display text-sm font-semibold leading-6 text-ink dark:text-slate-100">${escapeHtml(label)}</label>
+        <p id="${escapeAttribute(id)}-hint" class="mt-1 text-[13px] leading-6 text-slate-500 dark:text-slate-400">${escapeHtml(hint)}</p>
+        <div class="relative mt-3">
           <input id="${escapeAttribute(id)}" type="search" autocomplete="off" spellcheck="false" placeholder="${escapeAttribute(placeholder)}" aria-describedby="${escapeAttribute(id)}-hint" class="search-input w-full min-h-11 rounded border border-slate-300 bg-white px-3 pr-12 text-sm text-slate-800 transition placeholder:text-slate-500 focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/25 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-400">
           <button type="button" data-search-clear aria-label="Borrar búsqueda" hidden class="group absolute right-0 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full text-slate-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 dark:text-slate-500 dark:focus-visible:outline-brand-300">
             <span class="grid h-8 w-8 place-items-center rounded-full transition-colors group-hover:bg-slate-100 group-hover:text-slate-600 group-focus-visible:bg-slate-100 dark:group-hover:bg-slate-800 dark:group-hover:text-slate-200 dark:group-focus-visible:bg-slate-800">
@@ -1257,32 +1279,8 @@ const searchPanel = ({ id, label, hint, index, placeholder, filter = '', collaps
           </button>
         </div>
         <p data-search-status role="status" aria-live="polite" class="mt-3 text-[13px] leading-6 text-slate-500 dark:text-slate-400"></p>
-        <ul data-search-results class="mt-1 space-y-1"></ul>`
-
-  // Detail pages close the search behind a toggle: the field opens on demand,
-  // so the first screen of a rule belongs to the rule. Hubs keep it open.
-  if (collapsible) {
-    return `      <details class="group mt-6 rounded-md border border-slate-200 bg-white shadow-card dark:border-slate-800 dark:bg-slate-900">
-        <summary class="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-md px-4 py-3 sm:px-5 ${focusRing} [&::-webkit-details-marker]:hidden">
-          <span class="min-w-0">
-            <span class="block font-display text-sm font-semibold leading-6 text-ink dark:text-slate-100">${escapeHtml(label)}</span>
-            <span id="${escapeAttribute(id)}-hint" class="mt-0.5 block text-[13px] leading-6 text-slate-500 dark:text-slate-400">${escapeHtml(hint)}</span>
-          </span>
-          <span class="shrink-0 text-slate-400 transition group-open:rotate-90 dark:text-slate-500">${chevronRight()}</span>
-        </summary>
-        <section data-search data-index="${escapeAttribute(index)}" data-filter="${escapeAttribute(filter)}" hidden class="border-t border-slate-200 px-4 pb-4 pt-1 dark:border-slate-800 sm:px-5">
-          <label for="${escapeAttribute(id)}" class="sr-only">${escapeHtml(label)}</label>
-${field}
-        </section>
-      </details>`
-  }
-
-  return `      <section data-search data-index="${escapeAttribute(index)}" data-filter="${escapeAttribute(filter)}" hidden class="mt-8 rounded-md border border-slate-200 bg-white p-4 shadow-card dark:border-slate-800 sm:p-5">
-        <label for="${escapeAttribute(id)}" class="block font-display text-sm font-semibold leading-6 text-ink dark:text-slate-100">${escapeHtml(label)}</label>
-        <p id="${escapeAttribute(id)}-hint" class="mt-1 text-[13px] leading-6 text-slate-500 dark:text-slate-400">${escapeHtml(hint)}</p>
-${field}
+        <ul data-search-results class="mt-1 space-y-1"></ul>
       </section>`
-}
 
 const backToTop = `<p class="mt-8">
           <a class="inline-flex min-h-11 items-center gap-2 rounded text-[13px] text-slate-500 transition hover:text-brand-700 dark:text-slate-400 dark:hover:text-brand-300 ${focusRing}" href="#main">${chevronLeft('h-3.5 w-3.5 rotate-90')} Volver arriba</a>
@@ -1663,22 +1661,202 @@ ${PDF_MODAL}
 
 // --- not found -----------------------------------------------------------
 
+// The 404 is a dead end only if it wants to be: it shows the path that was
+// requested, searches the catalogue, lists every topic and chapter, and ranks
+// the nearest real URL. It still answers 404 and stays out of the index.
+
+// Labels for the fixed pages; topic and rule pages already carry their own.
+const NOT_FOUND_LABELS = {
+  '/': 'Inicio',
+  '/temas/': 'Temas y preguntas',
+  '/reglas/': 'Reglas de Juego IHF',
+  '/aclaraciones/': 'Aclaraciones a las Reglas',
+  '/privacidad/': 'Privacidad',
+  '/terminos/': 'Términos de uso',
+  '/cookies/': 'Cookies y datos',
+}
+
+const notFoundRoutes = (pages) => [
+  { path: '/', label: NOT_FOUND_LABELS['/'] },
+  ...pages.map((page) => ({
+    path: page.route,
+    label: page.label
+      ? page.route.startsWith('/temas/preguntas/')
+        ? `Tema: ${page.label}`
+        : page.label
+      : NOT_FOUND_LABELS[page.route] || page.route,
+  })),
+]
+
+// Reads the requested path, then ranks the real routes against it: character
+// bigrams for the slug and a number check for the chapter. A rule number that
+// does not exist falls back to its hub instead of suggesting a random chapter.
+const NOT_FOUND_SCRIPT = `    (function () {
+      var path = window.location.pathname;
+      var where = document.getElementById('not-found-where');
+      var target = document.getElementById('not-found-path');
+      if (where && target) {
+        target.textContent = path;
+        where.hidden = false;
+      }
+      var data = document.getElementById('not-found-routes');
+      var box = document.getElementById('not-found-suggestions');
+      var list = box ? box.querySelector('[data-suggestion-list]') : null;
+      if (!data || !box || !list) return;
+      var routes = null;
+      try {
+        routes = JSON.parse(data.textContent);
+      } catch (error) {
+        return;
+      }
+      if (!routes || !routes.length) return;
+
+      var fold = function (value) {
+        return String(value)
+          .normalize('NFD')
+          .replace(/[\\u0300-\\u036f]/g, '')
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, ' ')
+          .trim();
+      };
+      var bigrams = function (value) {
+        var clean = fold(value).replace(/ /g, '');
+        var seen = {};
+        for (var index = 0; index < clean.length - 1; index += 1) seen[clean.slice(index, index + 2)] = 1;
+        return seen;
+      };
+      var dice = function (left, right) {
+        var first = bigrams(left);
+        var second = bigrams(right);
+        var shared = 0;
+        var total = 0;
+        for (var key in first) {
+          total += 1;
+          if (second[key]) shared += 1;
+        }
+        for (var other in second) total += 1;
+        return total === 0 ? 0 : (2 * shared) / total;
+      };
+      var numbers = function (value) {
+        return fold(value).match(/\\d+/g) || [];
+      };
+      var trimmed = function (value) {
+        return String(value).replace(/\\/+$/, '');
+      };
+
+      var hits = [];
+      for (var index = 0; index < routes.length; index += 1) {
+        var route = routes[index];
+        var score = dice(path, route.path);
+        var wanted = numbers(path);
+        var offered = numbers(route.path);
+        if (wanted.length && offered.length) {
+          score += Number(wanted[0]) === Number(offered[0]) ? 0.35 : -0.5;
+        }
+        if (trimmed(path) === trimmed(route.path)) score += 1;
+        if (score >= 0.45) hits.push({ route: route, score: score });
+      }
+      hits.sort(function (left, right) {
+        return right.score - left.score;
+      });
+      hits = hits.slice(0, 3);
+
+      if (!hits.length) {
+        var hub = null;
+        if (path.indexOf('/reglas/') === 0) hub = { path: '/reglas/', label: 'Las 18 reglas de juego' };
+        else if (path.indexOf('/temas/') === 0) hub = { path: '/temas/', label: 'Los 19 temas del catálogo' };
+        else if (path.indexOf('/aclaraciones/') === 0) hub = { path: '/aclaraciones/', label: 'Las aclaraciones oficiales' };
+        if (hub) hits = [{ route: hub, score: 1 }];
+      }
+      if (!hits.length) return;
+
+      for (var hit = 0; hit < hits.length; hit += 1) {
+        var item = document.createElement('li');
+        var link = document.createElement('a');
+        link.href = hits[hit].route.path;
+        link.className =
+          'inline-flex min-h-6 items-center gap-2 rounded text-sm font-semibold text-brand-700 underline decoration-brand-300 underline-offset-4 transition hover:text-brand-600 dark:text-brand-300 dark:decoration-brand-700';
+        link.textContent = hits[hit].route.label;
+        item.appendChild(link);
+        list.appendChild(item);
+      }
+      box.hidden = false;
+    }());`
+
+// Directory of every topic and chapter, generated from the datasets so the
+// 404 doubles as the site map. Skipped when the caller ships no datasets.
+const notFoundDirectory = ({ data, rules }) => {
+  if (!data || !rules) return ''
+  const counts = countByTopic(data.questions || [])
+  const topics = (data.topics || []).map((topic) => ({
+    href: `/temas/preguntas/${slugify(`${topic.id} ${topic.label}`)}/`,
+    ordinal: topic.id,
+    label: topic.label,
+    meta: plural(counts[topic.id] || 0, 'pregunta', 'preguntas'),
+  }))
+  const chapters = [...new Set(Object.keys(rules.paragraphs || {}).map((key) => Number(key.split(':')[0])))]
+    .sort((a, b) => a - b)
+    .map((chapter) => {
+      const topic = (data.topics || []).find((entry) => entry.id === String(chapter))
+      const paragraphs = Object.keys(rules.paragraphs).filter((key) => Number(key.split(':')[0]) === chapter).length
+      return {
+        href: `/reglas/${chapter}/`,
+        ordinal: String(chapter).padStart(2, '0'),
+        label: topic ? `Regla ${chapter}: ${topic.label}` : `Regla ${chapter}`,
+        meta: plural(paragraphs, 'párrafo', 'párrafos'),
+      }
+    })
+  const grid = (items) =>
+    items.map((item) => hubChip({ href: item.href, ordinal: item.ordinal, label: item.label, meta: item.meta })).join('\n')
+
+  return `      <section class="mt-10 max-w-3xl" aria-labelledby="temas-404">
+        <h2 id="temas-404" class="${sectionTitle}">Temas y preguntas</h2>
+        <ul class="mt-4 grid overflow-hidden rounded-md border border-slate-200/80 bg-slate-200/70 shadow-card dark:border-slate-800 dark:bg-slate-800 sm:grid-cols-2 sm:gap-px">
+${grid(topics)}
+        </ul>
+      </section>
+      <section class="mt-10 max-w-3xl" aria-labelledby="reglas-404">
+        <h2 id="reglas-404" class="${sectionTitle}">Reglas de Juego IHF</h2>
+        <ul class="mt-4 grid overflow-hidden rounded-md border border-slate-200/80 bg-slate-200/70 shadow-card dark:border-slate-800 dark:bg-slate-800 sm:grid-cols-2 sm:gap-px">
+${grid(chapters)}
+        </ul>
+      </section>`
+}
+
 // Netlify serves `dist/404.html` for any unknown route. It keeps the site
 // header and footer so a broken or mistyped link never dead-ends the reader,
 // and it stays out of the index because the response is already a 404.
-export const buildNotFound = ({ site, shell }) => {
+export const buildNotFound = ({ site, shell, data = null, rules = null, pages = [] }) => {
   const canonical = new URL('/404.html', site).href
+  const routes = JSON.stringify(notFoundRoutes(pages)).replace(/</g, '\\u003c')
   const body = `${breadcrumb([{ href: '/', label: 'Inicio' }])}
 ${pageHeader({
     title: 'No encontramos esa página',
     meta: 'El enlace puede estar mal escrito, haber cambiado de nombre o ya no existir. Desde aquí puedes volver al catálogo completo.',
     links: [],
   })}
+      <div id="not-found-where" hidden class="mt-4 max-w-3xl text-pretty text-[15px] leading-7 text-slate-700 dark:text-slate-300">
+        <p>La dirección que pediste es:</p>
+        <code id="not-found-path" class="mt-1 inline-block rounded bg-slate-100 px-1.5 py-0.5 font-display text-sm break-all text-slate-800 dark:bg-slate-800 dark:text-slate-200"></code>
+      </div>
+      <section id="not-found-suggestions" hidden class="mt-6 max-w-3xl" aria-labelledby="sugerencias-404">
+        <h2 id="sugerencias-404" class="${sectionTitle}">Quizá buscabas</h2>
+        <ul data-suggestion-list class="mt-3 flex flex-col items-start gap-1"></ul>
+      </section>
       <div class="mt-8 flex flex-wrap gap-3">
         <a class="${primaryClass}" href="/">Prepara tu test de reglas de juego</a>
         <a class="inline-flex min-h-11 items-center rounded border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-brand-300 hover:text-brand-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-brand-600 dark:hover:text-white" href="/temas/">Ver los 19 temas</a>
         <a class="inline-flex min-h-11 items-center rounded border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-brand-300 hover:text-brand-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-brand-600 dark:hover:text-white" href="/reglas/">Leer las Reglas de Juego</a>
-      </div>`
+      </div>
+${searchPanel({
+    id: 'buscar-404',
+    label: 'Buscar en las preguntas',
+    hint: 'Escribe una palabra del enunciado, una opción o el número de pregunta.',
+    placeholder: 'por ejemplo «portero» o «7.3»',
+    index: '/search/preguntas.json',
+  })}
+${notFoundDirectory({ data, rules })}
+      <script type="application/json" id="not-found-routes">${routes}</script>`
 
   return layout({
     title: 'Página no encontrada · Reglas de balonmano',
@@ -1687,6 +1865,7 @@ ${pageHeader({
     robots: 'noindex, follow',
     shell,
     body,
+    scripts: [SEARCH_SCRIPT, NOT_FOUND_SCRIPT],
   })
 }
 
@@ -2073,6 +2252,14 @@ export const buildPages = ({ data, rules, site, shell, lastmod }) => {
 
   // Topic -> chapters and chapter -> topics both come from this one map.
   const chaptersByTopic = topicChapterMap(data)
+  // How many catalogue questions cite each chapter: the chapter hero shows it
+  // next to the paragraph and guideline counts.
+  const questionsByChapter = new Map()
+  for (const question of data.questions) {
+    for (const chapter of questionChapters(question)) {
+      questionsByChapter.set(chapter, (questionsByChapter.get(chapter) || 0) + 1)
+    }
+  }
 
   const pages = []
   // The caller dates the sitemap from git; the dataset date is the fallback so a
@@ -2373,6 +2560,17 @@ ${chapterEntries
       label: key,
       hint: paragraphExcerpt(text, key),
     }))
+    const citingQuestions = questionsByChapter.get(chapter) || 0
+    const stats = [
+      { value: paragraphs.length, label: paragraphs.length === 1 ? 'Párrafo' : 'Párrafos' },
+      ...(guidelines.length
+        ? [{ value: guidelines.length, label: guidelines.length === 1 ? 'Directriz' : 'Directrices' }]
+        : []),
+      {
+        value: citingQuestions,
+        label: citingQuestions === 1 ? 'Pregunta que la cita' : 'Preguntas que la citan',
+      },
+    ]
     const summaryLines = RULE_SUMMARIES[chapter]
     if (!summaryLines) throw new Error(`rule ${chapter} has no summary in RULE_SUMMARIES`)
     const summarySection = ruleSummary({ chapter, lines: summaryLines, rules })
@@ -2422,15 +2620,8 @@ ${guidelines.map((block) => guideline(block, rules)).join('\n')}
           }),
         ],
         body: `${breadcrumb(crumb)}
-${pageHeader({
-    title: entry.title,
-    meta: `${escapeHtml(rules.meta.source)} · ${plural(paragraphs.length, 'párrafo', 'párrafos')}${
-      guidelines.length ? ` · ${plural(guidelines.length, 'directriz', 'directrices')}` : ''
-    }`,
-    links,
-    compact: true,
-  })}
-${summarySection}
+${ruleHero({ title: entry.title, meta: escapeHtml(rules.meta.source), stats })}
+${links.length ? `      <div class="mt-5">${actions(links)}</div>\n` : ''}${summarySection}
 ${searchPanel({
     id: `buscar-regla-${chapter}`,
     label: `Buscar en la regla ${chapter}`,
@@ -2438,7 +2629,6 @@ ${searchPanel({
     placeholder: `por ejemplo «saque» o «${chapter}:5»`,
     index: '/search/reglas.json',
     filter: entry.route,
-    collapsible: true,
   })}
       <div class="mt-8 grid gap-10 lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-16">
 ${aside({

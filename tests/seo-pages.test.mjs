@@ -698,6 +698,122 @@ test('the 404 page keeps the site chrome and stays out of the index', () => {
   assert.ok(!built.sitemap.includes('404'), 'the 404 is never listed in the sitemap')
 })
 
+test('the 404 page searches, shows the requested path and lists the whole directory', () => {
+  const html = buildNotFound({ site, shell, data, rules, pages: built.pages })
+
+  // Search: the same panel the study pages ship, aimed at the question index.
+  assert.ok(html.includes('data-index="/search/preguntas.json"'), '404 searches the catalogue')
+  assert.ok(html.includes('Buscar en las preguntas'))
+  assert.ok(html.includes("querySelector('[data-search]')"), 'the search script ships')
+
+  // The requested path is written by the script, so it waits hidden.
+  assert.match(html, /<div id="not-found-where"[^>]*hidden/)
+  assert.ok(html.includes('id="not-found-path"'))
+  assert.match(html, /<section[^>]*id="not-found-suggestions"[^>]*hidden/)
+  assert.ok(html.includes('data-suggestion-list'))
+
+  // The route list the suggestion script reads carries every real URL.
+  const raw = html.match(/<script type="application\/json" id="not-found-routes">([\s\S]*?)<\/script>/)?.[1]
+  assert.ok(raw, 'routes JSON embedded')
+  const routes = JSON.parse(raw)
+  const paths = new Set(routes.map((route) => route.path))
+  assert.ok(paths.has('/'), 'home is suggested')
+  for (const page of built.pages) assert.ok(paths.has(page.route), `${page.route} is in the route list`)
+  for (const route of routes) {
+    assert.ok(route.label && route.label.length > 1, `${route.path}: has a label`)
+    assert.ok(!route.label.includes('undefined'), `${route.path}: no undefined leaked`)
+  }
+
+  // Directory: every topic and every chapter, generated from the dataset.
+  for (const topic of data.topics) {
+    assert.ok(html.includes(`href="${topicRoute(topic)}"`), `404 links topic ${topic.id}`)
+  }
+  const chapters = [...new Set(Object.keys(rules.paragraphs).map((key) => Number(key.split(':')[0])))].sort(
+    (a, b) => a - b,
+  )
+  for (const chapter of chapters) {
+    assert.ok(html.includes(`href="/reglas/${chapter}/"`), `404 links regla ${chapter}`)
+  }
+  assert.ok(html.includes('Los 19 temas') || html.includes('Temas y preguntas'))
+  assert.match(html, /<meta name="robots" content="noindex, follow">/)
+})
+
+test('the 404 suggestion script points a mistyped URL at the nearest page', () => {
+  const html = buildNotFound({ site, shell, data, rules, pages: built.pages })
+  const raw = html.match(/<script type="application\/json" id="not-found-routes">([\s\S]*?)<\/script>/)?.[1]
+  const script = html
+    .split('<script>')
+    .map((block) => block.split('</script>')[0])
+    .find((block) => block.includes('not-found-suggestions'))
+  assert.ok(script, 'the suggestion script ships inline')
+
+  const run = (pathname) => {
+    const makeNode = () => ({
+      textContent: '',
+      hidden: false,
+      href: '',
+      className: '',
+      children: [],
+      appendChild (child) {
+        this.children.push(child)
+        return child
+      },
+    })
+    const where = Object.assign(makeNode(), { hidden: true })
+    const target = makeNode()
+    const routes = makeNode()
+    routes.textContent = raw
+    const list = makeNode()
+    const box = Object.assign(makeNode(), {
+      hidden: true,
+      querySelector (selector) {
+        return selector === '[data-suggestion-list]' ? list : null
+      },
+    })
+    const nodes = {
+      'not-found-where': where,
+      'not-found-path': target,
+      'not-found-routes': routes,
+      'not-found-suggestions': box,
+    }
+    const document = {
+      getElementById (id) {
+        return nodes[id] || null
+      },
+      createElement () {
+        return makeNode()
+      },
+    }
+    new Function('window', 'document', script)({ location: { pathname } }, document)
+    return { where, target, box, links: list.children.map((item) => item.children[0]) }
+  }
+
+  // A rule number that does not exist falls back to the rule hub.
+  const missingRule = run('/reglas/99/')
+  assert.equal(missingRule.where.hidden, false, 'the requested path is shown')
+  assert.equal(missingRule.target.textContent, '/reglas/99/')
+  assert.equal(missingRule.box.hidden, false)
+  assert.deepEqual(
+    missingRule.links.map((link) => link.href),
+    ['/reglas/'],
+    'an out-of-range rule offers the rule hub instead of a random chapter',
+  )
+
+  // A slug typed without its number still finds the topic.
+  const slugOnly = run('/temas/preguntas/el-balon/')
+  assert.equal(slugOnly.links[0].href, topicRoute(data.topics.find((topic) => topic.id === '3')))
+  assert.ok(slugOnly.links.length <= 3, 'at most three suggestions')
+
+  // A leading zero names the same chapter.
+  const leadingZero = run('/reglas/08/')
+  assert.equal(leadingZero.links[0].href, '/reglas/8/')
+
+  // Nothing close: the box stays hidden and no link is invented.
+  const unknown = run('/una-cosita-cualquiera/')
+  assert.equal(unknown.box.hidden, true)
+  assert.equal(unknown.links.length, 0)
+})
+
 test('no generated page ships text below 12px', () => {
   for (const page of built.pages) {
     assert.doesNotMatch(page.html, /text-\[1[01]px\]/, `no sub-12px text on ${page.route}`)
@@ -943,18 +1059,45 @@ test('every rule chapter opens with a three-line summary in plain Spanish', () =
   }
 })
 
-test('rule pages keep a compact header and secondary actions', () => {
-  for (const chapter of [3, 8]) {
-    const page = built.pages.find((candidate) => candidate.route === `/reglas/${chapter}/`)
-    const header = page.html.match(/<header[^>]*bg-gradient-to-br[\s\S]*?<\/header>/)?.[0] || ''
-    assert.ok(header.includes('p-5 sm:p-6'), `reglas/${chapter}: compact padding`)
-    assert.match(header, /<h1 class="font-display text-3xl[^"]*sm:text-4xl/, `reglas/${chapter}: smaller h1`)
-    assert.ok(
-      !page.html.includes('from-brand-600 to-brand-500'),
-      `reglas/${chapter}: no gradient button on a reading page`,
-    )
+test('rule pages open with the same hero as the home page', () => {
+  const home = readFileSync(new URL('../index.html', import.meta.url), 'utf8')
+  const homeHero = home.match(/<div id="setup-hero"[^>]*>/)?.[0] || ''
+  for (const token of ['from-brand-950 via-brand-900 to-brand-700', 'text-white']) {
+    assert.ok(homeHero.includes(token), `the home hero carries ${token}`)
   }
+  assert.ok(home.includes('class="hero-glow'), 'the home hero ships the glow layer')
+
+  const headerOf = (chapter) => {
+    const page = built.pages.find((candidate) => candidate.route === `/reglas/${chapter}/`)
+    return { page, header: page.html.match(/<header[^>]*bg-gradient-to-br[\s\S]*?<\/header>/)?.[0] || '' }
+  }
+
+  for (const chapter of [3, 8]) {
+    const { header } = headerOf(chapter)
+    assert.ok(header, `reglas/${chapter}: hero`)
+    for (const token of ['from-brand-950 via-brand-900 to-brand-700', 'hero-glow', '-mx-4', 'sm:-mx-6', 'lg:ring-1']) {
+      assert.ok(header.includes(token), `reglas/${chapter}: hero carries ${token} like the home hero`)
+    }
+    assert.match(
+      header,
+      /<h1 class="font-display text-4xl font-bold leading-\[1\.05\] text-balance sm:text-5xl">/,
+      `reglas/${chapter}: h1 matches the home scale`,
+    )
+    assert.match(header, /font-display text-3xl font-bold leading-none text-white/, `reglas/${chapter}: stat figures`)
+    assert.match(header, /h-10 w-px bg-white\/15/, `reglas/${chapter}: hairlines between stats`)
+  }
+
+  const regla8 = textOf(headerOf(8).header)
+  for (const fragment of ['11', 'Párrafos', '17', 'Directrices', '128', 'Preguntas que la citan']) {
+    assert.ok(regla8.includes(fragment), `regla 8 hero shows ${fragment}`)
+  }
+  const regla12 = textOf(headerOf(12).header)
+  assert.ok(regla12.includes('2') && regla12.includes('Párrafos'), 'regla 12 paragraphs')
+  assert.ok(regla12.includes('33') && regla12.includes('Preguntas que la citan'), 'regla 12 citing questions')
+  assert.ok(!regla12.includes('Directrices'), 'a chapter without guidelines drops the empty stat')
+
   const ball = built.pages.find((candidate) => candidate.route === '/reglas/3/')
+  assert.ok(!ball.html.includes('from-brand-600 to-brand-500'), 'no gradient button on a reading page')
   assert.ok(ball.html.includes('>Preguntas del balón</a>'), 'de + el contracts to del')
   assert.ok(!ball.html.includes('Preguntas de El balón'), 'no "de El" leak')
   const time = built.pages.find((candidate) => candidate.route === '/reglas/2/')
@@ -983,27 +1126,21 @@ test('rule summaries read as an index, not as prose', () => {
   assert.match(section, /<ol class="[^"]*list-decimal[^"]*marker:/, 'numbers styled as a list marker')
 })
 
-test('rule search stays behind a closed toggle while hubs keep it open', () => {
+test('rule search stays visible above the reading column', () => {
   const page = built.pages.find((candidate) => candidate.route === '/reglas/8/')
   const panelAt = page.html.indexOf('<section data-search')
   assert.ok(panelAt > 0, 'the rule keeps its search panel')
-  const detailsAt = page.html.slice(0, panelAt).lastIndexOf('<details')
-  assert.ok(detailsAt > 0, 'the panel sits inside a details')
-  const opening = page.html.slice(detailsAt, panelAt)
-  assert.ok(!/<details[^>]*\bopen\b/.test(opening), 'closed until the reader opens it')
-  assert.match(opening, /<summary[\s\S]*Buscar en la regla 8[\s\S]*<\/summary>/, 'the toggle names the search')
-  assert.ok(page.html.indexOf('</details>', panelAt) > panelAt, 'the details closes after the panel')
+  assert.ok(!page.html.slice(0, panelAt).includes('<details'), 'the rule search is never hidden behind a toggle')
   assert.ok(
-    page.html.includes('<label for="buscar-regla-8" class="sr-only">Buscar en la regla 8</label>'),
-    'the input keeps an accessible name',
+    panelAt < page.html.indexOf('lg:grid-cols-[14rem_minmax(0,1fr)]'),
+    'the search panel sits above the reading column',
   )
-
-  for (const route of ['/reglas/', '/temas/', '/aclaraciones/']) {
-    const hub = built.pages.find((candidate) => candidate.route === route)
-    const hubPanel = hub.html.indexOf('<section data-search')
-    assert.ok(hubPanel > 0, `${route}: search panel`)
-    assert.ok(!hub.html.slice(0, hubPanel).includes('<details'), `${route}: the hub keeps its search open`)
-  }
+  assert.ok(
+    page.html.includes(
+      '<label for="buscar-regla-8" class="block font-display text-sm font-semibold leading-6 text-ink dark:text-slate-100">Buscar en la regla 8</label>',
+    ),
+    'the field keeps its visible label',
+  )
 })
 
 test('rule articles name the rule the way the heading does', () => {
