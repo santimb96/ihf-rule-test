@@ -21,7 +21,43 @@
       "applicationCategory": "EducationalApplication",
       "operatingSystem": "Any",
       "inLanguage": "es",
-      "isAccessibleForFree": true
+      "isAccessibleForFree": true,
+      "isPartOf": { "@id": "https://reglasbalonmano.com/#website" },
+      "publisher": { "@id": "https://reglasbalonmano.com/#organization" }
+    }
+  </script>
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebSite",
+          "@id": "https://reglasbalonmano.com/#website",
+          "name": "Reglas de balonmano",
+          "url": "https://reglasbalonmano.com/",
+          "inLanguage": "es",
+          "publisher": { "@id": "https://reglasbalonmano.com/#organization" }
+        },
+        {
+          "@type": "Organization",
+          "@id": "https://reglasbalonmano.com/#organization",
+          "name": "Reglas de balonmano",
+          "url": "https://reglasbalonmano.com/",
+          "logo": {
+            "@type": "ImageObject",
+            "url": "https://reglasbalonmano.com/assets/icons/non-official-ihf-rule-test-icon.png"
+          },
+          "founder": {
+            "@type": "Person",
+            "name": "Santi Martínez",
+            "url": "https://smartinezdev.com"
+          },
+          "sameAs": [
+            "https://github.com/santimb96/ihf-rule-test",
+            "https://ko-fi.com/smartinezdev"
+          ]
+        }
+      ]
     }
   </script>
   <!-- Open Graph / Social -->

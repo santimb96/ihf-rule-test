@@ -30,6 +30,35 @@
   [headers.values]
     cache-control = "public, max-age=31536000, immutable"
 
+# Machine-only files are fetched by tools and crawlers, never shown as a result.
+# They stay reachable (robots.txt still allows them: llms.txt is the entry point
+# for AI readers), but the directive keeps a bare text file out of the index.
+# The pages themselves are untouched: /* never carries this header.
+[[headers]]
+  for = "/llms.txt"
+  [headers.values]
+    X-Robots-Tag = "noindex"
+
+[[headers]]
+  for = "/security.txt"
+  [headers.values]
+    X-Robots-Tag = "noindex"
+
+[[headers]]
+  for = "/.well-known/security.txt"
+  [headers.values]
+    X-Robots-Tag = "noindex"
+
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    X-Robots-Tag = "noindex"
+
+[[headers]]
+  for = "/sw-manifest.json"
+  [headers.values]
+    X-Robots-Tag = "noindex"
+
 # The home page points AI tools at the discovery files it actually serves.
 # RFC 8288 Link: sitemap.xml is the crawl index, llms.txt the AI-readable
 # summary. Both are generated into dist/ by `pnpm build`; advertising a path

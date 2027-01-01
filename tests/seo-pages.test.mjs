@@ -710,3 +710,193 @@ test('navigation links reach the 24px tap target', () => {
     assert.doesNotMatch(page.html, /class="rounded px-1 transition/)
   }
 })
+
+// --- structured data -----------------------------------------------------
+
+const jsonLdBlocks = (page) =>
+  [...page.html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((match) =>
+    JSON.parse(match[1]),
+  )
+
+const jsonLdByType = (page, type) => jsonLdBlocks(page).find((entry) => entry['@type'] === type)
+
+const topicRoute = (topic) => `/temas/preguntas/${slugify(`${topic.id} ${topic.label}`)}/`
+
+test('article pages date and sign their content', () => {
+  const dated = buildPages({
+    data,
+    rules,
+    site,
+    shell,
+    lastmod: {
+      home: '2026-12-01',
+      topics: '2026-12-02',
+      rules: '2026-12-03',
+      clarifications: '2026-12-04',
+      legal: '2026-12-05',
+    },
+  })
+  const articles = dated.pages.filter((page) => jsonLdByType(page, 'Article'))
+  const chapters = new Set(Object.keys(rules.paragraphs).map((key) => Number(key.split(':')[0])))
+  assert.ok(articles.length >= chapters.size + 1, 'every rule chapter and the clarifications page carry an Article')
+
+  for (const page of articles) {
+    const article = jsonLdByType(page, 'Article')
+    for (const field of ['datePublished', 'dateModified']) {
+      assert.match(article[field], /^\d{4}-\d{2}-\d{2}$/, `${page.route}: ${field}`)
+    }
+    assert.ok(article.dateModified >= article.datePublished, `${page.route}: modified never precedes published`)
+    assert.equal(article.image, shell.ogImage, `${page.route}: image`)
+    assert.equal(article.mainEntityOfPage, article.url, `${page.route}: main entity`)
+    assert.equal(article.author['@type'], 'Person', `${page.route}: author type`)
+    assert.ok(article.author.name, `${page.route}: author name`)
+    assert.equal(article.publisher['@type'], 'Organization', `${page.route}: publisher type`)
+    assert.ok(
+      article.publisher.logo?.url?.startsWith(site),
+      `${page.route}: publisher logo is served from this site`,
+    )
+  }
+
+  // Git dates win over the dataset date, and each group follows its own boundary.
+  const chapter = dated.pages.find((page) => page.route === '/reglas/1/')
+  assert.equal(jsonLdByType(chapter, 'Article').dateModified, '2026-12-03')
+  const clarifications = dated.pages.find((page) => page.route === '/aclaraciones/')
+  assert.equal(jsonLdByType(clarifications, 'Article').dateModified, '2026-12-04')
+  // A build with no history still dates its articles; it never ships an empty field.
+  const fallback = built.pages.find((page) => page.route === '/reglas/1/')
+  assert.match(jsonLdByType(fallback, 'Article').datePublished, /^\d{4}-\d{2}-\d{2}$/)
+})
+
+test('collection hubs list their items as an ItemList', () => {
+  const hub = built.pages.find((page) => page.route === '/temas/')
+  const collection = jsonLdByType(hub, 'CollectionPage')
+  assert.ok(collection, '/temas/ carries a CollectionPage')
+  assert.equal(collection.mainEntity['@type'], 'ItemList')
+  assert.equal(collection.mainEntity.numberOfItems, data.topics.length)
+  assert.deepEqual(
+    collection.mainEntity.itemListElement.map((item) => item.position),
+    data.topics.map((_, index) => index + 1),
+  )
+  const urls = collection.mainEntity.itemListElement.map((item) => item.url)
+  for (const topic of data.topics) {
+    assert.ok(urls.includes(`${site}${topicRoute(topic)}`), `/temas/: item for ${topic.id}`)
+  }
+
+  const rulesHub = built.pages.find((page) => page.route === '/reglas/')
+  const ruleCollection = jsonLdByType(rulesHub, 'CollectionPage')
+  assert.ok(ruleCollection, '/reglas/ carries a CollectionPage')
+  const chapters = [...new Set(Object.keys(rules.paragraphs).map((key) => Number(key.split(':')[0])))].sort(
+    (a, b) => a - b,
+  )
+  const chapterUrls = ruleCollection.mainEntity.itemListElement.map((item) => item.url)
+  assert.equal(chapterUrls.length, chapters.length)
+  for (const chapter of chapters) assert.ok(chapterUrls.includes(`${site}/reglas/${chapter}/`))
+})
+
+test('the home page declares the site and its publisher', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8')
+  const blocks = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((match) =>
+    JSON.parse(match[1]),
+  )
+  const graph = blocks.flatMap((block) => block['@graph'] || [block])
+  const website = graph.find((entry) => entry['@type'] === 'WebSite')
+  const organization = graph.find((entry) => entry['@type'] === 'Organization')
+  const app = graph.find((entry) => entry['@type'] === 'WebApplication')
+  assert.ok(website && organization && app, 'WebSite, Organization and WebApplication are all declared')
+  assert.equal(website.url, 'https://reglasbalonmano.com/')
+  assert.equal(organization.url, 'https://reglasbalonmano.com/')
+  assert.ok(organization.logo?.url?.startsWith('https://reglasbalonmano.com/'), 'publisher logo')
+  assert.ok(Array.isArray(organization.sameAs) && organization.sameAs.length >= 2, 'official profiles')
+  for (const url of organization.sameAs) {
+    assert.match(url, /^https:\/\//, `sameAs ${url}`)
+    assert.ok(html.includes(`href="${url}"`), `sameAs ${url} is linked from the page`)
+  }
+})
+
+test('machine-only files stay out of the index', () => {
+  const toml = readFileSync(new URL('../netlify.toml', import.meta.url), 'utf8')
+  const blocks = toml.split('[[headers]]').slice(1)
+  for (const file of ['/llms.txt', '/security.txt', '/.well-known/security.txt', '/sw.js', '/sw-manifest.json']) {
+    const block = blocks.find((entry) => entry.includes(`for = "${file}"`))
+    assert.ok(block, `netlify.toml declares a header block for ${file}`)
+    assert.match(block, /x-robots-tag = "noindex"/i, `${file} sends noindex`)
+  }
+  // The directive must never widen to the pages themselves.
+  assert.ok(!blocks.some((block) => block.includes('for = "/*"') && /x-robots-tag/i.test(block)))
+  // Crawlers still need to read these files; noindex is not a robots.txt block.
+  const robots = readFileSync(new URL('../public/robots.txt', import.meta.url), 'utf8')
+  assert.doesNotMatch(robots, /Disallow: \/(llms\.txt|security\.txt|sw\.js|sw-manifest\.json)/)
+})
+
+// --- internal linking ----------------------------------------------------
+
+const relatedSection = (page) =>
+  page.html.match(/<section[^>]*aria-labelledby="temas-relacionados"[^>]*>[\s\S]*?<\/section>/)?.[0] || ''
+
+const ruleTopicsSection = (page) =>
+  page.html.match(/<section[^>]*aria-labelledby="preguntas-por-tema"[^>]*>[\s\S]*?<\/section>/)?.[0] || ''
+
+const hrefsIn = (html) => [...html.matchAll(/href="(\/[^"#?]*)"/g)].map((match) => match[1])
+
+test('topic pages link the topics whose questions cite the same rules', () => {
+  const routeOf = (id) => {
+    const topic = data.topics.find((entry) => entry.id === id)
+    return topicRoute(topic)
+  }
+  // Only topics 5, 6 and 12 cite rule 1, so those are the three neighbours of topic 1.
+  const terrain = built.pages.find((page) => page.route === routeOf('1'))
+  const section = relatedSection(terrain)
+  assert.ok(section, 'topic 1 ships a related-topics section')
+  assert.match(section, /<h2[^>]*>Temas relacionados<\/h2>/)
+  assert.deepEqual(new Set(hrefsIn(section)), new Set(['5', '6', '12'].map((id) => routeOf(id))))
+
+  // El balón only cites rule 3, which no other topic cites: no section instead of an empty one.
+  const ball = built.pages.find((page) => page.route === routeOf('3'))
+  assert.ok(!relatedSection(ball), 'topic 3 has no neighbours and ships no empty section')
+
+  const topicRoutes = new Set(data.topics.map((topic) => topicRoute(topic)))
+  for (const topic of data.topics) {
+    const page = built.pages.find((candidate) => candidate.route === topicRoute(topic))
+    const links = hrefsIn(relatedSection(page))
+    assert.ok(links.length <= 4, `${page.route}: at most four related topics`)
+    assert.ok(!links.includes(page.route), `${page.route}: never links itself`)
+    for (const href of links) {
+      assert.ok(topicRoutes.has(href), `${page.route}: related link ${href} is a real topic`)
+    }
+  }
+})
+
+test('rule pages link every topic whose questions cite the rule', () => {
+  const rule = built.pages.find((page) => page.route === '/reglas/8/')
+  const section = ruleTopicsSection(rule)
+  assert.ok(section, '/reglas/8/ ships a topics section')
+  assert.match(section, /<h2[^>]*>Preguntas por tema<\/h2>/)
+  const links = hrefsIn(section)
+  const topicRoutes = new Set(data.topics.map((topic) => topicRoute(topic)))
+  for (const href of links) assert.ok(topicRoutes.has(href), `/reglas/8/: link ${href} is a real topic`)
+  assert.ok(links.includes(topicRoute(data.topics.find((topic) => topic.id === '2'))))
+  assert.ok(links.includes(topicRoute(data.topics.find((topic) => topic.id === '8'))))
+  assert.ok(links.includes(topicRoute(data.topics.find((topic) => topic.id === 'SAR'))))
+  assert.ok(links.length >= 10, 'every citing topic is listed, not just the chapter namesake')
+
+  // Rule 3 is cited by one topic only; the section still names it.
+  const ball = built.pages.find((page) => page.route === '/reglas/3/')
+  assert.deepEqual(hrefsIn(ruleTopicsSection(ball)), [topicRoute(data.topics.find((topic) => topic.id === '3'))])
+})
+
+test('no topic or rule page is left without inbound links from other pages', () => {
+  // The test shell carries no site footer, so only links inside the generated
+  // bodies count: a page reachable through chrome alone is not reachable here.
+  const detail = built.pages.filter(
+    (page) => page.route.startsWith('/temas/preguntas/') || /^\/reglas\/\d+\/$/.test(page.route),
+  )
+  const sources = new Map(detail.map((page) => [page.route, new Set()]))
+  for (const page of built.pages) {
+    for (const href of hrefsIn(page.html)) {
+      if (sources.has(href)) sources.get(href).add(page.route)
+    }
+  }
+  for (const [route, from] of sources) {
+    assert.ok(from.size >= 2, `${route} is linked from ${from.size} page${from.size === 1 ? '' : 's'}`)
+  }
+})

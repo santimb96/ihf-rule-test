@@ -760,6 +760,64 @@ const ruleChapter = (reference) => {
   return match ? Number(match[1]) : null
 }
 
+// Which rule chapters a question cites, read from the same chips the cards
+// render: "8:10a" and "4.11" both name a chapter, while an official annotation
+// ("Clarification 3", "comments") names none. Every question counts every
+// chapter it cites, not only the first one.
+const questionChapters = (question) => {
+  const chapters = new Set()
+  for (const chip of chips(question)) {
+    for (const match of String(chip.raw).matchAll(/(\d{1,2})\s*[:.]\s*\d/g)) chapters.add(Number(match[1]))
+  }
+  return chapters
+}
+
+// One map feeds both directions of internal linking: the topics related to a
+// topic, and the topics that cite a rule. Built once per page set so the two
+// directions can never disagree.
+const topicChapterMap = (data) => {
+  const map = new Map(data.topics.map((topic) => [topic.id, new Set()]))
+  for (const question of data.questions) {
+    const chapters = map.get(question.topic)
+    if (!chapters) continue
+    for (const chapter of questionChapters(question)) chapters.add(chapter)
+  }
+  return map
+}
+
+// Topics whose questions cite rules this topic also cites. Ranked by how many
+// chapters they share, then by catalogue size, so the strongest neighbours come
+// first and a page never shows an arbitrary list.
+const relatedTopicEntries = ({ chapters, topicEntries, counts, topic, limit = 4 }) => {
+  const mine = chapters.get(topic.id)
+  if (!mine || mine.size === 0) return []
+  const sharedCount = (entry) => [...(chapters.get(entry.topic.id) || [])].filter((chapter) => mine.has(chapter)).length
+  return topicEntries
+    .filter((entry) => entry.topic.id !== topic.id)
+    .map((entry) => ({ entry, shared: sharedCount(entry) }))
+    .filter((candidate) => candidate.shared > 0)
+    .sort(
+      (left, right) =>
+        right.shared - left.shared ||
+        (counts[right.entry.topic.id] || 0) - (counts[left.entry.topic.id] || 0) ||
+        String(left.entry.topic.id).localeCompare(String(right.entry.topic.id)),
+    )
+    .slice(0, limit)
+    .map((candidate) => candidate.entry)
+}
+
+// Every topic whose questions cite a chapter, biggest first. The rule page used
+// to link only the topic that shares its number, which left the other citing
+// topics reachable only through the hub.
+const citingTopicEntries = ({ chapters, topicEntries, counts, chapter }) =>
+  topicEntries
+    .filter((entry) => chapters.get(entry.topic.id)?.has(chapter))
+    .sort(
+      (left, right) =>
+        (counts[right.topic.id] || 0) - (counts[left.topic.id] || 0) ||
+        String(left.topic.id).localeCompare(String(right.topic.id)),
+    )
+
 // Keys for the same clarification appear twice in the extracted dataset
 // ("4A" and "4.A"), and several lettered sub-sections repeat text that the
 // parent entry already contains. Both would print the same rule twice on one
@@ -1337,6 +1395,19 @@ const hubChip = ({ href, ordinal, label, meta }) => `        <li class="bg-white
           </a>
         </li>`
 
+// A secondary index of topic links that reuses the hub's rows, so a topic page
+// and a rule page read like the rest of the section instead of inventing a new
+// list style for their cross links.
+const topicLinksSection = ({ id, title, intro, entries }) => `      <section class="mt-10" aria-labelledby="${escapeAttribute(id)}">
+        <h2 id="${escapeAttribute(id)}" class="${sectionTitle}">${escapeHtml(title)}</h2>
+        <p class="mt-2 ${mutedText}">${escapeHtml(intro)}</p>
+        <ul class="mt-4 grid overflow-hidden rounded-md border border-slate-200/80 bg-slate-200/70 shadow-card dark:border-slate-800 dark:bg-slate-800 sm:grid-cols-2 sm:gap-px">
+${entries
+    .map((entry) => hubChip({ href: entry.route, ordinal: entry.topic.id, label: entry.label, meta: entry.meta }))
+    .join('\n')}
+        </ul>
+      </section>`
+
 // --- section search ------------------------------------------------------
 
 // One key for both sides of the comparison: built into the haystack at build
@@ -1433,6 +1504,71 @@ const breadcrumbData = (site, items) => ({
     name: item.label,
     item: new URL(item.href, site).href,
   })),
+})
+
+// Every page on the site is written by the same person and published by the
+// project itself. Google reads the author, the publisher logo and the dates to
+// treat the page as an article; without them the schema stays decorative.
+const AUTHOR = {
+  '@type': 'Person',
+  name: 'Santi Martínez',
+  url: 'https://smartinezdev.com',
+}
+
+// The icon lives in `assets/`, which the build copies verbatim, so the schema
+// URL never depends on a fingerprint and stays valid across deploys.
+const LOGO_PATH = '/assets/icons/non-official-ihf-rule-test-icon.png'
+
+const websiteRef = (home) => ({ '@type': 'WebSite', name: SITE_NAME, url: home })
+
+const publisherData = (site, home) => ({
+  '@type': 'Organization',
+  name: SITE_NAME,
+  url: home,
+  logo: { '@type': 'ImageObject', url: new URL(LOGO_PATH, site).href },
+})
+
+// datePublished is the day the dataset behind the page was published. The
+// git-derived date moves when the page bytes move, and a commit older than the
+// dataset (shallow clone, tarball) must never date the page before it existed.
+const articleData = ({ site, home, shell, canonical, headline, description, published, modified, about }) => ({
+  '@context': 'https://schema.org',
+  '@type': 'Article',
+  headline,
+  description,
+  url: canonical,
+  mainEntityOfPage: canonical,
+  image: shell.ogImage,
+  datePublished: published,
+  dateModified: modified >= published ? modified : published,
+  author: AUTHOR,
+  publisher: publisherData(site, home),
+  inLanguage: 'es',
+  isPartOf: websiteRef(home),
+  ...(about ? { about } : {}),
+})
+
+// The two section hubs list every child page they link to. Search engines read
+// the ItemList as the hub's table of contents instead of guessing it from the
+// links.
+const collectionPageData = ({ site, home, canonical, name, description, items }) => ({
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name,
+  description,
+  url: canonical,
+  inLanguage: 'es',
+  isPartOf: websiteRef(home),
+  mainEntity: {
+    '@type': 'ItemList',
+    numberOfItems: items.length,
+    itemListElement: items.map((item, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      name: item.name,
+      url: new URL(item.route, site).href,
+    })),
+  },
 })
 
 const layout = ({ title, description, canonical, shell, jsonLd = [], scripts = [], robots = 'index, follow', body }) => `<!doctype html>
@@ -1788,6 +1924,9 @@ export const buildPages = ({ data, rules, site, shell, lastmod }) => {
   const counts = countByTopic(data.questions)
   configureCatalogue({ meta: data.meta, topics: data.topics, counts })
 
+  // Topic -> chapters and chapter -> topics both come from this one map.
+  const chaptersByTopic = topicChapterMap(data)
+
   const pages = []
   // The caller dates the sitemap from git; the dataset date is the fallback so a
   // build without history behaves exactly as before.
@@ -1841,7 +1980,17 @@ export const buildPages = ({ data, rules, site, shell, lastmod }) => {
         description,
         canonical,
         shell,
-        jsonLd: [breadcrumbData(site, [{ href: '/', label: 'Inicio' }, { href: '/temas/', label: 'Temas' }])],
+        jsonLd: [
+          breadcrumbData(site, [{ href: '/', label: 'Inicio' }, { href: '/temas/', label: 'Temas' }]),
+          collectionPageData({
+            site,
+            home,
+            canonical,
+            name: title,
+            description,
+            items: topicEntries.map((entry) => ({ name: entry.label, route: entry.route })),
+          }),
+        ],
         body: `${breadcrumb([{ href: '/', label: 'Inicio' }, { href: '/temas/', label: 'Temas' }])}
 ${pageHeader({
     title: 'Temas y preguntas',
@@ -1909,6 +2058,15 @@ ${topicEntries
       )
     }
     if (relatedChapter) links.push(`<a class="${secondaryClass}" href="${relatedChapter}">Regla ${escapeHtml(topic.id)}</a>`)
+    const related = relatedTopicEntries({ chapters: chaptersByTopic, topicEntries, counts, topic })
+    const relatedSection = related.length
+      ? `\n${topicLinksSection({
+        id: 'temas-relacionados',
+        title: 'Temas relacionados',
+        intro: 'Otros temas del catálogo cuyas preguntas citan las mismas reglas que este.',
+        entries: related,
+      })}`
+      : ''
 
     pages.push({
       route: entry.route,
@@ -1959,7 +2117,7 @@ ${searchPanel({
 ${questions.map((question) => questionItem(question, rules)).join('\n')}
         </ol>
         ${count >= 12 ? backToTop : ''}
-      </section>${pager(topicEntries, entry.route, 'temas')}`,
+      </section>${relatedSection}${pager(topicEntries, entry.route, 'temas')}`,
         scripts: [SEARCH_SCRIPT],
       }),
     })
@@ -1978,7 +2136,17 @@ ${questions.map((question) => questionItem(question, rules)).join('\n')}
         description,
         canonical,
         shell,
-        jsonLd: [breadcrumbData(site, [{ href: '/', label: 'Inicio' }, { href: '/reglas/', label: 'Reglas' }])],
+        jsonLd: [
+          breadcrumbData(site, [{ href: '/', label: 'Inicio' }, { href: '/reglas/', label: 'Reglas' }]),
+          collectionPageData({
+            site,
+            home,
+            canonical,
+            name: title,
+            description,
+            items: chapterEntries.map((entry) => ({ name: entry.title, route: entry.route })),
+          }),
+        ],
         body: `${breadcrumb([{ href: '/', label: 'Inicio' }, { href: '/reglas/', label: 'Reglas' }])}
 ${pageHeader({
     title: 'Reglas de Juego IHF',
@@ -2046,6 +2214,15 @@ ${chapterEntries
       label: key,
       hint: paragraphExcerpt(text, key),
     }))
+    const citing = citingTopicEntries({ chapters: chaptersByTopic, topicEntries, counts, chapter })
+    const citingSection = citing.length
+      ? `\n${topicLinksSection({
+        id: 'preguntas-por-tema',
+        title: 'Preguntas por tema',
+        intro: `Temas del catálogo con preguntas que citan la regla ${chapter}.`,
+        entries: citing,
+      })}`
+      : ''
     const guidelinesSection = guidelines.length
       ? `
       <section class="mt-10" aria-labelledby="directrices">
@@ -2070,16 +2247,17 @@ ${guidelines.map((block) => guideline(block, rules)).join('\n')}
         shell,
         jsonLd: [
           breadcrumbData(site, crumb),
-          {
-            '@context': 'https://schema.org',
-            '@type': 'Article',
+          articleData({
+            site,
+            home,
+            shell,
+            canonical,
             headline: `Regla ${chapter}`,
             description,
-            url: canonical,
-            inLanguage: 'es',
-            isPartOf: { '@type': 'WebSite', name: SITE_NAME, url: home },
+            published: rules.meta.generated,
+            modified: updated.rules,
             about: { '@type': 'Thing', name: relatedTopic ? relatedTopic.label : `Regla ${chapter}` },
-          },
+          }),
         ],
         body: `${breadcrumb(crumb)}
 ${pageHeader({
@@ -2108,7 +2286,7 @@ ${aside({
 ${paragraphs.map(({ key, ...block }) => ruleParagraph(key, block, rules)).join('\n')}
           </div>${guidelinesSection}
         </div>
-      </div>${pager(chapterEntries, entry.route, 'reglas')}`,
+      </div>${citingSection}${pager(chapterEntries, entry.route, 'reglas')}`,
         scripts: [SEARCH_SCRIPT],
       }),
     })
@@ -2151,15 +2329,16 @@ ${paragraphs.map(({ key, ...block }) => ruleParagraph(key, block, rules)).join('
         shell,
         jsonLd: [
           breadcrumbData(site, crumb),
-          {
-            '@context': 'https://schema.org',
-            '@type': 'Article',
+          articleData({
+            site,
+            home,
+            shell,
+            canonical,
             headline: title,
             description,
-            url: canonical,
-            inLanguage: 'es',
-            isPartOf: { '@type': 'WebSite', name: SITE_NAME, url: home },
-          },
+            published: rules.meta.generated,
+            modified: updated.clarifications,
+          }),
         ],
         body: `${breadcrumb(crumb)}
 ${pageHeader({
