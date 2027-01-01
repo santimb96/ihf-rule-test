@@ -1918,6 +1918,113 @@ const buildLegalPages = ({ site, shell, lastmod }) => {
   ]
 }
 
+// --- rule summaries -------------------------------------------------------
+
+// What each chapter is about, in three plain lines, above the official text.
+// These are reading cues written for the site, not rulebook text: they quote
+// paragraph references only, and `linkifyReferences` turns each existing one
+// into a link to its paragraph. Rendered only when the dataset still ships the
+// chapter; the build throws if a new chapter arrives without a summary.
+const RULE_SUMMARIES = {
+  1: [
+    'Cómo es el campo y la portería: 40 x 20 metros, con sus líneas (1:1 a 1:3).',
+    'Las líneas que marcan las distancias: área de portería (6 m), golpe franco (9 m), 7 metros, 4 metros y línea central (1:4 a 1:8).',
+    'La zona de saque, la línea de cambios y el área técnica (1:9 a 1:11).',
+  ],
+  2: [
+    'Cómo se reparte el partido: dos tiempos de 30 minutos, descanso de 10 y prórroga si hay empate (2:1 y 2:2).',
+    'Cuándo empieza y termina el tiempo, y qué pasa con las infracciones y los lanzamientos en la señal final (2:3 a 2:7).',
+    'Los tiempos muertos: cuándo se pueden pedir, cuántos tiene cada equipo y cómo se detiene el reloj (2:8 a 2:10).',
+  ],
+  3: [
+    'Cómo debe ser el balón: esférico, de piel o material sintético, y las tallas y categorías que se usan (3:1 y 3:2).',
+    'Cuántos balones tiene que haber disponibles y dónde se colocan los de reserva (3:3).',
+    'Quién decide cuándo se juega con un balón de reserva y con qué criterio (3:4).',
+  ],
+  4: [
+    'Cuántos jugadores y oficiales puede tener un equipo y quién está autorizado a participar (4:1 a 4:3).',
+    'Cómo se hacen las sustituciones y qué se sanciona si se hacen mal (4:4 a 4:6).',
+    'La equipación y el número de los jugadores, la sangre y la atención al lesionado (4:7 a 4:11).',
+  ],
+  5: [
+    'Qué puede hacer el portero dentro de su área: tocar el balón con cualquier parte del cuerpo y desplazarse con él (5:1 y 5:2).',
+    'Qué puede hacer fuera del área y cuándo puede salir con el balón (5:3, 5:4 y 5:6).',
+    'Lo que no está permitido: poner en peligro al contrario, tocar el balón parado fuera del área, volver a entrar con él o jugarlo con la pierna por debajo de la rodilla (5:5 y 5:7 a 5:9).',
+  ],
+  6: [
+    'Quién puede entrar en el área de portería y qué se decide cuando entra un jugador de campo (6:1 a 6:3).',
+    'Cuándo el balón está en juego dentro del área y cómo se reanuda con un saque de portería (6:4 a 6:6).',
+    'Qué pasa si un jugador juega el balón hacia su propia área y qué ocurre cuando el balón sale de ella (6:7 y 6:8).',
+  ],
+  7: [
+    'Qué se puede hacer con el balón: lanzarlo, cogerlo, botarlo y pasarlo, con manos, brazos, tronco, muslos o rodillas (7:1 y 7:4 a 7:6).',
+    'Los límites: tres segundos con el balón, tres pasos, no tocarlo dos veces seguidas ni con la pierna por debajo de la rodilla (7:2, 7:3, 7:7 y 7:8).',
+    'Cuándo el juego es pasivo: la advertencia del árbitro, los cuatro pases y el golpe franco (7:11 y 7:12).',
+  ],
+  8: [
+    'Qué se puede hacer al disputar el balón y qué es falta (8:1 y 8:2).',
+    'Qué sanción toca según la gravedad: golpe franco o 7 metros, amonestación, dos minutos y descalificación (8:3 a 8:6).',
+    'La conducta antideportiva y el lanzamiento de 7 metros en los últimos 30 segundos (8:7 a 8:11).',
+  ],
+  9: [
+    'Cuándo se consigue un gol: el balón tiene que rebasar por completo la línea de gol sin infracción previa (9:1).',
+    'Cuándo un gol concedido ya no se puede anular (9:2).',
+    'Quién gana el partido y cuándo se considera empatado (9:3).',
+  ],
+  10: [
+    'Quién ejecuta el saque de centro al comienzo del partido y quién después de cada gol (10:1 y 10:2).',
+    'Las dos formas de sacar: desde la línea de centro o desde el área de saque (10:3).',
+    'Dónde tienen que estar los jugadores en el saque de inicio de cada parte (10:4).',
+  ],
+  11: [
+    'Cuándo se ordena un saque de banda (11:1).',
+    'Quién lo ejecuta, desde dónde y con un pie sobre la línea (11:2 a 11:4).',
+    'A qué distancia tienen que estar los contrarios mientras se ejecuta (11:5).',
+  ],
+  12: [
+    'Cuándo se concede un saque de portería (12:1).',
+    'Quién lo ejecuta, desde dónde y cuándo se considera ejecutado (12:2).',
+    'Que los contrarios pueden colocarse justo fuera del área, pero no tocar el balón hasta que salga (12:2).',
+  ],
+  13: [
+    'Cuándo se señala un golpe franco y cómo se reanuda el juego con él (13:1, 13:3 y 13:4).',
+    'La ventaja: el árbitro puede dejar seguir el juego en vez de cortarlo (13:2), y qué pasa con el balón si la falta es del equipo que lo tiene (13:5).',
+    'Cómo se ejecuta: desde dónde, sin toque de silbato y con los contrarios a 3 metros (13:6 a 13:8).',
+  ],
+  14: [
+    'Cuándo se ordena un lanzamiento de 7 metros (14:1 y 14:2).',
+    'Cómo se ejecuta: tres segundos, dónde se coloca el lanzador y dónde los demás jugadores (14:3 a 14:8).',
+    'Cuándo se repite el lanzamiento y qué se sanciona al portero o al lanzador (14:9 y 14:10).',
+  ],
+  15: [
+    'Qué posiciones ocupan el lanzador, sus compañeros y los defensores antes de cualquier lanzamiento (15:1, 15:3 y 15:4).',
+    'Cuándo se considera ejecutado el lanzamiento y en qué casos el árbitro hace sonar el silbato (15:2 y 15:5).',
+    'Qué se sanciona si alguien se coloca mal y a qué distancia tienen que estar los contrarios (15:6 a 15:9).',
+  ],
+  16: [
+    'Las tres sanciones del árbitro —amonestación, exclusión de dos minutos y descalificación— y cuándo corresponde cada una (16:1, 16:3 y 16:6).',
+    'Cómo se señalan, qué pasa con el jugador sancionado y cuándo una tercera exclusión descalifica (16:2, 16:4, 16:5, 16:7 y 16:8).',
+    'Qué ocurre con varias infracciones a la vez o con una conducta antideportiva después del partido (16:9 a 16:11).',
+  ],
+  17: [
+    'Quiénes dirigen el partido y qué inspeccionan y controlan antes y durante el juego (17:1 a 17:5).',
+    'Qué se hace cuando los dos árbitros señalan una infracción con opiniones distintas, y quién cuenta los goles y el tiempo (17:6 a 17:9).',
+    'El acta del partido, las decisiones irrevocables, la suspensión y el vídeo replay (17:10 a 17:14).',
+  ],
+  18: [
+    'Qué controla el cronometrador: el tiempo de juego, los tiempos muertos y las expulsiones de dos minutos (18:1).',
+    'Qué controla el anotador: las alineaciones, el acta, quién entra y quién no está autorizado (18:1).',
+    'Qué pasa si no hay cronómetro mural con señal automática y cómo se avisan las exclusiones (18:2).',
+  ],
+}
+
+const ruleSummary = ({ chapter, lines, rules }) => `      <section class="mt-6 max-w-3xl" aria-labelledby="en-resumen">
+        <h2 id="en-resumen" class="${sectionTitle}">La regla ${chapter} habla de:</h2>
+        <ol class="mt-2 list-decimal space-y-1 pl-5 ${bodyText}">
+${lines.map((line) => `          <li>${linkifyReferences(line, rules)}</li>`).join('\n')}
+        </ol>
+      </section>`
+
 // --- pages ---------------------------------------------------------------
 
 export const buildPages = ({ data, rules, site, shell, lastmod }) => {
@@ -2226,6 +2333,9 @@ ${chapterEntries
       label: key,
       hint: paragraphExcerpt(text, key),
     }))
+    const summaryLines = RULE_SUMMARIES[chapter]
+    if (!summaryLines) throw new Error(`rule ${chapter} has no summary in RULE_SUMMARIES`)
+    const summarySection = ruleSummary({ chapter, lines: summaryLines, rules })
     const citing = citingTopicEntries({ chapters: chaptersByTopic, topicEntries, counts, chapter })
     const citingSection = citing.length
       ? `\n${topicLinksSection({
@@ -2279,6 +2389,7 @@ ${pageHeader({
     }`,
     links,
   })}
+${summarySection}
 ${searchPanel({
     id: `buscar-regla-${chapter}`,
     label: `Buscar en la regla ${chapter}`,

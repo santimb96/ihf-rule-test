@@ -909,6 +909,40 @@ test('topic pages list their questions as an ItemList', () => {
   }
 })
 
+test('every rule chapter opens with a three-line summary in plain Spanish', () => {
+  const chapters = [...new Set(Object.keys(rules.paragraphs).map((key) => Number(key.split(':')[0])))].sort(
+    (a, b) => a - b,
+  )
+  assert.equal(chapters.length, 18)
+  for (const chapter of chapters) {
+    const page = built.pages.find((candidate) => candidate.route === `/reglas/${chapter}/`)
+    const section =
+      page.html.match(/<section[^>]*aria-labelledby="en-resumen"[^>]*>([\s\S]*?)<\/section>/)?.[1] || ''
+    assert.ok(section, `reglas/${chapter}: summary section`)
+    assert.match(section, new RegExp(`<h2[^>]*>La regla ${chapter} habla de:</h2>`), `reglas/${chapter}: heading`)
+
+    const items = [...section.matchAll(/<li>([\s\S]*?)<\/li>/g)].map((match) => match[1])
+    assert.equal(items.length, 3, `reglas/${chapter}: exactly three lines`)
+    for (const item of items) {
+      const text = textOf(item)
+      assert.ok(text.length >= 25, `reglas/${chapter}: line too short: ${text}`)
+      const refs = [...item.matchAll(/href="([^"]+)"/g)].map((match) => match[1])
+      assert.ok(refs.length >= 1, `reglas/${chapter}: line cites a paragraph: ${text}`)
+      for (const href of refs) {
+        assert.ok(href.startsWith(`/reglas/${chapter}/#`), `reglas/${chapter}: ${href} stays in the chapter`)
+        const anchor = href.slice(href.indexOf('#') + 1)
+        assert.ok(page.html.includes(`id="${anchor}"`), `reglas/${chapter}: anchor ${anchor} exists in the page`)
+      }
+    }
+    // The summary names the chapter's span, not only its first paragraph.
+    const cited = new Set(
+      items
+        .flatMap((item) => [...item.matchAll(/href="\/reglas\/\d+\/#([\d-]+)"/g)].map((match) => match[1])),
+    )
+    assert.ok(cited.size >= 2, `reglas/${chapter}: cites at least two paragraphs`)
+  }
+})
+
 test('rule articles name the rule the way the heading does', () => {
   for (const chapter of [1, 8, 12, 18]) {
     const page = built.pages.find((candidate) => candidate.route === `/reglas/${chapter}/`)
