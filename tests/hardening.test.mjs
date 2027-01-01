@@ -52,10 +52,16 @@ test('old topic URLs redirect permanently to /temas/preguntas/', () => {
   )
 })
 
-test('netlify caches fingerprinted assets immutably', () => {
+test('netlify caches fingerprinted assets immutably, and only those', () => {
   const toml = read('netlify.toml')
-  assert.match(toml, /for = "\/assets\/\*"/)
-  assert.match(toml, /max-age=31536000, immutable/)
+  const blocks = toml.split('[[headers]]').slice(1)
+  const immutable = blocks.filter((block) => /max-age=31536000, immutable/.test(block))
+  assert.equal(immutable.length, 1, 'a single immutable rule')
+  assert.match(immutable[0], /for = "\/assets\/h\/\*"/, 'the rule covers the hashed bundle directory only')
+  // The copied folders (icons, og-image, PDF logos) keep stable names: a
+  // year-long cache would serve a replaced file from every browser's cache.
+  assert.ok(!blocks.some((block) => /for = "\/assets\/\*"/.test(block)), 'stable-name assets are never immutable')
+  assert.match(read('vite.config.js'), /assetsDir: 'assets\/h'/, 'vite writes its hashed bundle to the covered directory')
 })
 
 test('the home page advertises the discovery files it publishes', () => {

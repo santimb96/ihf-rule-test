@@ -25,8 +25,10 @@
   force = true
 
 # Fingerprinted assets can be cached for a year: a new build renames them.
+# Only the Vite bundle under /assets/h/ carries a hash; the folders copied
+# verbatim (icons, PDF logo, og-image) keep stable names and revalidate.
 [[headers]]
-  for = "/assets/*"
+  for = "/assets/h/*"
   [headers.values]
     cache-control = "public, max-age=31536000, immutable"
 

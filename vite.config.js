@@ -168,4 +168,11 @@ const seoPagesDev = () => {
 
 export default defineConfig({
   plugins: [copyAssetsAndDocs(), catalogueMeta(), seoPagesDev()],
+  // Vite's fingerprinted files live one directory deeper than the folders the
+  // build copies verbatim (`assets/icons`, `assets/og-image.png`, ...). The
+  // year-long immutable cache in netlify.toml covers `assets/h/*` only, so a
+  // replaced stable-name file is never hidden behind an immutable entry.
+  build: {
+    assetsDir: 'assets/h',
+  },
 })
